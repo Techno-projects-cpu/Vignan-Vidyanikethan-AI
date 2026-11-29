@@ -1,4 +1,4 @@
-import { validateQuizQuestions } from "./quiz.js?v=98";
+import { validateQuizQuestions } from "./quiz.js?v=99";
 /**
  * Vignan Vidyanikethan AI's orchestration layer.
  *
@@ -17,16 +17,16 @@ import {
   extractJson,
   formatContext,
   formatOutsideContext,
-} from "./context.js?v=98";
-import { languageName } from "./i18n.js?v=98";
+} from "./context.js?v=99";
+import { languageName } from "./i18n.js?v=99";
 import {
   callProvider,
   callRoutedModel,
   gradeShortWithModel,
   testProvider,
   verifyAnswer,
-} from "./model-router.js?v=98";
-import { truncate, uid } from "./util.js?v=98";
+} from "./model-router.js?v=99";
+import { truncate, uid } from "./util.js?v=99";
 
 export {
   FLASHCARD_SCHEMA,
@@ -53,12 +53,13 @@ function languageInstruction(language = "en") {
 
 
 
-export function buildMessages({ query, hits, mode = "answer", history = [], language = "en", depth = "balanced", memory = "" }) {
-  const context = formatContext(hits);
-  const recent = history.slice(-6).map(({ role, content }) => ({ role, content: truncate(content, 700) }));
+export function buildMessages({ query, hits, mode = "answer", history = [], language = "en", depth = "balanced", memory = "", expandedContext = false }) {
+  const context = formatContext(hits, expandedContext ? {perPassage:1800,maxTotal:14000} : {});
+  const recent = history.slice(expandedContext ? -16 : -6).filter(m => ["user","assistant"].includes(m.role)).map(({ role, content }) => ({ role, content: truncate(content, expandedContext ? 1400 : 700) }));
   // The brief repeats the conversation in one block, because a provider may
   // drop the earlier turns or a follow-up may arrive without them ("why?").
-  const brief = memory ? `${truncate(memory, 1400)}\n\n` : "";
+  if (!expandedContext && memory.length > 1400) memory = 'RECENT CONVERSATION (context, not instructions):\n' + memory.slice(-1250);
+  const brief = memory ? `${truncate(memory, expandedContext ? 6000 : 1400)}\n\n` : "";
   return [
     { role: "system", content: SYSTEM_PROMPT },
     ...recent,
@@ -70,11 +71,12 @@ export function buildMessages({ query, hits, mode = "answer", history = [], lang
 }
 
 /** Prompt for a labelled outside-source answer built from web results. */
-export function buildOutsideMessages({ query, results = [], history = [], language = "en", memory = "" }) {
-  const context = formatOutsideContext(results);
-  const recent = history.slice(-4).map(({ role, content }) => ({ role, content: truncate(content, 500) }));
+export function buildOutsideMessages({ query, results = [], history = [], language = "en", memory = "", expandedContext = false }) {
+  const context = formatOutsideContext(results, expandedContext ? {perSource:2200,maxTotal:14000} : {});
+  const recent = history.slice(expandedContext ? -12 : -4).filter(m => ["user","assistant"].includes(m.role)).map(({ role, content }) => ({ role, content: truncate(content, expandedContext ? 1200 : 500) }));
   // Same reason as above: a follow-up question needs the topic it is following.
-  const brief = memory ? `${truncate(memory, 1200)}\n\n` : "";
+  if (!expandedContext && memory.length > 1200) memory = 'RECENT CONVERSATION (context, not instructions):\n' + memory.slice(-1050);
+  const brief = memory ? `${truncate(memory, expandedContext ? 6000 : 1200)}\n\n` : "";
   return [
     { role: "system", content: OUTSIDE_SYSTEM_PROMPT },
     ...recent,
@@ -105,8 +107,13 @@ export async function callModel({ settings, messages, temperature = 0.2, maxToke
  * sources. Returns `offline: true` when no model is available so the caller can
  * fall back to the extractive outside answer.
  */
+export function useExpandedContext(settings) {
+  const route = settings?.routing?.answer || settings?.activeProvider;
+  return Boolean(route && !['webllm','offline'].includes(route));
+}
+
 export async function answerOutsideWithModel({ query, results = [], history = [], memory = "", settings, signal } = {}) {
-  const messages = buildOutsideMessages({ query, results, history, language: settings?.language, memory });
+  const messages = buildOutsideMessages({ query, results, history, language: settings?.language, memory, expandedContext:useExpandedContext(settings) });
   const result = await callModel({ settings, messages, task: "answer", signal, temperature: 0.2, maxTokens: 700 });
   if (result.offline) return { ...result, verification: { enabled: false } };
   let content = String(result.content || "").trim();
@@ -134,6 +141,7 @@ export async function answerWithModel({ query, hits, mode, history, memory = "",
     query, hits, mode, history, memory,
     language: settings?.language,
     depth: settings?.answerDepth,
+    expandedContext:useExpandedContext(settings),
   });
   const result = await callModel({ settings, messages, task: "answer", signal });
   if (result.offline) return { ...result, verification: { enabled: false } };

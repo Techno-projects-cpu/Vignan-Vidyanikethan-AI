@@ -1,6 +1,8 @@
 /** Optional Chromium fixture gate. Upstream HTML/PDF responses are mocked;
  * the actual import, PDF.js extraction, indexing and persistence are not. */
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+await mkdir(new URL('../.arena/',import.meta.url),{recursive:true});
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
 const {default:chromium}=await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium');
 function samplePdf(){
@@ -20,7 +22,7 @@ try{
   if(url.includes('/blocked')){r.respond({status:502,contentType:'application/json',body:JSON.stringify({error:'The website returned HTTP 403.'})});return;}
   if(url.includes('/static')){r.respond({status:200,contentType:'text/html',body:'<html>Static fallback, not a fetch response</html>'});return;}
   const pdf=url.includes('.pdf');
-  const html=url.includes('/class10')?'<html><title>Class 10</title><a href="/science.pdf">Science textbook</a></html>':'<html><title>Textbook portal</title><script>window.remoteScriptRan=true</script><img src="https://tracker.invalid/pixel"><iframe src="https://tracker.invalid/frame"></iframe><a href="/class10">Class 10 books</a><a href="/private?token=secret">Private</a><a href="javascript:alert(1)">Bad</a></html>';
+  const html=url.includes('/class10')?'<html><title>Class 10</title><object title="Science textbook" data="/science.pdf" type="application/pdf"></object></html>':'<html><title>Textbook portal</title><script>window.remoteScriptRan=true</script><img src="https://tracker.invalid/pixel"><iframe src="https://tracker.invalid/frame"></iframe><a href="/class10">Class 10 books</a><a href="/private?token=secret">Private</a><a href="javascript:alert(1)">Bad</a></html>';
   r.respond({status:200,headers:{'Content-Type':'application/octet-stream','X-Vignan-Content-Type':pdf?'application/pdf':'text/html','X-Vignan-Source-URL':encodeURIComponent(url)},body:pdf?samplePdf():html});
  });
  await page.evaluateOnNewDocument(()=>localStorage.setItem('vignan.firstRun.v3','done'));
@@ -33,10 +35,21 @@ try{
  for(const width of [390,768,1366]){await page.setViewport({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
  await page.click('.web-fetch-links button');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('ready for offline study'),{timeout:60000});
  const saved=await books();assert.equal(saved.length,before+1);assert.ok(saved.some(book=>book.sourceUrl==='https://books.example.org/science.pdf'));
+ await page.evaluate(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);const db=await import('/js/db.js'+boot.search);const book=(await db.getAllBooks()).find(b=>b.sourceUrl==='https://books.example.org/science.pdf');const {openReader}=await import('/js/reader.js'+boot.search);openReader({book,pages:[...book.pages,{page:2,text:'Second page for keyboard notes.',heading:'Practice'}]});});
+ await page.waitForSelector('.reader-jump');
+ assert.ok(await page.$('a[download="science.pdf"]'),'cached original PDF has a download link');
+ await page.$eval('.reader-jump',n=>{n.value='2';n.dispatchEvent(new Event('change',{bubbles:true}));});
+ assert.match(await page.$eval('.reader-page-text',n=>n.textContent),/Second page/);
+ await page.focus('.reader-note-input');await page.keyboard.press('ArrowLeft');assert.equal(await page.$eval('.reader-jump',n=>n.value),'2','typing in notes cannot change pages');
+ await page.evaluate(()=>{const original=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{window.extractedText=blob.text();return original(blob);};[...document.querySelectorAll('.reader-controls button')].find(b=>b.textContent==='Export extracted text').click();});
+ assert.match(await page.evaluate(()=>window.extractedText),/Page 2\nSecond page/);
+ for(const width of [390,768,1366]){await page.setViewport({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
+ await page.setViewport({width:768,height:1024});await page.screenshot({path:'.arena/document-reader.png'});
+ await page.evaluate(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);(await import('/js/ui.js'+boot.search)).closeModal();});
  assert.equal(externalLoads,0,'inert discovery cannot load remote images or frames');assert.equal(await page.evaluate(()=>Boolean(window.remoteScriptRan)),false);
  await enter('https://books.example.org/blocked');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('HTTP 403'));assert.equal((await books()).length,before+1);
  await enter('https://books.example.org/static');await page.click('#library-url-submit');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('server-backed site'));assert.equal((await books()).length,before+1,'static fallback is never imported');
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:60000});const count=requests;await page.setOfflineMode(true);await enter('https://books.example.org/portal');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('needs an internet connection'));assert.equal(requests,count);
  assert.equal((await books()).length,before+1);assert.deepEqual(errors,[]);
- console.log('Fixture portal → category → PDF, real PDF.js/index/storage, inert discovery, three widths, 403/static-host feedback and offline library preservation: PASS');
+ console.log('Fixture portal → embedded PDF, real PDF.js/index/storage, original download link/text export/reader navigation, inert discovery, three widths, 403/static-host feedback and offline library preservation: PASS');
 }finally{await browser.close();}

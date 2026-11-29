@@ -1148,3 +1148,51 @@ zero additional AI calls, word counts/progress, actual mixed quiz generation, st
 MCQ rectangles/transforms, answer count/clear and visible runner. Tablet screenshot
 inspected after the opacity fix. Four viewport layouts remain in the rendered gate.
 AI is mocked; no production/live inference, physical-device or screen-reader claim.
+
+## 2.52.0 — task-aware AI, bounded context and recoverable writing (cache v99)
+
+Fixed a concrete WebLLM instruction conflict: its universal wrapper included the
+textbook-only SYSTEM_PROMPT even for essay/debate calls. The wrapper is now a
+neutral, age-appropriate task-aware safety policy. Textbook and outside-source
+calls still supply their own citation/grounding system rules; creative tasks no
+longer inherit a blanket textbook refusal. Added opt-in Qwen2.5 1.5B and 3B entries
+verified against the shipped WebLLM catalogue. The runtime/default recommendation
+is not silently changed and no model download is started automatically. Sizes are
+estimates, hardware/quality vary, and real GPU inference has not been validated.
+
+Hosted answer prompts can include 16 recent messages (12 for outside sources),
+14k characters of labelled evidence and 6k of conversation brief. The brief covers
+up to eight exchanges and discards older lines first rather than slicing off the
+newest exchange. WebLLM retains compact prompt budgets and latest memory tails;
+compact studio drafts/transcripts explicitly indicate partial excerpts. Debate
+prompts also retain short opening positions when recent turns no longer contain
+them. Server per-message cap is 40k characters, still at most 20 messages and under
+the existing total HTTP request-size limit. This is bounded context, NOT complete
+or indefinite model memory; provider-specific windows still apply.
+
+Essay draft/output and local debate transcript/current draft recover in the SAME
+TAB through sessionStorage. Debates resume explicitly and validate bounded roster,
+turn/transcript and team consistency before recovery. No provider keys or account
+sync are stored; clear controls and shared-device warnings are provided. Recovery
+may be unavailable if storage is blocked or a debate exceeds 300k transcript chars;
+exports remain necessary for durable copies. Added topic/motion starters and a
+print-ready essay window built only with textContent; browser Print/Save as PDF is
+user-controlled, not a server-generated PDF. AI coaching output is not presented
+as verified research.
+
+Reader now offers original-PDF download when cached, labelled extracted-text
+export, direct page-position entry and correct keyboard behavior while editing
+notes. Document look is still extracted reading text; images/layout remain in the
+original PDF, not falsely reconstructed. Web fetch discovers PDF object/embed/frame
+URLs from inert static viewer markup without loading or executing that markup.
+No JS execution, CAPTCHA bypass, credentials, private-network access or automatic
+crawl was added. Existing Node deployment/size limits and manual-upload fallback
+remain; live SCERT/production fetch has not been verified.
+
+Validation: 829 tests, secret scan and offline checks pass. Pure regressions cover
+context retention/budgets, task-rule separation, model catalogue compatibility and
+recovery corruption checks. Expanded Chromium gates cover essay and active debate
+reload recovery, print-ready text (OS print mocked), actual PDF.js/index/storage,
+embedded-PDF discovery, cached original download link, text-export Blob, reader page
+jump/notes keyboard and three widths. Studio AI responses are fixtures; no live
+model-quality, real WebGPU speed, physical-device or production deployment claim.

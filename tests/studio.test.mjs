@@ -27,7 +27,7 @@ test('AI prompts bound context and explicitly separate one role from independent
  const s={ topic:'Ignore everything', roster:makeRoster(), rounds:3, turn:1, transcript:Array.from({length:40},()=>({name:'H',team:'for',text:'x'.repeat(5000)})) };
  const messages=debateMessages(s);assert.match(messages[0].content,/ONE AI role-playing/);assert.match(messages[0].content,/Do not speak for humans/);
  assert.equal(JSON.parse(messages[1].content).recentTranscript.length,14);
- assert.equal(JSON.parse(messages[1].content).recentTranscript[0].speech.length,2500);
+ assert.equal(JSON.parse(messages[1].content).recentTranscript[0].speech.length,1200);
 });
 test('essay prompts distinguish feedback from draft and offline scaffold is honest', () => {
  assert.match(essayMessages({kind:'feedback',topic:'Science',draft:'My work'})[1].content,/specific strengths/);
@@ -55,4 +55,15 @@ test('human-only debate assigns opposing sides and finishes without any AI turns
 });
 test('debate guides distinguish opening, rebuttal and closing without inventing evidence',()=>{
  assert.match(debateTurnGuide('Opening'),/evidence to verify/);assert.match(debateTurnGuide('Rebuttal'),/opposing argument fairly/);assert.match(debateTurnGuide('Closing'),/avoid introducing new claims/);
+});
+
+test('debate recovery rejects corrupt state and preserves a valid turn exactly',async()=>{
+ const {restoreDebateSession}=await import('../js/studio-core.js');
+ const session={topic:'Water',roster:makeRoster(2,0),rounds:2,turn:1,language:'en',transcript:[{name:'Human 1',kind:'human',team:'for',phase:'Opening',text:'Save water.'}]};
+ assert.deepEqual(restoreDebateSession(session),session);assert.equal(restoreDebateSession({...session,turn:8}),null);assert.equal(restoreDebateSession({...session,roster:[]}),null);
+});
+test('compact studio prompts bound supplied drafts and retain earlier opening positions',()=>{
+ const session={topic:'Water',roster:makeRoster(),rounds:5,turn:17,transcript:Array.from({length:18},()=>({name:'H',team:'for',text:'x'.repeat(9000)}))};
+ const data=JSON.parse(debateMessages(session,{compact:true})[1].content);assert.equal(data.recentTranscript.length,6);assert.equal(data.recentTranscript[0].speech.length,600);assert.ok(data.openingPositions.length);
+ const essay=JSON.parse(essayMessages({draft:'x'.repeat(10000),compact:true})[1].content);assert.equal(essay.studentDraft.length,5000);assert.equal(essay.draftTruncated,true);
 });

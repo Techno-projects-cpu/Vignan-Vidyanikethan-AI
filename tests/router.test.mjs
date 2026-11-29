@@ -235,7 +235,7 @@ test('an HTML success page is not accepted as an AI answer', async () => {
 });
 
 test('recovery skips repeatedly failing cloud routes until manually reset', async () => {
-  const { resetRecovery, recoverySnapshot } = await import('../js/recovery.js?v=98');
+  const { resetRecovery, recoverySnapshot } = await import('../js/recovery.js?v=99');
   resetRecovery();
   const oldFetch = globalThis.fetch; let calls = 0;
   globalThis.fetch = async () => { calls++; return new Response('{}', { status: 503 }); };
@@ -250,8 +250,8 @@ test('recovery skips repeatedly failing cloud routes until manually reset', asyn
 });
 
 test('automatic recovery never starts a model download and can be switched off', async () => {
-  const { resetRecovery } = await import('../js/recovery.js?v=98');
-  const { resetLocalAIForTests, setLocalAICapabilities, setLocalAIWorkerFactory } = await import('../js/local-ai.js?v=98');
+  const { resetRecovery } = await import('../js/recovery.js?v=99');
+  const { resetLocalAIForTests, setLocalAICapabilities, setLocalAIWorkerFactory } = await import('../js/local-ai.js?v=99');
   resetRecovery(); resetLocalAIForTests();
   setLocalAICapabilities({ webgpu: true, worker: true });
   let workers = 0, calls = 0;
@@ -266,4 +266,10 @@ test('automatic recovery never starts a model download and can be switched off',
     for (let i = 0; i < 3; i++) await callRoutedModel({ settings, messages });
     assert.equal(calls, 4, 'disabled recovery does not pause explicit routes');
   } finally { globalThis.fetch = oldFetch; resetRecovery(); resetLocalAIForTests(); }
+});
+
+test('expanded hosted context retains more turns and passages without changing the current question',()=>{
+ const history=Array.from({length:16},(_,i)=>({role:i%2?'assistant':'user',content:`Turn ${i} `+'x'.repeat(1000)}));
+ const hits=chapterHits('photosynthesis',10).map(h=>({...h,text:h.text.repeat(30)}));const compact=buildMessages({query:'Explain the last point',hits,history});const expanded=buildMessages({query:'Explain the last point',hits,history,expandedContext:true});
+ assert.ok(expanded.length>compact.length);assert.match(expanded.at(-1).content,/QUESTION: Explain the last point/);assert.ok(expanded.at(-1).content.length>compact.at(-1).content.length);
 });

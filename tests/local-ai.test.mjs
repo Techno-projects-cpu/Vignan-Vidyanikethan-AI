@@ -14,10 +14,10 @@ import {
   setLocalAICapabilities,
   setLocalAIWorkerFactory,
   testLocalAI,
-} from "../js/local-ai.js?v=98";
+} from "../js/local-ai.js?v=99";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../js/settings.js";
 import { callProvider, callRoutedModel } from "../js/model-router.js";
-import { resetRecovery, recoverySnapshot } from "../js/recovery.js?v=98";
+import { resetRecovery, recoverySnapshot } from "../js/recovery.js?v=99";
 import {
   answerWithModel,
   generateFlashcardsWithModel,
@@ -347,4 +347,10 @@ test('failed cloud requests automatically reroute to the already-loaded WebLLM m
     assert.equal(recoverySnapshot().recent.at(-1).kind, 'recovered');
     assert.equal(settings.routing.answer, 'server', 'saved routes are never rewritten');
   } finally { globalThis.fetch = oldFetch; resetLocalAIForTests(); resetRecovery(); }
+});
+
+test('local writing tasks are not forced through textbook-only refusal rules',()=>{
+ const prompt=applyVignanRules([{role:'system',content:'Write a model essay for learning.'},{role:'user',content:'Water conservation'}])[0].content;
+ assert.match(prompt,/DIFFERENT tasks/);assert.match(prompt,/Write a model essay/);assert.doesNotMatch(prompt,/say exactly: "I could not find/);
+ assert.ok(LOCAL_MODELS.some(m=>m.id==='Qwen2.5-3B-Instruct-q4f16_1-MLC'));
 });

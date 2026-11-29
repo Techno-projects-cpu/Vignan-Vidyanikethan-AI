@@ -171,11 +171,16 @@ test("the app and the model call both use it", () => {
   assert.match(app, /hits = carryOverHits\(state\.lastHits\);/);
   assert.match(app, /state\.lastHits = answer\.sources\?\.length/);
   // The model is told what the conversation was, in one block.
-  assert.match(llm, /memory = "" \}\) \{/);
-  assert.match(llm, /const brief = memory \? `\$\{truncate\(memory, 1400\)\}/);
+  assert.match(llm, /memory = "", expandedContext = false \}\) \{/);
+  assert.match(llm, /const brief = memory \? `\$\{truncate\(memory, expandedContext \? 6000 : 1400\)\}/);
   assert.match(llm, /leans on the conversation/);
   // The chip exists, is announced politely, and is hidden until it has something to say.
   assert.match(html, /<p class="composer-context" id="composer-context" hidden aria-live="polite"><\/p>/);
   assert.match(app, /chip\.textContent = label;\s*\n\s*chip\.hidden = !label;/);
   assert.match(css, /\.composer-context \{[^}]*text-overflow: ellipsis;/);
+});
+
+test('bounded conversation brief keeps the latest turn rather than chopping it off',()=>{
+ const history=Array.from({length:10},(_,i)=>[{role:'user',content:`Task ${i}: ${'q'.repeat(200)}`},{role:'assistant',content:`Answer ${i}: ${'a'.repeat(700)}`}]).flat();
+ const result=conversationBrief(history,{maxChars:1100});assert.ok(result.brief.length<=1100);assert.match(result.brief,/Task 9/);assert.doesNotMatch(result.brief,/Task 0/);
 });

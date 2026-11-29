@@ -1,8 +1,8 @@
-import { withNetworkDeadline } from "./util.js?v=98";
+import { withNetworkDeadline } from "./util.js?v=99";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=98";
-import { extractPdfPages } from "./ingest.js?v=98";
-import { safeUrl } from "./util.js?v=98";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=99";
+import { extractPdfPages } from "./ingest.js?v=99";
+import { safeUrl } from "./util.js?v=99";
 
 export function firstLink(text = "") {
   const match = String(text).match(/https?:\/\/[^\s<>"'`]+/i);
@@ -59,6 +59,11 @@ async function downloadPublicLinkInternal(url, { signal, discover = false } = {}
     const template = document.createElement('template');
     template.innerHTML = html; // Inert template: never attach remote markup or execute it.
     const candidates = [...template.content.querySelectorAll('a[href]')].slice(0, 2000).map(a=>({href:a.getAttribute('href'),title:a.textContent}));
+    // Static document viewers often expose the PDF as an embed, not an anchor.
+    for (const node of [...template.content.querySelectorAll('iframe[src],embed[src],object[data]')].slice(0,100)) {
+      const href=node.getAttribute('src')||node.getAttribute('data');
+      if (/\.pdf(?:[?#]|$)/i.test(href||'')) candidates.unshift({href,title:node.getAttribute('title')||'Embedded PDF document'});
+    }
     return {url:finalUrl,links:publicLinksFromCandidates(candidates,finalUrl)};
   }
   let name = safeFileName(finalUrl);
