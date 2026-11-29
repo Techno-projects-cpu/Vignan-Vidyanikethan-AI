@@ -458,3 +458,19 @@ unavailable, instead of clicking the already hidden login gate in that case.
 - Physical check: select answers by tap and keyboard, navigate back, clear an answer;
   enable reduced motion. Debate → zero AI → opening/closing with two human speakers.
 - Online debate is unchanged; live inference and production deployment not verified.
+
+### AI/writing/document foundation 2.52.0 / v99
+
+- 829 tests, secret scan and offline simulator pass; bounded context/recovery and
+  local task-rule/canonical model-ID regressions added.
+- Browser gates: essay draft/output and active debate turn/draft reload recovery;
+  print-ready essay text with print dialog mocked; actual PDF import, embedded PDF
+  discovery, reader original-download link/text export/page jump and notes arrows.
+- Manual hardware: explicitly select/download larger Qwen only on a suitable GPU;
+  compare real writing/grounded answer quality and memory usage. No live inference
+  or model-download claim is made by fixture tests.
+- Test actual Print → Save as PDF and original-file download on target tablet.
+- Recovery is tab-only, not account synced or guaranteed across closing tabs. Clear
+  saved writing/debate on shared devices, export to retain durable copies.
+- Hosted context is larger but bounded; full documents/history are not all sent.
+  Static HTML/PDF viewers are supported, not arbitrary JS/login/CAPTCHA websites.

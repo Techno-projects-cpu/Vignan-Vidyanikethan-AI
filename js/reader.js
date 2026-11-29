@@ -1,8 +1,8 @@
 /** Page-level textbook reader used by every citation. */
 
-import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=98";
-import { t } from "./i18n.js?v=98";
-import { downloadBlob, safeUrl, truncate } from "./util.js?v=98";
+import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=99";
+import { t } from "./i18n.js?v=99";
+import { downloadBlob, safeUrl, truncate } from "./util.js?v=99";
 import {
   addNote,
   notesFor,
@@ -12,7 +12,7 @@ import {
   readNotes,
   removeNote,
   writeNotes,
-} from "./notes.js?v=98";
+} from "./notes.js?v=99";
 
 const LAST_PAGE_PREFIX = "vignan.reader.page.";
 
@@ -136,6 +136,11 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   openPdf.rel = "noopener noreferrer";
   if (!pdfUrl) openPdf.classList.add("hidden");
   controls.append(previous, pageLabel, next, sizeDown, sizeUp, askPage, openPdf);
+  if(pdfUrl){const download=element('a','button ghost small','Download original PDF');download.href=pdfUrl;download.download=String(book?.fileName||'textbook.pdf').replace(/[\/\\]/g,'_');controls.append(download);}
+  const exportText=element('button','button ghost small','Export extracted text');exportText.type='button';
+  exportText.addEventListener('click',()=>downloadBlob(new Blob([`${book?.title||'Document'}\nExtracted text — layout/images may differ from the original.\n\n`+pageList.map((p,i)=>`Page ${p.page||i+1}\n${p.text||''}`).join('\n\n')],{type:'text/plain;charset=utf-8'}),'document-extracted-text.txt'));controls.append(exportText);
+  const jump=document.createElement('input');jump.type='number';jump.min='1';jump.max=String(pageList.length);jump.value=String(current);jump.className='reader-jump';jump.setAttribute('aria-label',`Page position, 1 to ${pageList.length}`);
+  jump.addEventListener('change',()=>{const value=Number(jump.value);if(Number.isInteger(value)&&value>=1&&value<=pageList.length)render(value,search.value);else jump.value=String(current);});const jumpLabel=element('label','reader-jump-label','Page position');jumpLabel.append(jump);controls.append(jumpLabel);
   const origin = safeUrl(book?.sourceUrl);
   if (origin) {
     const openOrigin = element("a", "button ghost small", t("reader.openSource"));
@@ -283,6 +288,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   function render(pageNumber, searchText = "") {
     current = Math.min(Math.max(1, pageNumber), pageList.length);
     const page = pageList[current - 1];
+    jump.value=String(current);
     title.textContent = `${book?.title || t("reader.untitled")} · ${page.heading && page.heading !== "Notes" ? page.heading : t("reader.page")}`.slice(0, 90);
     pageLabel.textContent = t("reader.position", {
       label: book?.sourceUrl && book?.type !== "pdf" ? t("reader.section") : t("reader.page"),
@@ -297,6 +303,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     sourceNote.textContent = book?.sourceUrl
       ? `${t("reader.imported")}${book?.type !== "pdf" ? ` ${t("reader.approx")}` : ""}`
       : `${book?.subject || "Textbook"}${book?.board ? ` · ${book.board}` : ""}${book?.grade ? ` · Class ${book.grade}` : ""}`;
+    if (book?.type==='pdf') sourceNote.textContent += ' · Extracted text view. Open the original PDF for images, tables and page layout.';
     paintNotes(page);
     rememberReadPage(bookId, page.page || current);
     if (pdfUrl) openPdf.href = `${pdfUrl}#page=${page.page || current}`;
@@ -371,6 +378,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   // does — except while they are typing in the search box.
   function onKey(event) {
     if (event.target === search || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
     if (event.key === "ArrowLeft" && current > 1) {
       event.preventDefault();
       render(current - 1, search.value);

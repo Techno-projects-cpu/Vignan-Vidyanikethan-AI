@@ -3,9 +3,9 @@
  * Cards are derived from retrieved passages and always carry a page citation.
  */
 
-import { questionCopy } from "./question-copy.js?v=98";
-import { localDay, truncate, uid } from "./util.js?v=98";
-import { splitSentences, tokenize } from "./text.js?v=98";
+import { questionCopy } from "./question-copy.js?v=99";
+import { localDay, truncate, uid } from "./util.js?v=99";
+import { splitSentences, tokenize } from "./text.js?v=99";
 
 const PROGRESS_KEY = "vignan-study-ai.flashcards.v1";
 const INTERVALS = [0, 1, 3, 7, 16, 35];

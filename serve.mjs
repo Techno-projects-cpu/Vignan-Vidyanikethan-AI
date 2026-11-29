@@ -459,7 +459,7 @@ function cleanMessages(messages) {
   if (!Array.isArray(messages)) return [];
   return messages.slice(-20).map((message) => ({
     role: ["system", "user", "assistant"].includes(message?.role) ? message.role : "user",
-    content: String(message?.content ?? "").slice(0, 20_000),
+    content: String(message?.content ?? "").slice(0, 40_000),
   }));
 }
 
@@ -1088,7 +1088,7 @@ function buildInfo() {
 function health() {
   return {
     ok: true,
-    version: "2.51.1",
+    version: "2.52.0",
     // `version` is what the code says; `build` is what the host says it built.
     // When those two disagree with the repository, the deploy target is wrong,
     // not the code.
@@ -1320,7 +1320,7 @@ function setupPage() {
     </ol>
 
     <div class="facts">
-      <div><span>release</span><strong>2.51.1</strong></div>
+      <div><span>release</span><strong>2.52.0</strong></div>
       <div><span>accounts backend</span><strong>${escapeHtml(accountsBackend)}</strong></div>
       <div><span>friends &amp; chat</span><strong>${escapeHtml(socialStore ? socialStore.backend : "unavailable")}</strong></div>
       <div><span>offline mode</span><strong>ready</strong></div>
@@ -1434,7 +1434,7 @@ async function handleAdminPage(request, response) {
     rows, total, search, page, pageSize,
     csrf: adminFormToken(session),
     backend: accountsBackend,
-    release: "2.51.1",
+    release: "2.52.0",
     message: failure,
   });
   sendHtml(request, response, 200, html.html);

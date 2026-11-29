@@ -67,3 +67,15 @@ Press **Use cached model** on later visits to load an already-downloaded model i
 - `js/providers.js` registers `webllm` as a private, keyless provider. `js/model-router.js` calls `generateWithLocalAI()` instead of making an HTTP request for that provider.
 - `js/settings.js` stores `localAIModel` and keeps `providers.webllm.model` in sync.
 - `tests/local-ai.test.mjs` uses a fake worker, so the router and rules are covered without downloading a model or requiring a GPU.
+
+## Optional larger writing models (2.52.0)
+
+Settings → local model now includes Qwen2.5 1.5B and 3B instruct variants supported
+by the bundled WebLLM catalogue. Expect roughly gigabyte-scale downloads and about
+1.7/2.6 GB GPU memory respectively (estimates). They are explicit choices, not an
+automatic upgrade or a promise of benchmarked quality. The small device default and
+offline extractive fallback remain. Real WebGPU inference must be checked on the
+presentation hardware; browser fixture tests do not run these model weights.
+
+The universal local wrapper no longer imposes textbook-only refusal on essay and
+debate tasks. Grounded textbook answer calls still carry their citation policy.

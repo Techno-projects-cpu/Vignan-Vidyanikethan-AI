@@ -113,6 +113,27 @@ try {
  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.backgroundPaused),'0');
  console.log('Offscreen stopwatch avoids DOM updates while retaining elapsed time; hidden-tab decorative CSS pauses/resumes: PASS');
+ // Tab-scoped essay/debate recovery, not account sync or live inference.
+ await page.click('[data-studio-tab="debate"]');
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='End session / edit setup').click());
+ await page.select('#debate-ais','0');
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Start debate').click());
+ await page.type('#debate-speech','A saved opening.');
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Save human speech').click());
+ await page.type('#debate-speech','Unfinished reply draft');await new Promise(r=>setTimeout(r,350));
+ await page.reload({waitUntil:'networkidle0'});await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));
+ await open('studio');
+ assert.match(await page.$eval('#essay-draft',n=>n.value),/Plastic waste/);
+ assert.match(await page.$eval('#essay-output',n=>n.textContent),/Mock practice/);
+ await page.evaluate(()=>{window.open=()=>({document:document.implementation.createHTMLDocument(),focus(){},print(){window.printedEssay=this.document.body.textContent;}});});
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-essay button')].find(b=>b.textContent==='Print / Save as PDF').click());
+ assert.match(await page.evaluate(()=>window.printedEssay),/My draft/);
+ await page.click('[data-studio-tab="debate"]');
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Resume saved debate').click());
+ assert.equal(await page.$$eval('#debate-transcript article',n=>n.length),1);
+ assert.equal(await page.$eval('#debate-speech',n=>n.value),'Unfinished reply draft');
+ assert.equal(await page.$eval('#debate-progress',n=>n.value),1);
+ console.log('Essay draft/output recovery, print-ready text (print dialog mocked), debate turn/draft recovery: PASS');
  assert.deepEqual(errors,[]);
  console.log('Human-only debate, word counts/progress, fixed quiz geometry, answer count/clear and visible runner: PASS');
  console.log('Essay validation, offline scaffold, mocked AI feedback, two humans/two AI teams across eight turns, literal output safety, science quiz, four-width layout: PASS');

@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=98')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=99')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=98') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=99') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */
@@ -723,3 +723,8 @@ body.premium-ui #quiz-current-prompt:focus-visible { outline: 2px solid currentC
 body.premium-ui #view-quiz,
 body.premium-ui #quiz-runner { animation: none !important; transform: none !important; }
 body.premium-ui #quiz-runner { opacity: 1 !important; }
+.reader-controls .reader-jump { width: 90px; min-height: 40px; }
+#essay-save-status { font-size: 12px; }
+@media print { .studio-output { white-space: pre-wrap; overflow: visible; } }
+body.premium-ui .reader-controls .reader-jump-label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 12px; }
+body.premium-ui .reader-controls .reader-jump { width: 88px !important; max-width: 100%; }
