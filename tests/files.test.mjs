@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { extractHtmlText, inspectFileBytes, MAX_TEXT_BYTES } from "../js/files.js";
-import { firstLink, hasLinkCredentials } from "../js/link-reader.js";
+import { firstLink, hasLinkCredentials, publicLinksFromCandidates } from "../js/link-reader.js";
 
 const bytes = (value) => new TextEncoder().encode(value);
 
@@ -61,4 +61,18 @@ test("pasted public URLs retain balanced parentheses and ignore trailing punctua
   assert.equal(hasLinkCredentials("https://example.org/page?token=secret"), true);
   assert.equal(hasLinkCredentials("https://example.org/page?X-Amz-Signature=secret"), true);
   assert.equal(hasLinkCredentials("https://example.org/page?id=123"), false);
+});
+
+
+test('portal discovery resolves relative PDF links against the final page and ranks them first',()=>{
+ const links=publicLinksFromCandidates([{href:'/about',title:'About'},{href:'books/science.PDF?download=1#page=3',title:'Science textbook'},{href:'books/science.PDF?download=1',title:'Duplicate'}],'https://example.com/portal/');
+ assert.equal(links.length,2);assert.equal(links[0].url,'https://example.com/portal/books/science.PDF?download=1');assert.equal(links[0].pdf,true);
+});
+test('portal discovery excludes credentials, private literals, non-web schemes and executable links',()=>{
+ const blocked=['javascript:alert(1)','mailto:a@example.com','https://localhost/a','http://127.0.0.1/a','https://example.com/a?token=private','https://u:p@example.com/a','https://example.com/x.exe','https://example.com/x.zip','#anchor'];
+ assert.deepEqual(publicLinksFromCandidates(blocked.map(href=>({href,title:'bad'})),'https://example.com/'),[]);
+});
+test('portal discovery bounds results, normalizes titles and does not mutate input',()=>{
+ const candidates=Array.from({length:100},(_,i)=>({href:`/book-${i}.pdf`,title:'   Study \n book   '}));
+ const copy=JSON.stringify(candidates),links=publicLinksFromCandidates(candidates,'https://example.com/');assert.equal(links.length,60);assert.equal(links[0].title,'Study book');assert.equal(JSON.stringify(candidates),copy);
 });

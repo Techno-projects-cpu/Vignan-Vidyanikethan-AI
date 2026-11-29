@@ -12,13 +12,13 @@ import {
   extractJson,
   formatContext,
   VERIFY_SYSTEM_PROMPT,
-} from "./context.js?v=96";
-import { postModelRequest, resolveProvider } from "./providers.js?v=96";
-import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=96";
-import { providerKeyVariants } from "./key-pool.js?v=96";
-import { studentKeyPayload } from "./student-keys.js?v=96";
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=96";
-import { withNetworkDeadline, clamp, truncate } from "./util.js?v=96";
+} from "./context.js?v=97";
+import { postModelRequest, resolveProvider } from "./providers.js?v=97";
+import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=97";
+import { providerKeyVariants } from "./key-pool.js?v=97";
+import { studentKeyPayload } from "./student-keys.js?v=97";
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=97";
+import { withNetworkDeadline, clamp, truncate } from "./util.js?v=97";
 
 export const TASKS = [
   {
