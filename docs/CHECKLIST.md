@@ -424,3 +424,13 @@ unavailable, instead of clicking the already hidden login gate in that case.
   login/guest. Settings → Look & language → choose picture → change palette:
   picture and glass should stay. Try solid checkbox and reload in airplane mode.
 - Physical device/screen-reader checks and Render production verification pending.
+
+### Solo accessibility/review polish 2.50.2 / v96
+
+- 817 tests, secrets scan and offline check pass.
+- Chromium solo gate verifies actual keyboard focus and Next/results tab flow,
+  edge-safe board arrows/Escape, progress and downloaded review content, plus the
+  existing real worker and offline reload. Appearance gate covers reset behavior.
+- On physical hardware: try a complete keyboard-only quiz and screen-reader chess;
+  check correct-answer/feedback contrast under your preferred background/palette.
+- Background reset is non-destructive: palette, account and study data must remain.

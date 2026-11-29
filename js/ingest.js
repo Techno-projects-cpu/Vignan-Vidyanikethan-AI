@@ -3,9 +3,9 @@
  * PDF text extraction uses a vendored copy of PDF.js so it also works offline.
  */
 
-import { buildBookIndex } from "./retrieval.js?v=95";
-import { cleanPageText, detectHeading } from "./text.js?v=95";
-import { uid } from "./util.js?v=95";
+import { buildBookIndex } from "./retrieval.js?v=96";
+import { cleanPageText, detectHeading } from "./text.js?v=96";
+import { uid } from "./util.js?v=96";
 
 const PDF_BASE = new URL("../vendor/pdfjs/", import.meta.url).href;
 const MAX_PDF_PAGES = 800;

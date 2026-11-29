@@ -82,7 +82,11 @@ try {
   }
   await page.click('#settings-solid-surfaces');
   assert.equal(await page.$eval('#view-settings .card', n => getComputedStyle(n).backdropFilter), 'none');
-  await page.click('#settings-solid-surfaces');
+  await page.click('#reset-background');
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.style),'soft','reset never changes palette');
+  assert.equal(await page.$eval('#settings-artwork',n=>n.value),'theme');
+  assert.equal(await page.$eval('#settings-solid-surfaces',n=>n.checked),false);
+  assert.match(await page.$eval('#view-settings .card',n=>getComputedStyle(n).backdropFilter),/blur/);
   await page.select('#settings-artwork', 'glass');
   await page.evaluate(() => sessionStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });

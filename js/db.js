@@ -5,7 +5,7 @@
  * (some private windows), an in-memory backend keeps the session usable.
  */
 
-import { maskStudentKeyVault } from "./student-keys.js?v=95";
+import { maskStudentKeyVault } from "./student-keys.js?v=96";
 
 const DB_NAME = "vignan-study-ai";
 const DB_VERSION = 1;

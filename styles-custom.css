@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=95')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=96')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=95') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=96') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */
@@ -670,4 +670,19 @@ html[data-artwork] body.premium-ui .checkbox-line input { flex: 0 0 auto; width:
 
 @media (max-width: 900px) {
   html[data-artwork] body.premium-ui .view:not(#view-ask) > .section-toolbar { padding-inline-start: 64px; }
+}
+
+/* Solo feedback stays readable, including disabled choices and keyboard focus. */
+body.premium-ui #solo-play progress { display: block; width: 100%; max-width: 640px; height: 10px; accent-color: var(--brand); margin: 14px 0; }
+body.premium-ui #solo-play .solo-options .solo-correct { background: #e7f4eb !important; color: #163e24 !important; border: 2px solid #28623b !important; opacity: 1 !important; }
+body.premium-ui #solo-play .solo-options .solo-incorrect { background: #fff0ef !important; color: #6d201b !important; border: 2px dashed #8c3029 !important; opacity: 1 !important; }
+body.premium-ui #solo-play .solo-feedback { padding: 14px 16px; border-inline-start: 3px solid currentColor; line-height: 1.65; }
+body.premium-ui #solo-play :is(#solo-prompt, #solo-feedback, h4):focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+
+/* Each tool already has a visible title. Keep the shared h1 for assistive
+   navigation, without a second sticky banner covering the menu or content. */
+body.premium-ui[data-view]:not([data-view="ask"]) .page-head {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip-path: inset(50%); white-space: nowrap; pointer-events: none;
 }
