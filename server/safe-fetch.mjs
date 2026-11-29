@@ -2,8 +2,9 @@
  * Fetch a public URL without exposing the server's local network. User URLs
  * are untrusted: every redirect is re-resolved, every DNS answer must be
  * public, and the actual socket is pinned to a checked address. No caller
- * headers, cookies, credentials or compressed response bodies are forwarded.
+ * headers, cookies, credentials are forwarded. Compressed bodies are decoded under byte limits.
  */
+import { createGunzip, createInflate, createBrotliDecompress } from "node:zlib";
 import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
@@ -145,7 +146,7 @@ function requestOnce(url, address, { signal, maxBytes, requestImpl }) {
       headers: {
         "User-Agent": USER_AGENT,
         Accept: "text/html, text/plain, application/pdf, application/json, application/xml, text/*;q=0.9, */*;q=0.2",
-        "Accept-Encoding": "identity",
+        "Accept-Encoding": "gzip, deflate, br",
       },
     }, (response) => {
       const status = response.statusCode || 0;
@@ -160,9 +161,9 @@ function requestOnce(url, address, { signal, maxBytes, requestImpl }) {
         return;
       }
       const encoding = String(response.headers["content-encoding"] || "identity").trim().toLowerCase();
-      if (encoding !== "identity") {
+      if (!["identity", "gzip", "deflate", "br"].includes(encoding)) {
         response.destroy();
-        finish(new PublicFetchError("That site sent compressed data. Use a direct, uncompressed file link."));
+        finish(new PublicFetchError("That website uses an unsupported content encoding. Download the file in your browser and upload it instead."));
         return;
       }
       const length = Number(response.headers["content-length"]);
@@ -171,21 +172,37 @@ function requestOnce(url, address, { signal, maxBytes, requestImpl }) {
         finish(new PublicFetchError(`The remote file is larger than ${Math.floor(maxBytes / 1024 / 1024)} MB.`, 413));
         return;
       }
-      let total = 0;
+      let total = 0, transferred = 0;
       const chunks = [];
-      response.on("data", (chunk) => {
+      const decoder = encoding === 'gzip' ? createGunzip() : encoding === 'deflate' ? createInflate() : encoding === 'br' ? createBrotliDecompress() : null;
+      const stream = decoder || response;
+      const fail = error => { finish(error); response.destroy(); decoder?.destroy(); };
+      const abort = () => fail(new PublicFetchError("The website took too long to respond.", 502));
+      signal.addEventListener('abort', abort, {once:true});
+      const cleanup = () => signal.removeEventListener('abort', abort);
+      stream.on('close', cleanup);
+      if (decoder) {
+        decoder.on('error', () => fail(new PublicFetchError("The website sent invalid compressed data.", 502)));
+        response.on('data', chunk => {
+          transferred += chunk.length;
+          if (transferred > maxBytes) fail(new PublicFetchError(`The remote file is larger than ${Math.floor(maxBytes / 1024 / 1024)} MB.`, 413));
+        });
+      }
+      stream.on("data", (chunk) => {
         total += chunk.length;
-        if (total > maxBytes) {
-          response.destroy();
-          finish(new PublicFetchError(`The remote file is larger than ${Math.floor(maxBytes / 1024 / 1024)} MB.`, 413));
-        } else chunks.push(chunk);
+        if (total > maxBytes) fail(new PublicFetchError(`The remote file is larger than ${Math.floor(maxBytes / 1024 / 1024)} MB after decompression.`, 413));
+        else chunks.push(chunk);
       });
-      response.on("end", () => finish(null, {
-        bytes: Buffer.concat(chunks),
-        contentType: String(response.headers["content-type"] || "").split(";")[0].trim().slice(0, 120),
-      }));
-      response.on("error", () => finish(new PublicFetchError("The remote download was interrupted.", 502)));
-      response.on("aborted", () => finish(new PublicFetchError("The remote download was interrupted.", 502)));
+      stream.on("end", () => {
+        cleanup();
+        finish(null, {
+          bytes: Buffer.concat(chunks),
+          contentType: String(response.headers["content-type"] || "").split(";")[0].trim().slice(0, 120),
+        });
+      });
+      if (decoder) response.pipe(decoder);
+      response.on("error", () => fail(new PublicFetchError("The remote download was interrupted.", 502)));
+      response.on("aborted", () => fail(new PublicFetchError("The remote download was interrupted.", 502)));
     });
     request.on("error", () => finish(new PublicFetchError(signal.aborted ? "The website took too long to respond." : "Could not reach that public website.", 502)));
     request.end();

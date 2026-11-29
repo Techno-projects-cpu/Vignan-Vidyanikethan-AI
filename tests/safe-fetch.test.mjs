@@ -1,3 +1,4 @@
+import { gzipSync, deflateSync, brotliCompressSync } from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -62,7 +63,7 @@ test("fetch pins the socket to the checked DNS result and forwards no caller cre
   assert.equal(result.contentType, "text/plain");
   assert.equal(result.finalUrl, url);
   assert.equal(seen[0].address, "93.184.216.34");
-  assert.equal(seen[0].headers["Accept-Encoding"], "identity");
+  assert.equal(seen[0].headers["Accept-Encoding"], "gzip, deflate, br");
   assert.equal(Object.keys(seen[0].headers).some((key) => /cookie|authorization/i.test(key)), false);
 });
 
@@ -172,4 +173,18 @@ test("ordinary public websites still use the guarded generic reader", async () =
   });
   assert.equal(result.contentType, "text/html");
   assert.equal(result.finalUrl, "https://example.com/lesson");
+});
+
+
+test('gzip, deflate and Brotli responses decode without forwarding compression to the browser',async()=>{
+ const url='https://example.com/book.pdf',text='%PDF-1.7 public textbook';
+ for(const [encoding,encode] of [['gzip',gzipSync],['deflate',deflateSync],['br',brotliCompressSync]]){
+  const result=await fetchPublicResource(url,{lookup:publicLookup,requestImpl:fakeRequester({[url]:{headers:{'content-encoding':encoding,'content-type':'application/pdf'},body:encode(text)}})});
+  assert.equal(result.bytes.toString(),text);assert.equal(result.contentType,'application/pdf');
+ }
+});
+test('decompression bombs and unsupported stacked encodings remain bounded',async()=>{
+ const url='https://example.com/';
+ await assert.rejects(fetchPublicResource(url,{lookup:publicLookup,maxBytes:128,requestImpl:fakeRequester({[url]:{headers:{'content-encoding':'gzip'},body:gzipSync('a'.repeat(10000))}})}),/larger.*after decompression/);
+ await assert.rejects(fetchPublicResource(url,{lookup:publicLookup,requestImpl:fakeRequester({[url]:{headers:{'content-encoding':'gzip, br'},body:'x'}})}),/unsupported content encoding/);
 });

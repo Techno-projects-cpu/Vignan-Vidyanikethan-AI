@@ -1084,3 +1084,42 @@ sticky page banner repeated each tool's own title and sat under the fixed menu
 logo. For tool screens it is now visually clipped (its h1/live-region stays in the
 accessibility tree), leaving the existing visible section heading and its actions.
 The tablet feedback screenshot was re-captured and inspected after this fix.
+
+## 2.51.0 — usable web fetch and textbook-portal discovery (cache v97)
+
+The bounded same-origin fetcher now advertises and decodes gzip/deflate/Brotli.
+Both compressed transfer and decoded bytes are capped at the existing 12 MB limit;
+invalid/stacked encodings fail, abort/timeout tears down decompression, and all
+redirect/DNS/socket pinning, private-network, credential, rate/concurrency and TLS
+protections remain. This is a compatibility fix, not a site-block bypass.
+
+Library's Web fetch panel supports explicit Find book links. Fetch the public
+portal once, inspect anchors in an inert unattached template, prioritize PDFs and
+textbook links, and show at most 60 candidates from the first 2,000 anchors. Relative
+links resolve against the final response URL. No scripts, frames, images or page
+markup are attached/executed; rendered labels use textContent. Private literal/
+credential links, non-web schemes and executable/media/archive candidates are
+filtered; every chosen URL still passes the server's authoritative SSRF checks.
+Explore a category or import a chosen PDF; no automatic crawler or guessed book.
+
+Persistent status reports errors and success; buttons lock concurrent actions and
+idle-update reload waits while fetch/indexing is active. Missing server routes or a
+static-host HTML fallback are rejected rather than importing this app as a book.
+Offline fetch explains that internet is needed; already imported books remain local.
+Direct webpage/text/PDF import and chat link reading retain their existing paths.
+
+Validation: 822 tests, secrets and offline simulator pass. New compression tests
+cover all three codecs and expansion limits. Discovery tests cover relative/deduped
+links, unsafe links, title normalization and result bounds. Chromium fixture gate
+`tools/check-web-fetch.mjs` covers portal → category → PDF with actual vendored
+PDF.js extraction/index/storage, inert resource behavior, three widths, 403,
+static-fallback rejection and offline preservation. Upstream responses in that gate
+are explicit fixtures, not a live SCERT claim. A live outbound GitHub smoke request
+from this sandbox failed to connect. The live SCERT site and production Render
+release have not been verified. Public static HTML and ordinary document links are
+supported; JS-only portals, login/CAPTCHA, scanned PDFs without text, server blocks,
+TLS failures and oversized files may require manual browser download + upload.
+
+Deployment: web fetch requires the Node server (`node serve.mjs`, e.g. Render).
+A static-only host cannot perform same-origin `/api/fetch`; this release detects
+that condition and gives an actionable upload/server-backed-site message.

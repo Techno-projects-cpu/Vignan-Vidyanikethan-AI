@@ -143,3 +143,12 @@ Legal notices are implementation disclosures, not a compliance certification.
 Before public student use the operator must supply a monitored contact, define
 retention/deletion and grievance processes, review child-consent requirements and
 provider terms, and evaluate framing restrictions for non-preview deployments.
+
+### Web-fetch decompression and discovery (2.51.0)
+
+Upstream gzip, zlib-deflate and Brotli streams are decoded only under compressed
+and decoded byte ceilings and the existing request deadline. Invalid and stacked
+encodings are rejected. Portal discovery is bounded and inert; it neither crawls
+links nor executes remote markup. Displayed candidates are not trusted: each
+chosen import/exploration passes the original server DNS/redirect/socket checks.
+A static hosting fallback response without the fetch protocol headers is rejected.

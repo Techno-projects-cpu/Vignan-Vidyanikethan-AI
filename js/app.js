@@ -1,4 +1,4 @@
-import { initLearningStudio } from "./learning-studio.js?v=96";
+import { initLearningStudio } from "./learning-studio.js?v=97";
 /**
  * Vignan Vidyanikethan AI — application controller.
  *
@@ -7,14 +7,14 @@ import { initLearningStudio } from "./learning-studio.js?v=96";
  * is the guaranteed fallback. No model is trained in this repository.
  */
 
-import * as db from "./db.js?v=96";
-import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=96";
-import { ingestPdf, ingestText } from "./ingest.js?v=96";
-import { splitSentences } from "./text.js?v=96";
-import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=96";
-import { downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=96";
-import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=96";
-import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=96";
+import * as db from "./db.js?v=97";
+import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=97";
+import { ingestPdf, ingestText } from "./ingest.js?v=97";
+import { splitSentences } from "./text.js?v=97";
+import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=97";
+import { discoverPublicLinks, downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=97";
+import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=97";
+import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=97";
 import {
   LANGUAGES as CODE_LANGUAGES,
   checkPrediction,
@@ -30,22 +30,22 @@ import {
   predictOutput,
   requestedCodeLesson,
   unpredictableReason,
-} from "./code-mode.js?v=96";
-import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=96";
-import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=96";
-import { stopGlass } from "./glass-lens.js?v=96";
-import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=96";
-import { buildModelPaper, modelPaperText } from "./model-paper.js?v=96";
-import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=96";
-import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=96";
-import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=96";
+} from "./code-mode.js?v=97";
+import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=97";
+import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=97";
+import { stopGlass } from "./glass-lens.js?v=97";
+import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=97";
+import { buildModelPaper, modelPaperText } from "./model-paper.js?v=97";
+import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=97";
+import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=97";
+import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=97";
 import {
   PRO_META, PRO_NAME, PRO_TYPING, matchesActivation, matchesPowerDown, matchesStatusQuery, splitActivation,
   proBootLines, proBriefing, proGreeting, proStatusReport,
-} from "./pro-mode.js?v=96";
-import { playProActivation, setProChrome } from "./pro-ui.js?v=96";
-import { RELEASE, startUpdateWatch } from "./updates.js?v=96";
-import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=96";
+} from "./pro-mode.js?v=97";
+import { playProActivation, setProChrome } from "./pro-ui.js?v=97";
+import { RELEASE, startUpdateWatch } from "./updates.js?v=97";
+import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=97";
 import {
   SHORTCUTS,
   fitComposerHeight,
@@ -57,18 +57,18 @@ import {
   shouldShowToTop,
   shortcutForKey,
   windowScrollState,
-} from "./viewport.js?v=96";
+} from "./viewport.js?v=97";
 import {
   OFFLINE_MODE_LABEL,
   OFFLINE_MODE_NOTE,
   isOfflineMode,
   networkAllowed,
   setOfflineMode,
-} from "./offline-mode.js?v=96";
-import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=96";
-import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=96";
-import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=96";
-import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=96";
+} from "./offline-mode.js?v=97";
+import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=97";
+import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=97";
+import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=97";
+import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=97";
 import {
   answerOutsideWithModel,
   answerWithModel,
@@ -76,8 +76,8 @@ import {
   generateQuizWithModel,
   gradeShortWithModel,
   testModel,
-} from "./llm.js?v=96";
-import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=96";
+} from "./llm.js?v=97";
+import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=97";
 import {
   DEFAULT_LOCAL_MODEL_ID,
   LOCAL_MODELS,
@@ -89,7 +89,7 @@ import {
   refreshLocalAIStatus,
   subscribeLocalAI,
   testLocalAI,
-} from "./local-ai.js?v=96";
+} from "./local-ai.js?v=97";
 import {
   EXAMS,
   MODES,
@@ -104,12 +104,12 @@ import {
   scoreExam,
   syllabusCoverage,
   nextUp,
-} from "./exam-packs.js?v=96";
-import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=96";
-import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=96";
-import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=96";
-import { TASKS } from "./model-router.js?v=96";
-import { PROVIDERS, providerList } from "./providers.js?v=96";
+} from "./exam-packs.js?v=97";
+import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=97";
+import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=97";
+import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=97";
+import { TASKS } from "./model-router.js?v=97";
+import { PROVIDERS, providerList } from "./providers.js?v=97";
 import {
   DEFAULT_SETTINGS,
   connectHostedDefaults,
@@ -121,30 +121,30 @@ import {
   privacyLabel,
   providerConfig,
   serverHealth,
-} from "./settings.js?v=96";
-import { parseApiKeys } from "./key-pool.js?v=96";
+} from "./settings.js?v=97";
+import { parseApiKeys } from "./key-pool.js?v=97";
 import {
   STUDENT_KEY_PROVIDERS,
   cleanStudentEndpoint,
   cleanStudentKeyVault,
   studentKeySummary,
-} from "./student-keys.js?v=96";
+} from "./student-keys.js?v=97";
 import {
   generateQuiz,
   gradeQuiz,
   makeQuiz,
   recomputeResult,
-} from "./quiz.js?v=96";
+} from "./quiz.js?v=97";
 import {
   buildFlashcards,
   deckStats,
   dueCards,
   writeProgress as writeFlashProgress,
-} from "./flashcards.js?v=96";
+} from "./flashcards.js?v=97";
 import {
   STUDY_DECKS_KEY, activeDeck, addDeck, cardsFromMistakes, emptyDeckCollection, makeStudyDeck,
   nextReviewIndex, nextStudyStep, normalizeDeckCollection, removeDeck, reviewDeck, selectDeck,
-} from "./study-decks.js?v=96";
+} from "./study-decks.js?v=97";
 import {
   accuracy,
   currentStreak,
@@ -155,17 +155,17 @@ import {
   streakMessage,
   topicMastery,
   writeProgress as writeStudyProgress,
-} from "./progress.js?v=96";
-import { externalSearchUrl, searchWeb } from "./web.js?v=96";
-import { openEditStudio } from "./edit-studio.js?v=96";
-import { openReader } from "./reader.js?v=96";
-import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=96";
-import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=96";
-import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=96";
-import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=96";
-import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=96";
-import { clamp, downloadBlob, formatDate, localDay, truncate, uid } from "./util.js?v=96";
-import * as ui from "./ui.js?v=96";
+} from "./progress.js?v=97";
+import { externalSearchUrl, searchWeb } from "./web.js?v=97";
+import { openEditStudio } from "./edit-studio.js?v=97";
+import { openReader } from "./reader.js?v=97";
+import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=97";
+import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=97";
+import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=97";
+import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=97";
+import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=97";
+import { clamp, downloadBlob, formatDate, localDay, truncate, uid } from "./util.js?v=97";
+import * as ui from "./ui.js?v=97";
 import {
   clearReferral,
   getLeaderboard,
@@ -175,8 +175,8 @@ import {
   openAuthModal,
   readReferral,
   syncProgress,
-} from "./auth.js?v=96";
-import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=96";
+} from "./auth.js?v=97";
+import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=97";
 import {
   closeCommandMenu,
   initPremiumUI,
@@ -184,16 +184,16 @@ import {
   setPremiumAI,
   setPremiumView,
   toggleSources,
-} from "./premium-ui.js?v=96";
-import { initMotion, revealVisible } from "./motion.js?v=96";
-import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=96";
-import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=96";
-import { buildStudyCard, cardTitle } from "./study-card.js?v=96";
-import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=96";
-import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=96";
-import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=96";
+} from "./premium-ui.js?v=97";
+import { initMotion, revealVisible } from "./motion.js?v=97";
+import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=97";
+import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=97";
+import { buildStudyCard, cardTitle } from "./study-card.js?v=97";
+import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=97";
+import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=97";
+import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=97";
 
-import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=96";
+import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=97";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -456,7 +456,7 @@ function watchForUpdates(registration) {
     // an answer being written, and a question typed but not yet sent. Neither
     // is a permission prompt — the reload happens by itself as soon as the box
     // is empty again.
-    shouldWait: () => Boolean(state.askBusy) || Boolean($("#ask-input")?.value.trim()) || Boolean(state.quizSubmitting) || $("#solo-play")?.dataset.active === "1" || $("#learning-studio")?.dataset.busy === "1" || $("#studio-online")?.dataset.busy === "1" || Boolean($("#online-speech")?.value.trim()) || Boolean($("#essay-draft")?.value.trim() || $("#debate-speech")?.value.trim()) || Boolean($("#debate-transcript")?.children.length),
+    shouldWait: () => Boolean(state.askBusy) || Boolean($("#ask-input")?.value.trim()) || Boolean(state.quizSubmitting) || $(".link-import-card")?.dataset.busy === "1" || $("#solo-play")?.dataset.active === "1" || $("#learning-studio")?.dataset.busy === "1" || $("#studio-online")?.dataset.busy === "1" || Boolean($("#online-speech")?.value.trim()) || Boolean($("#essay-draft")?.value.trim() || $("#debate-speech")?.value.trim()) || Boolean($("#debate-transcript")?.children.length),
   });
 }
 
@@ -1674,7 +1674,7 @@ function applyBackground() {
   const plate = themeById(resolved).plate;
   root.dataset.artwork = resolved;
   root.dataset.surface = state.settings.solidSurfaces === true ? 'solid' : 'glass';
-  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=96")`);
+  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=97")`);
   try { localStorage.setItem('vignan.appearance', JSON.stringify({artwork: resolved, surface: root.dataset.surface, wall: root.style.getPropertyValue('--appearance-wall')})); } catch { /* private mode */ }
 }
 
@@ -1742,11 +1742,11 @@ function renderStyleTiles() {
       // underneath it, which is what the interface will look like over it. The
       // tile is 176px wide, so it asks for the 640px twin — seventeen full plates
       // would be a megabyte spent on thumbnails.
-      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=96")`;
+      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=97")`;
     }
     if (theme.glass) {
       preview.classList.add("painted");
-      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=96")';
+      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=97")';
     }
     const strips = ui.element("span", "style-swatches");
     for (const colour of theme.swatches) {
@@ -3828,6 +3828,34 @@ async function handleUpload() {
   }
 }
 
+async function handleLinkDiscovery() {
+  const input = $('#library-url'), status = $('#library-url-status'), host = $('#library-url-results');
+  if (!input.value.trim()) { status.textContent = 'Paste a public portal or webpage URL first.'; input.focus(); return; }
+  const button = $('#library-url-explore');
+  if (button.disabled || $('#library-url-submit').disabled) return;
+  ui.setBusy(button, true, 'Finding links…');
+  $('#library-url-submit').disabled = true;
+  $('.link-import-card').dataset.busy = '1';
+  host.replaceChildren(); status.textContent = 'Fetching the page through this site’s server…';
+  try {
+    const result = await discoverPublicLinks(input.value.trim());
+    input.value = result.url;
+    status.textContent = result.document ? 'This is a direct PDF. Choose Import link to save it.' : result.links.length ? `Found ${result.links.length} public links (up to 60 shown; PDFs first). Choose a document to import or explore a category. A portal is not the textbook itself.` : 'No ordinary links found. This page may require JavaScript or a login. Open it in your browser, download the PDF and upload it here.';
+    const list = ui.element('ul', 'web-fetch-links');
+    for (const link of result.links) {
+      const row = ui.element('li', '');
+      const title = ui.element('a', '', `${link.pdf ? 'PDF · ' : ''}${link.title}`);
+      title.href = link.url; title.target = '_blank'; title.rel = 'noopener noreferrer';
+      const source = ui.element('small', '', new URL(link.url).hostname);
+      const action = ui.element('button', 'button ghost small', link.pdf ? 'Import PDF' : 'Explore links');
+      action.type = 'button'; action.addEventListener('click', () => { if($('#library-url-submit').disabled || $('#library-url-explore').disabled)return; input.value = link.url; if(link.pdf) void handleLinkImport(); else void handleLinkDiscovery(); });
+      row.append(title, source, action); list.append(row);
+    }
+    host.append(list);
+  } catch (error) { status.textContent = `${error.message || 'Could not fetch this page.'} Try a direct PDF link, or download the book in your browser and upload it here. Your library is unchanged.`; }
+  finally { ui.setBusy(button, false); $('#library-url-submit').disabled = false; delete $('.link-import-card').dataset.busy; status.tabIndex = -1; status.focus(); }
+}
+
 async function handleLinkImport() {
   const input = $("#library-url");
   const url = input.value.trim();
@@ -3835,6 +3863,10 @@ async function handleLinkImport() {
   const button = $("#library-url-submit");
   if (button.disabled) { ui.showToast("A website import is already running. Please wait for it to finish.", "info"); return; }
   ui.setBusy(button, true, "Importing…");
+  const status = $("#library-url-status");
+  $(".link-import-card").dataset.busy = "1";
+  status.textContent = "Fetching and indexing this source…";
+  $("#library-url-explore").disabled = true;
   try {
     const { url: finalUrl, file, inspected } = await downloadPublicLink(url);
     const fallbackTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") || new URL(finalUrl).hostname;
@@ -3843,6 +3875,8 @@ async function handleLinkImport() {
     if (!index.chunks.length) throw new Error("That source does not contain enough readable text to index.");
     await db.saveBookIndex(index);
     await reloadIndexes();
+    status.textContent = `${index.book.title} saved on this device and ready for offline study.`;
+    $("#library-url-results").replaceChildren();
     input.value = "";
     $("#upload-progress").classList.add("hidden");
     renderBookScopes();
@@ -3851,8 +3885,9 @@ async function handleLinkImport() {
     return index.book;
   } catch (error) {
     $("#upload-progress").classList.add("hidden");
+    status.textContent = `${error.message || "Could not import that link."} Try Find book links for a portal, or download the PDF in your browser and upload it here.`;
     ui.showToast(error.message || "Could not import that link.", "warning", 6500);
-  } finally { ui.setBusy(button, false); }
+  } finally { ui.setBusy(button, false); $("#library-url-explore").disabled = false; delete $(".link-import-card").dataset.busy; status.tabIndex = -1; status.focus(); }
 }
 
 async function handlePaste() {
@@ -6540,7 +6575,7 @@ function renderAvatarSettings() {
         // Signed-in students also update the avatar their classmates see.
         if (state.account) {
           try {
-            const { social } = await import("./social.js?v=96");
+            const { social } = await import("./social.js?v=97");
             await social.setAvatar(seed);
             globalThis.__vignanSocialSeed = seed;
             window.dispatchEvent(new CustomEvent("vignan:avatar", { detail: { seed } }));
@@ -7144,6 +7179,7 @@ function bindEvents() {
   });
   $("#file-input").addEventListener("change", (event) => handleFile(event.target.files?.[0]));
   $("#upload-submit").addEventListener("click", handleUpload);
+  $("#library-url-explore").addEventListener("click", () => void handleLinkDiscovery());
   $("#library-url-submit").addEventListener("click", handleLinkImport);
   $("#library-url").addEventListener("keydown", (event) => {
     if (event.key === "Enter") { event.preventDefault(); void handleLinkImport(); }

@@ -434,3 +434,16 @@ unavailable, instead of clicking the already hidden login gate in that case.
 - On physical hardware: try a complete keyboard-only quiz and screen-reader chess;
   check correct-answer/feedback contrast under your preferred background/palette.
 - Background reset is non-destructive: palette, account and study data must remain.
+
+### Web fetch release 2.51.0 / v97
+
+- 822 tests + secrets/offline checks pass; codec success/expansion-limit tests added.
+- Real Chromium with explicit upstream fixtures: portal → category → PDF, actual
+  PDF.js/index/storage, no remote script/image/frame execution, three widths,
+  blocked upstream/static-host feedback and offline preservation pass.
+- On the deployed Node site: Library → Web fetch → paste the SCERT portal or exact
+  public textbook URL → Find book links → explore category → import chosen PDF.
+  Confirm source label and extracted passages, then reopen offline.
+- Live SCERT/Render are not verified here. Some portals require browser JavaScript,
+  cookies/CAPTCHA or block the server; download the PDF manually and upload it then.
+- Never disable SSRF/private-network/TLS checks to make a particular site work.

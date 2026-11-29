@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=96')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=97')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=96') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=97') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */
@@ -685,4 +685,16 @@ body.premium-ui[data-view]:not([data-view="ask"]) .page-head {
   position: absolute !important; width: 1px !important; height: 1px !important;
   padding: 0 !important; margin: -1px !important; overflow: hidden !important;
   clip-path: inset(50%); white-space: nowrap; pointer-events: none;
+}
+
+/* Portal discovery is explicit and bounded: no automatic crawl or auto-import. */
+.web-fetch-links { list-style: none; padding: 0; display: grid; gap: 10px; max-height: 440px; overflow: auto; }
+.web-fetch-links li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; padding: 12px; border: 1px solid currentColor; }
+.web-fetch-links a { overflow-wrap: anywhere; font-weight: 650; }
+.web-fetch-links small { grid-column: 1; overflow-wrap: anywhere; }
+.web-fetch-links button { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+#library-url-status { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .web-fetch-links li { grid-template-columns: minmax(0, 1fr); }
+  .web-fetch-links button { grid-column: 1; grid-row: auto; width: 100%; }
 }

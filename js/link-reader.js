@@ -1,8 +1,8 @@
-import { withNetworkDeadline } from "./util.js?v=96";
+import { withNetworkDeadline } from "./util.js?v=97";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=96";
-import { extractPdfPages } from "./ingest.js?v=96";
-import { safeUrl } from "./util.js?v=96";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=97";
+import { extractPdfPages } from "./ingest.js?v=97";
+import { safeUrl } from "./util.js?v=97";
 
 export function firstLink(text = "") {
   const match = String(text).match(/https?:\/\/[^\s<>"'`]+/i);
@@ -28,7 +28,8 @@ function safeFileName(url) {
   } catch { return "webpage"; }
 }
 
-async function downloadPublicLinkInternal(url, { signal } = {}) {
+async function downloadPublicLinkInternal(url, { signal, discover = false } = {}) {
+  if (globalThis.navigator?.onLine === false) throw new Error("Web fetch needs an internet connection. Previously imported books remain available offline.");
   if (!safeUrl(url)) throw new Error("Enter a public http or https link.");
   if (hasLinkCredentials(url)) throw new Error("Please use a public link without usernames, passwords or signed credentials.");
   const response = await fetch("api/fetch", {
@@ -38,10 +39,11 @@ async function downloadPublicLinkInternal(url, { signal } = {}) {
     signal,
   });
   if (!response.ok) {
-    let error = "Could not read that public link.";
+    let error = [404, 405].includes(response.status) ? "Web fetch is not available on this deployment. Use the full server-backed site, or upload the downloaded PDF." : "Could not read that public link.";
     try { error = (await response.json()).error || error; } catch { /* use generic message */ }
     throw new Error(error);
   }
+  if (!response.headers.get("X-Vignan-Content-Type")) throw new Error("This deployment did not return a web-fetch response. Use the server-backed site or upload the downloaded PDF.");
   const length = Number(response.headers.get("Content-Length"));
   if (Number.isFinite(length) && length > MAX_REMOTE_BYTES) throw new Error("The remote file is larger than 12 MB.");
   let finalUrl = url;
@@ -50,6 +52,15 @@ async function downloadPublicLinkInternal(url, { signal } = {}) {
   const type = response.headers.get("X-Vignan-Content-Type") || "";
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length > MAX_REMOTE_BYTES) throw new Error("The remote file is larger than 12 MB.");
+  if (discover) {
+    if (bytes[0]===37 && bytes[1]===80 && bytes[2]===68 && bytes[3]===70) return {url:finalUrl,document:true,links:[]};
+    const html = new TextDecoder().decode(bytes);
+    if (!/html/i.test(type) && !/^\s*(?:<!doctype\s+html|<html\b)/i.test(html)) throw new Error('This is a document, not a webpage. Use Import link to save it.');
+    const template = document.createElement('template');
+    template.innerHTML = html; // Inert template: never attach remote markup or execute it.
+    const candidates = [...template.content.querySelectorAll('a[href]')].slice(0, 2000).map(a=>({href:a.getAttribute('href'),title:a.textContent}));
+    return {url:finalUrl,links:publicLinksFromCandidates(candidates,finalUrl)};
+  }
   let name = safeFileName(finalUrl);
   // A repository named e.g. "demo.js" is still a text README, not a script.
   // The server supplies a filename only for its structured repository reader.
@@ -74,4 +85,27 @@ export async function readPublicLink(url, { signal, onProgress } = {}) {
 
 export function downloadPublicLink(url, options = {}) {
   return withNetworkDeadline(signal => downloadPublicLinkInternal(url, { ...options, signal }), { signal: options.signal, timeoutMs: 25000 });
+}
+
+
+/** Bounded discovery only: links are never fetched until the student chooses one. */
+export function publicLinksFromCandidates(candidates,baseUrl){
+ const seen=new Set(),links=[];
+ for(const candidate of candidates.slice(0,2000)){
+  const raw=String(candidate.href||'').trim();if(!raw||raw.startsWith('#'))continue;
+  let url;try{url=new URL(raw,baseUrl);}catch{continue;}
+  if(!safeUrl(url.href)||hasLinkCredentials(url.href))continue;
+  const host=url.hostname.toLowerCase().replace(/\.$/,'');
+  if(host==='localhost'||!host.includes('.')||/\.(local|internal|lan|home|arpa)$/.test(host)||/^\[|^\d+\.\d+\.\d+\.\d+$/.test(host))continue;
+  if(/\.(?:exe|zip|rar|7z|js|css|png|jpe?g|gif|svg|webp|avif|mp[34])$/i.test(url.pathname))continue;
+  url.hash='';if(url.href.length>2048||url.href===baseUrl||seen.has(url.href))continue;seen.add(url.href);
+  const title=String(candidate.title||'').replace(/\s+/g,' ').trim().slice(0,180)||url.pathname.slice(-100)||host;
+  const pdf=/\.pdf$/i.test(url.pathname);
+  links.push({url:url.href,title,pdf});
+ }
+ return links.sort((a,b)=>Number(b.pdf)-Number(a.pdf)||Number(/textbook|e-?book|పాఠ్య|పుస్తక/i.test(b.title+b.url))-Number(/textbook|e-?book|పాఠ్య|పుస్తక/i.test(a.title+a.url))).slice(0,60);
+}
+
+export function discoverPublicLinks(url,options={}){
+ return withNetworkDeadline(signal=>downloadPublicLinkInternal(url,{...options,signal,discover:true}),{signal:options.signal,timeoutMs:25000});
 }
