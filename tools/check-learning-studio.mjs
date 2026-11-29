@@ -1,5 +1,7 @@
 // Optional Chromium gate: uses a mocked same-origin AI, never live API keys.
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+await mkdir(new URL('../.arena/', import.meta.url), {recursive:true});
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: 'shell' });
@@ -44,6 +46,18 @@ try {
  await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Get AI coaching on this debate').click());
  await page.waitForFunction(()=>document.querySelector('#debate-feedback').textContent.includes('Mock practice'));
  assert.equal(await page.$('#debate-transcript img'),null);
+ await page.waitForFunction(()=>document.querySelector('#learning-studio').dataset.busy!=='1');
+ page.on('dialog',d=>d.accept());
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='End session / edit setup').click());
+ await page.select('#debate-ais','0');await page.select('#debate-rounds','2');
+ const beforeHumanOnly=calls;
+ await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Start debate').click());
+ for(let i=0;i<4;i++){
+  await page.type('#debate-speech','A claim needs evidence.');assert.match(await page.$eval('#debate-word-count',n=>n.textContent),/4 words/);
+  await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='Save human speech').click());
+  assert.equal(await page.$eval('#debate-progress',n=>n.value),i+1);
+ }
+ assert.equal(calls,beforeHumanOnly);assert.match(await page.$eval('#debate-turn',n=>n.textContent),/complete/);
  await page.click('[data-studio-tab="events"]');
  assert.equal(await page.$$eval('#studio-events fieldset',n=>n.length),4);
  await page.click('#studio-events fieldset button');
@@ -68,10 +82,23 @@ try {
  for(let i=0;i<4;i++){
   const question=await page.$eval('#quiz-question',n=>({type:n.querySelector('.question-type').textContent,prompt:n.querySelector('.question-prompt').textContent,choices:n.querySelectorAll('.option').length}));
   types.push(question.type.split(' · ')[0]);
-  if(question.choices){assert.equal(question.choices,4);assert.doesNotMatch(question.prompt,/____|complete the sentence/i);}
+  if(question.choices){
+   assert.equal(question.choices,4);assert.doesNotMatch(question.prompt,/____|complete the sentence/i);
+   const before=await page.$eval('#quiz-question .option',n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});
+   await page.click('#quiz-question .option');
+   assert.match(await page.$eval('#quiz-answer-status',n=>n.textContent),/1\/4 answered/);
+   const after=await page.$eval('#quiz-question .option',n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});assert.deepEqual(after,before,'selection cannot jump or resize');
+   assert.equal(await page.$eval('#quiz-question .option',n=>getComputedStyle(n).transform),'none');
+   await page.click('#quiz-clear-answer');assert.equal(await page.$$eval('#quiz-question input:checked',n=>n.length),0);
+   assert.match(await page.$eval('#quiz-answer-status',n=>n.textContent),/0\/4 answered/);
+  }
   if(i<3)await page.click('#quiz-next');
  }
  assert.ok(types.includes('Multiple choice') && types.includes('Fill in the blank') && types.includes('Short answer'),JSON.stringify(types));
+ await page.setViewport({width:768,height:1024});await page.click('#quiz-prev');await page.click('#quiz-prev');await page.click('#quiz-prev');
+ await page.$eval('#quiz-question',n=>n.scrollIntoView({block:'center'}));await new Promise(r=>setTimeout(r,400));
+ assert.equal(await page.$eval('#quiz-runner',n=>getComputedStyle(n).opacity),'1','removing reveal animations must not leave quiz invisible');
+ await page.screenshot({path:'.arena/quiz-selection.png'});
  console.log('Actual offline Mixed quiz from installed starter pages: MCQ + fill + explanation, four statement choices: PASS');
  await open('studio');await page.click('[data-studio-tab="events"]');
  await page.evaluate(()=>[...document.querySelectorAll('#studio-events button')].find(b=>b.textContent==='Start / pause').click());
@@ -82,11 +109,12 @@ try {
  assert.notEqual(await page.$eval('#seminar-clock',n=>n.textContent),clock,'resumed stopwatch includes elapsed time');
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.backgroundPaused),'1');
- assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::after').animationPlayState),'paused');
+ assert.ok(await page.evaluate(()=>{const css=getComputedStyle(document.body,'::after');return css.animationName==='none'||css.animationPlayState==='paused';}),'hidden decoration must be static or paused');
  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.backgroundPaused),'0');
  console.log('Offscreen stopwatch avoids DOM updates while retaining elapsed time; hidden-tab decorative CSS pauses/resumes: PASS');
  assert.deepEqual(errors,[]);
+ console.log('Human-only debate, word counts/progress, fixed quiz geometry, answer count/clear and visible runner: PASS');
  console.log('Essay validation, offline scaffold, mocked AI feedback, two humans/two AI teams across eight turns, literal output safety, science quiz, four-width layout: PASS');
  console.log('AI responses mocked; no live inference or remote multiplayer claimed.');
 } finally { await browser.close(); }

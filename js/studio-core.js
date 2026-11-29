@@ -13,8 +13,8 @@ export const SCIENCE_QUESTIONS = [
 export function wordCount(text = '') { return String(text).trim().match(/\S+/gu)?.length || 0; }
 export function makeRoster(humans = 1, ais = 2) {
   const h = Math.max(1, Math.min(4, Math.trunc(Number(humans)) || 1));
-  const a = Math.max(1, Math.min(6, Math.trunc(Number(ais)) || 1));
-  return [...Array.from({ length: h }, (_, i) => ({ name: `Human ${i + 1}`, kind: 'human', team: 'for' })), ...Array.from({ length: a }, (_, i) => ({ name: `AI ${i + 1}`, kind: 'ai', team: 'against' }))];
+  const a = Math.max(0, Math.min(6, Math.trunc(Number(ais)) || 0));
+  return [...Array.from({ length: h }, (_, i) => ({ name: `Human ${i + 1}`, kind: 'human', team: a === 0 && i % 2 ? 'against' : 'for' })), ...Array.from({ length: a }, (_, i) => ({ name: `AI ${i + 1}`, kind: 'ai', team: 'against' }))];
 }
 export function debateSpeaker(session) { return session.roster[session.turn % session.roster.length]; }
 export function debatePhase(session) { const round = Math.floor(session.turn / session.roster.length); return round === 0 ? 'Opening' : round === session.rounds - 1 ? 'Closing' : 'Rebuttal'; }
@@ -31,3 +31,8 @@ export function essayMessages({ topic, kind, words, draft, language }) {
 }
 export function offlineOutline(topic) { return `Offline writing scaffold — not an AI-generated essay\n\nTopic: ${topic}\n\n1. Introduction: define the issue and state your position.\n2. First argument: explain a reason; add a verified example.\n3. Second argument: connect the evidence to your thesis.\n4. Counterargument: present a fair objection and answer it.\n5. Conclusion: weigh the evidence and suggest a next step.\n\nBefore presenting: verify facts and sources, remove repetition and read aloud. Online/local model generation requires a configured, available AI in Settings.`; }
 export function transcriptText(session) { return `Debate practice: ${session.topic}\nOne AI model may simulate all AI speakers. Not independent agents.\n\n${session.transcript.map(t => `${t.name} (${t.team}, ${t.phase})\n${t.text}`).join('\n\n')}`; }
+
+
+export function debateTurnGuide(phase){
+ return phase==='Opening' ? 'Define the motion. State one clear claim, explain why it matters and identify evidence to verify.' : phase==='Closing' ? 'Weigh the strongest arguments from both sides. Explain why your side is more convincing; avoid introducing new claims.' : 'Summarise an opposing argument fairly, challenge its reasoning or evidence, then explain how your response supports your side.';
+}
