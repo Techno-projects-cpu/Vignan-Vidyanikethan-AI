@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRoster, debateSpeaker, debateDone, debatePhase, debateMessages, essayMessages, offlineOutline, wordCount, EVENTS, SCIENCE_QUESTIONS, transcriptText } from '../js/studio-core.js';
+import { makeRoster, debateSpeaker, debateDone, debatePhase, debateMessages, essayMessages, offlineOutline, wordCount, EVENTS, SCIENCE_QUESTIONS, transcriptText, debateTurnGuide } from '../js/studio-core.js';
 import { generateQuiz } from '../js/quiz.js';
 import { chapterHits } from './helpers.mjs';
 test('offline MCQs are complete statements, not blanks in disguise', () => {
@@ -14,7 +14,7 @@ test('mixed quiz includes real short explanations and explicit blanks only in fi
  for (const q of quiz.questions.filter(q=>q.type === 'short')) assert.doesNotMatch(q.prompt,/complete the sentence|____/i);
 });
 test('debate roster clamps participant counts and assigns both teams', () => {
- assert.equal(makeRoster(99,99).length,10); assert.equal(makeRoster(-2,0).length,2);
+ assert.equal(makeRoster(99,99).length,10); assert.equal(makeRoster(-2,0).length,1);
  assert.equal(makeRoster(2,3).filter(m=>m.kind==='human').length,2);
 });
 test('debate rotates humans and AI through opening rebuttal closing then ends', () => {
@@ -46,4 +46,13 @@ test('AI quiz validation rejects disguised blanks, incorrect choices and all-fil
  assert.throws(()=>validateQuizQuestions([{type:'mcq',prompt:'Which?',options:['a','b'],answer:'c'}],'mcq'),/usable/);
  assert.throws(()=>validateQuizQuestions([{type:'fill',prompt:'___',answer:'a'}],'mix',4),/mixed/);
  assert.equal(validateQuizQuestions([{type:'mcq',prompt:'Which statement?',options:['a','b'],answer:'a'}],'mcq').length,1);
+});
+
+
+test('human-only debate assigns opposing sides and finishes without any AI turns',()=>{
+ const roster=makeRoster(2,0);assert.equal(roster.length,2);assert.ok(roster.every(s=>s.kind==='human'));assert.deepEqual(roster.map(s=>s.team),['for','against']);
+ const session={roster,rounds:3,turn:0};for(;session.turn<6;session.turn++)assert.equal(debateSpeaker(session).kind,'human');assert.equal(debateDone(session),true);
+});
+test('debate guides distinguish opening, rebuttal and closing without inventing evidence',()=>{
+ assert.match(debateTurnGuide('Opening'),/evidence to verify/);assert.match(debateTurnGuide('Rebuttal'),/opposing argument fairly/);assert.match(debateTurnGuide('Closing'),/avoid introducing new claims/);
 });

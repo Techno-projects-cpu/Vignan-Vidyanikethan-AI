@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=97')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=98')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=97') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=98') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */
@@ -698,3 +698,28 @@ body.premium-ui[data-view]:not([data-view="ask"]) .page-head {
   .web-fetch-links li { grid-template-columns: minmax(0, 1fr); }
   .web-fetch-links button { grid-column: 1; grid-row: auto; width: 100%; }
 }
+
+/* Quiz choices are controls, not animated cards: fixed geometry on every state. */
+body.premium-ui #quiz-question .option,
+body.premium-ui #quiz-question .option:is(:hover, :active, .selected) {
+  display: flex !important; flex-direction: row !important; align-items: center;
+  min-height: 52px; gap: 12px; padding: 13px 15px; border-width: 1px !important;
+  transform: none !important; animation: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease !important;
+}
+body.premium-ui #quiz-question .option.selected { box-shadow: inset 0 0 0 1px var(--brand); }
+body.premium-ui #quiz-question .option input[type="radio"] {
+  appearance: auto !important; width: 18px !important; height: 18px !important;
+  flex: 0 0 18px; margin: 0; transform: none !important; animation: none !important; transition: none !important;
+}
+body.premium-ui #quiz-question .option:focus-within { outline: 2px solid var(--p-ink); outline-offset: 3px; }
+body.premium-ui #quiz-question .option span { min-width: 0; line-height: 1.55; }
+body.premium-ui #quiz-current-prompt:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+#debate-progress { display: block; width: 100%; height: 10px; margin-block: 12px; accent-color: var(--brand); }
+@media (prefers-reduced-motion: reduce) {
+  body.premium-ui #quiz-question .option { transition: none !important; }
+}
+/* Avoid inherited panel entrance transforms moving a question under the pointer. */
+body.premium-ui #view-quiz,
+body.premium-ui #quiz-runner { animation: none !important; transform: none !important; }
+body.premium-ui #quiz-runner { opacity: 1 !important; }

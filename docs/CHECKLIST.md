@@ -447,3 +447,14 @@ unavailable, instead of clicking the already hidden login gate in that case.
 - Live SCERT/Render are not verified here. Some portals require browser JavaScript,
   cookies/CAPTCHA or block the server; download the PDF manually and upload it then.
 - Never disable SSRF/private-network/TLS checks to make a particular site work.
+
+### Quiz/debate polish 2.51.1 / v98
+
+- 824 tests, secrets/offline check pass. Chromium learning-studio gate now verifies
+  no-jump selection geometry, radio clear/count behavior, quiz visibility and
+  human-only debate completion with no extra AI calls, live word count/progress.
+- Tablet quiz screenshot inspected. Existing mixed question variety, mocked AI
+  failure preservation/coaching and four-width Studio layouts remain tested.
+- Physical check: select answers by tap and keyboard, navigate back, clear an answer;
+  enable reduced motion. Debate → zero AI → opening/closing with two human speakers.
+- Online debate is unchanged; live inference and production deployment not verified.

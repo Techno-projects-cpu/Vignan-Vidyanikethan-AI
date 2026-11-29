@@ -1123,3 +1123,28 @@ TLS failures and oversized files may require manual browser download + upload.
 Deployment: web fetch requires the Node server (`node serve.mjs`, e.g. Render).
 A static-only host cannot perform same-origin `/api/fetch`; this release detects
 that condition and gives an actionable upload/server-backed-site message.
+
+## 2.51.1 — calmer quiz selection and guided human-only debate (cache v98)
+
+Quiz MCQ rows now keep fixed geometry, native radio controls and a restrained
+120ms colour/border transition rather than inherited transform/reveal motion.
+Reduced-motion disables even that transition. Quiz/view entrance transforms are
+removed; the runner explicitly stays opaque so removing the reveal animation
+cannot strand it at opacity zero. Native arrow/radio behavior and focus outlines
+remain. Questions label their answer controls, Previous/Next focuses the new prompt,
+and Clear this answer plus an answered-count status support revision before grading.
+Status text updates only when the answer count changes, not every typed character.
+
+Local Debate room accepts zero AI speakers. Choosing that with one human switches
+to two, assigned opposite sides. Both sides are still required before starting.
+Each turn shows an opening/rebuttal/closing evidence-focused guide, a word count and
+speeches-completed progress. Advancing focuses the turn heading and clears the old
+draft. Ending warns about unsaved speech text as well as the transcript. Optional
+AI turns/coaching, role-play disclosure, cancellation and online debate are unchanged.
+
+Validation: 824 tests, secrets/offline checks pass. Expanded Chromium learning-studio
+gate covers existing mocked AI failures/coaching, a complete human-only debate with
+zero additional AI calls, word counts/progress, actual mixed quiz generation, stable
+MCQ rectangles/transforms, answer count/clear and visible runner. Tablet screenshot
+inspected after the opacity fix. Four viewport layouts remain in the rendered gate.
+AI is mocked; no production/live inference, physical-device or screen-reader claim.
