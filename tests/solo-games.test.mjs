@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOLO_QUIZ, SOLO_WORDS, makeSoloQuestions, mathQuestions, checkSoloAnswer, recordSoloResult, soloSeed, localDateKey } from '../js/solo-games.js';
+import { SOLO_QUIZ, SOLO_WORDS, makeSoloQuestions, mathQuestions, checkSoloAnswer, recordSoloResult, soloSeed, localDateKey, chessBoardNeighbor, soloReviewText } from '../js/solo-games.js';
 import { chooseComputerMove } from '../js/solo-chess.js';
 import { initialPosition, fromFen, legalMoves, playMove, gameStatus } from '../js/chess.js';
 
@@ -48,4 +48,32 @@ test('same daily settings generate exactly the same shuffled quiz and word chall
 test('hidden setup fields do not change daily sets for unrelated game types',()=>{
  assert.equal(soloSeed({daily:true,kind:'word',subject:'science',difficulty:'hard'}),soloSeed({daily:true,kind:'word',subject:'english',difficulty:'easy'}));
  assert.equal(soloSeed({daily:true,kind:'math',subject:'science'}),soloSeed({daily:true,kind:'math',subject:'all'}));
+});
+
+test('board keyboard navigation stops at file and rank edges in either orientation',()=>{
+ for(const reversed of [false,true])for(let i=0;i<64;i++){
+  const visible=reversed?63-i:i;
+  for(const key of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']){
+   const next=chessBoardNeighbor(i,key,reversed),displayed=reversed?63-next:next;
+   assert.ok(next>=0&&next<64);
+   if(key==='ArrowLeft'||key==='ArrowRight')assert.equal(Math.floor(displayed/8),Math.floor(visible/8));
+   else assert.equal(displayed%8,visible%8);
+  }
+ }
+ assert.equal(chessBoardNeighbor(0,'ArrowLeft'),0);
+ assert.equal(chessBoardNeighbor(63,'ArrowRight'),63);
+ assert.equal(chessBoardNeighbor(12,'ArrowDown'),20);
+ assert.equal(chessBoardNeighbor(12,'ArrowDown',true),4);
+});
+test('downloadable review separates questions, answers, explanations and hint usage',()=>{
+ const question={prompt:'2 + 3',answer:'5',explanation:'Add two and three.'};
+ const text=soloReviewText({kind:'math',responses:[{question,answer:'4',correct:false,assisted:true},{question,answer:'5',correct:true,assisted:false}]});
+ assert.match(text,/Score: 1\/2\nHints used: 1/);
+ assert.match(text,/1\. 2 \+ 3\nResult: Revise \(hint used\)/);
+ assert.match(text,/Your answer: 4\nCorrect answer: 5\nExplanation: Add two and three\.\n\n2\./);
+ assert.match(text,/no online XP/);
+});
+test('empty mistake review exports a truthful zero score',()=>{
+ assert.match(soloReviewText({review:true}),/mistake review\nScore: 0\/0/);
+ assert.equal(chessBoardNeighbor(0,'Enter'),0);
 });

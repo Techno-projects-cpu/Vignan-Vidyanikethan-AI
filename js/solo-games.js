@@ -55,3 +55,20 @@ export function recordSoloResult(records,key,{correct,total,assisted=0}){
  const safe=records&&typeof records==='object'&&!Array.isArray(records)?records:{};const previous=safe[key]||{};
  return {...safe,[key]:{played:Math.min(99999,Math.max(0,Number(previous.played)||0)+1),best:Math.max(Math.max(0,Number(previous.best)||0),Math.max(0,Math.min(total,correct))),total,last:correct,assisted}};
 }
+
+/** Adjacent displayed board square; horizontal arrows never wrap to another rank. */
+export function chessBoardNeighbor(index,key,reversed=false){
+ if(!Number.isInteger(index)||index<0||index>63)return index;
+ const offset=reversed?63-index:index,row=Math.floor(offset/8),col=offset%8;
+ const delta={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[key];
+ if(!delta)return index;
+ const r=row+delta[0],c=col+delta[1];if(r<0||r>7||c<0||c>7)return index;
+ const next=r*8+c;return reversed?63-next:next;
+}
+
+/** Plain-text review with explicit boundaries; never concatenate DOM list text. */
+export function soloReviewText({kind='quiz',responses=[],review=false}={}){
+ const score=responses.filter(r=>r.correct).length;
+ const header=`Solo ${kind} ${review?'mistake review':'practice review'}\nScore: ${score}/${responses.length}\nHints used: ${responses.filter(r=>r.assisted).length}\nDevice-only practice — no online XP or leaderboard.`;
+ return header+'\n\n'+responses.map((r,i)=>`${i+1}. ${r.question.prompt}\nResult: ${r.correct?'Correct':'Revise'}${r.assisted?' (hint used)':''}\nYour answer: ${r.answer}\nCorrect answer: ${r.question.answer}\nExplanation: ${r.question.explanation}`).join('\n\n')+'\n';
+}

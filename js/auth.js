@@ -6,10 +6,10 @@
  * a purely static export) the app continues as a guest with local progress.
  */
 
-import * as ui from "./ui.js?v=95";
-import { blockInOfflineMode } from "./offline-mode.js?v=95";
-import { truncate } from "./util.js?v=95";
-import { newPasswordProblem } from "./password-policy.js?v=95";
+import * as ui from "./ui.js?v=96";
+import { blockInOfflineMode } from "./offline-mode.js?v=96";
+import { truncate } from "./util.js?v=96";
+import { newPasswordProblem } from "./password-policy.js?v=96";
 
 const API_BASE = new URL("../api/", import.meta.url);
 const REQUEST_TIMEOUT = 12000;

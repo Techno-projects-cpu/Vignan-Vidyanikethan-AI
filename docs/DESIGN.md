@@ -1053,3 +1053,34 @@ browser reload decoded the chosen painting offline. Existing solo/offline-worker
 five-size chat layout, four-size Start/presentation/language gates pass. AI routing
 regression uses its documented mock provider. Physical hardware, quantified power/
 FPS improvements and production Render deployment remain unverified.
+
+## 2.50.2 — keyboard-friendly solo practice and review polish (cache v96)
+
+Solo question rendering now focuses its prompt, answer feedback or result heading
+instead of abandoning focus when replacing DOM nodes. Feedback is followed by the
+Next/results action in tab order. A labelled native progress indicator shows rounds
+answered; disabled quiz choices visibly identify correct/incorrect answers, while
+text feedback supplies the same information without relying on colour.
+
+Chess squares announce colour and full piece names. Arrow navigation is bounded by
+rank/file in both board orientations, and Escape deselects. Plain-text review export
+is generated from structured responses, with score, hint count and separated numbered
+questions/answers/explanations; it no longer concatenates list-item text. Helpers are
+pure and unit-tested. No extra game polling, timer, network dependency or DB added.
+
+Settings adds an explicit background/glass reset: restore Follow theme + glass,
+retain the palette and all study/account data. Existing independent preferences,
+solid-surfaces and local persistence remain in place.
+
+Validation: 817 tests plus secrets/offline checks pass. Updated real Chromium solo
+gate exercises keyboard boundaries/deselection, descriptive labels, feedback/prompt
+focus, keyboard Next/results, native progress, actual export Blob text, four games,
+worker and offline reload. Appearance gate checks the new reset retains palette,
+restores Follow theme/glass, and retains previous 17-theme/three-width regressions.
+No physical-screen-reader or quantified-performance claim is made.
+
+Tablet screenshot inspection also exposed duplicate tool headings: the shared
+sticky page banner repeated each tool's own title and sat under the fixed menu
+logo. For tool screens it is now visually clipped (its h1/live-region stays in the
+accessibility tree), leaving the existing visible section heading and its actions.
+The tablet feedback screenshot was re-captured and inspected after this fix.

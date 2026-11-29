@@ -15,10 +15,25 @@ try{
  await page.click('[data-square="e2"]');assert.ok(await page.$$eval('.solo-square.legal',n=>n.length)>0);await page.click('[data-square="e4"]');
  await page.waitForFunction(()=>document.querySelector('#solo-chess-moves').textContent.includes(' · '),{timeout:15000});
  await click('Undo last turn');assert.equal(await page.$eval('#solo-chess-moves',n=>n.textContent),'Moves: None yet');
+ await page.focus('[data-square="a8"]');await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.dataset.square),'a8');
+ await page.focus('[data-square="e2"]');assert.match(await page.$eval('[data-square="e2"]',n=>n.getAttribute('aria-label')),/White pawn/);
+ await page.keyboard.press('Enter');assert.ok(await page.$$eval('.solo-square.selected',n=>n.length));await page.keyboard.press('Escape');assert.equal(await page.$$eval('.solo-square.selected',n=>n.length),0);
  await click('Suggest a legal move');await page.waitForFunction(()=>document.querySelector('#solo-chess-note').textContent.includes('Try '));
  for(const width of [390,768,1366]){await page.setViewport({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`chess overflow ${width}`);}
+ await page.setViewport({width:768,height:1024});
  await click('New solo game');await page.select('#solo-kind','quiz');await page.select('#solo-count','5');await page.select('#solo-daily','daily');await click('Start solo game');const dailyPrompt=await page.$eval('#solo-prompt',n=>n.textContent);
- for(let i=0;i<5;i++){await click('Skip — show answer');assert.match(await page.$eval('#solo-feedback',n=>n.textContent),/Answer:/);await click(i===4?'See my results':'Next round');}
+ for(let i=0;i<5;i++){
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'solo-prompt');
+  await click('Skip — show answer');assert.match(await page.$eval('#solo-feedback',n=>n.textContent),/Answer:/);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'solo-feedback');
+  assert.equal(await page.$eval('#solo-stage progress',n=>n.value),i+1);
+  assert.equal(await page.$$eval('.solo-correct',n=>n.length),1);
+  if(i===0){assert.equal(await page.$eval('.solo-correct',n=>getComputedStyle(n).opacity),'1');await page.screenshot({path:'.arena/solo-feedback-tablet.png'});}
+  await page.keyboard.press('Tab');await page.keyboard.press('Enter');
+ }
+ await page.evaluate(()=>{const original=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{window.reviewText=blob.text();return original(blob);};});
+ await click('Export answer review');const exported=await page.evaluate(()=>window.reviewText);assert.match(exported,/Score: 0\/5/);assert.match(exported,/\n\n2\./);
+
  assert.match(await page.$eval('#solo-stage',n=>n.textContent),/Challenge complete · 0\/5/);
  await click('Practise my mistakes');assert.match(await page.$eval('#solo-stage',n=>n.textContent),/Mistake review/);await click('End solo session');await click('Start solo game');assert.equal(await page.$eval('#solo-prompt',n=>n.textContent),dailyPrompt,'daily settings recreate identical question');await click('End solo session');
  await page.select('#solo-kind','math');await click('Start solo game');
@@ -34,5 +49,5 @@ try{
  await page.waitForFunction(()=>Boolean(document.querySelector('#solo-chess-moves'))&&document.querySelector('#solo-chess-moves').textContent!=='Moves: None yet',{timeout:15000});
  assert.doesNotMatch(await page.$eval('#solo-status',n=>n.textContent),/could not load the worker/);
  assert.ok(await page.$eval('#solo-best',n=>n.textContent.includes('completed challenges')),'records survive offline reload');assert.deepEqual(errors,[]);
- console.log('Guest: four solo games, real legal chess worker/reply/undo/hint, daily repeatability, review, maths scoring, word hint, local bests, no game API, three widths and OFFLINE reload + computer opening: PASS');
+ console.log('Guest: four solo games, real legal chess worker/reply/undo/hint, daily repeatability, review, maths scoring, word hint, local bests, no game API, keyboard boundaries/focus, progress, structured export, three widths and OFFLINE reload + computer opening: PASS');
 }finally{await browser.close();}
