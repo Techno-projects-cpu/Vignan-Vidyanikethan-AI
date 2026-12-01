@@ -1276,3 +1276,45 @@ document-language switching. Rendered privacy.html?test=1 redirects to /privacy?
 Integration tests cover old→clean redirects, actual clean content, query retention,
 private Android source denial, and selected-language system policy without caller
 message mutation. Vercel deployed routing and real AI providers not exercised here.
+
+
+### Same-branch follow-up — explicit book/web search and import
+
+Library Web fetch now has a separate query form (public-domain books / web sources).
+Search returns inert labelled results, not imported snippets. Choose Import and
+confirm the rights/download prompt to fetch the actual readable PDF/text/HTML through
+the existing SSRF-guarded size-bounded fetcher and persist it in the local library.
+Search itself does not mutate books. `find the book TITLE` opens and runs this book
+search via an explicit chat intent; it never automatically downloads a guessed match.
+
+Book mode uses fixed-host https://gutendex.com/books/?search=...&copyright=false.
+Only entries explicitly marked copyright:false with readable HTTPS gutenberg.org
+formats are offered; archives/unknown/protected entries are excluded. Catalogue
+copyright is not a local legal determination. Coverage is classic public-domain
+books, NOT all SCERT/NCERT/modern textbooks. Official portals/direct URLs remain the
+route for those books. Public fetching still cannot bypass authentication, CAPTCHAs,
+paywalls, robots/access restrictions or JavaScript-only views; private address/port/
+redirect restrictions remain. No claim that every website can be fetched.
+
+Optional STUDY_AI_BRAVE_SEARCH_API_KEY enables full Brave Web Search results via a
+fixed server endpoint, with its credential sent only in an upstream header. Existing
+STUDY_AI_SEARCH_URL/TOKEN also supports a configured JSON web-search provider. With
+neither configured, web mode remains Wikipedia/DDG instant-answer summaries, not a
+full search index. UI states this explicitly. No key added/configured in this pass.
+Search uses existing rate limits, active-search gate, bounded response reader, abort
+deadline and cache; book vs web and snippets vs passages use separate cache keys.
+Book searches don't prefetch unchosen full texts. Privacy notice lists the providers.
+
+Browser testing found that extensionless redirects broke real Chromium precaching of
+index.html. Canonical redirects now apply to document navigation/legacy clients, not
+Fetch Metadata dest=empty background requests; cache keys stay stable. Retested real
+worker activation, PDF search/import/persistence and offline preservation successfully.
+
+Validation: 838 unit/integration tests + secrets/offline PASS. Extended Chromium
+web-fetch gate PASS: fixture search -> explicit confirmation -> actual PDF.js index
+and persistent book, plus portal/embedded PDF/reader/three widths/403/static-host/
+offline library checks. Provider searches and source downloads are fixtures in that
+gate; live Gutendex/Brave/Gutenberg cannot be reached under sandbox outbound policy.
+No claim of real provider or physical phone validation. APK asset metadata rechecked
+via GitHub: vignan-study-preview.apk, 11,346 bytes; existing build remains unchanged.
+Name unchanged. Full 33-language UI request above remains incomplete; PR stays draft.

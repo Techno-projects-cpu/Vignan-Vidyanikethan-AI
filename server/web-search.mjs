@@ -158,7 +158,7 @@ export async function searchDuckDuckGo(query, { fetchImpl = fetch, signal = Abor
  * One provider failing never hides the others, and a total failure is reported
  * to the caller instead of inventing results.
  */
-export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true } = {}) {
+export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "" } = {}) {
   const trimmed = String(query || "").trim().slice(0, 300);
   if (!trimmed) return { results: [], providers: [], errors: ["empty-query"] };
   const signal = AbortSignal.timeout(timeoutMs);
@@ -167,6 +167,7 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
   // question. Send each provider the query shape it works best with.
   const spoken = String(natural || trimmed).trim().slice(0, 300) || trimmed;
   const tasks = [
+    ...(braveKey ? [["Brave Web Search",searchBrave(trimmed,{fetchImpl,signal,key:braveKey})]] : []),
     ["Wikipedia", searchWikipedia(trimmed, { fetchImpl, signal, language })],
     ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })],
   ];
@@ -204,3 +205,29 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
 }
 
 export { limitedText, MAX_SEARCH_BYTES, USER_AGENT };
+
+/** Full web results when a server-owned Brave key is configured. Never sent to clients. */
+export async function searchBrave(query,{fetchImpl=fetch,signal=AbortSignal.timeout(9000),key=''}={}){
+ if(!key)return [];
+ const url=new URL('https://api.search.brave.com/res/v1/web/search');url.searchParams.set('q',String(query).slice(0,300));url.searchParams.set('count','6');
+ const response=await fetchImpl(url,{headers:{Accept:'application/json','X-Subscription-Token':key},signal,redirect:'error'});
+ if(!response.ok)throw new Error(`Web search returned HTTP ${response.status}`);
+ const data=JSON.parse(await limitedText(response));return parseSearchResults((data.web?.results||[]).map(r=>({...r,provider:'Brave Web Search'})),6);
+}
+
+/** Keyless catalogue of public-domain books. No search snippets are imported as books. */
+export async function searchBooks(query,{fetchImpl=fetch,signal=AbortSignal.timeout(10000)}={}){
+ const url=new URL('https://gutendex.com/books/');url.searchParams.set('search',String(query).trim().slice(0,300));url.searchParams.set('copyright','false');
+ const data=await getJson(url,{fetchImpl,signal});
+ const results=[];
+ for(const book of (Array.isArray(data.results)?data.results:[]).slice(0,12)){
+  if(book.copyright!==false || !Number.isSafeInteger(book.id))continue;
+  const formats=book.formats||{};
+  const candidates=[formats['text/plain; charset=utf-8'],formats['text/plain; charset=us-ascii'],formats['text/plain'],formats['text/html']];
+  const download=candidates.find(value=>{try{const u=new URL(value);return u.protocol==='https:' && /(^|\.)gutenberg\.org$/.test(u.hostname) && !u.username && !u.password && !/\.zip(?:$|[?#])/i.test(value);}catch{return false;}});
+  if(!download)continue;
+  const parsed=parseSearchResults([{title:book.title,url:download,snippet:`${(book.authors||[]).map(a=>a.name).join(', ')} · Languages: ${(book.languages||[]).join(', ')} · Project Gutenberg public-domain catalogue. Check local copyright law.`,provider:'Project Gutenberg via Gutendex'}]);
+  if(parsed[0])results.push({...parsed[0],catalogueUrl:`https://www.gutenberg.org/ebooks/${book.id}`});
+ }
+ return {results,providers:['Project Gutenberg via Gutendex'],errors:[]};
+}

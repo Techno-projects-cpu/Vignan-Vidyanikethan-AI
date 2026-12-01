@@ -204,3 +204,9 @@ test('public HTML URLs redirect to clean addresses preserving queries, which ser
  }
  assert.equal((await fetch(base+'/android/app/src/main/assets/offline.html',{redirect:'manual'})).status,403);
 });
+
+test('HTML precache background requests retain their file cache key without a redirect',async t=>{
+ const {base}=await startServer(t);
+ const page=await fetch(base+'/index.html',{headers:{'Sec-Fetch-Dest':'empty'},redirect:'manual'});
+ assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);
+});

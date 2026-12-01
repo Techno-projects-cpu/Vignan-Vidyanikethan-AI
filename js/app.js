@@ -2827,6 +2827,11 @@ function chatActionText(key, language = state.settings.language, values = {}) {
 }
 
 async function executeChatAction(intent, history) {
+  if(intent.action==='find-book'){
+    $('#library-search-query').value=intent.topic;$('#library-search-kind').value='books';
+    await handleLibrarySearch();
+    return {text:'Opened book search in your library. Choose a matching result and confirm Import to save the actual book; nothing is downloaded automatically. Public-domain catalogue coverage is limited, so modern textbooks may need an official URL.',view:'library',sources:[]};
+  }
   if (intent.action === "web-search") {
     await setWebChoice(intent.enabled);
     return { text: intent.enabled
@@ -3833,6 +3838,34 @@ async function handleUpload() {
   } finally {
     ui.setBusy(button, false);
   }
+}
+
+async function handleLibrarySearch(event) {
+  event?.preventDefault();
+  const query=$('#library-search-query').value.trim(), status=$('#library-search-status'),host=$('#library-search-results'),button=$('#library-search-submit');
+  if(!query || button.disabled)return;
+  if(state.settings.offlineMode || navigator.onLine===false){status.textContent='Search needs an internet connection and Offline mode turned off. Your saved books still work.';return;}
+  ui.setBusy(button,true,'Searching…');host.replaceChildren();status.textContent='Searching public sources…';
+  try{
+    const response=await fetch('api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,kind:$('#library-search-kind').value,language:state.settings.language,read:false}),signal:AbortSignal.timeout(25000)});
+    let data;try{data=await response.json();}catch{throw new Error('Search needs the server-backed deployment, not static hosting.');}
+    if(!response.ok)throw new Error(data.error||'Search is unavailable.');
+    const results=Array.isArray(data.results)?data.results.slice(0,12):[];
+    status.textContent=results.length?`Found ${results.length} sources. Check the title, edition, language and rights before importing. Nothing is saved until you choose Import.`:data.message||'No results found. Try title and author or paste an official book URL.';
+    for(const result of results){
+      if(!/^https?:\/\//i.test(result.url||''))continue;
+      const row=ui.element('article','card'),link=ui.element('a','',result.title||result.url);link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';
+      row.append(link,ui.element('p','hint',result.snippet||''),ui.element('small','',result.provider||new URL(result.url).hostname));
+      const action=ui.element('button','button ghost small','Import into library');action.type='button';
+      action.addEventListener('click',async()=>{
+        if($('.link-import-card').dataset.busy==='1'){status.textContent='Wait for the current import to finish.';return;}
+        if(!confirm(`Download and save “${result.title||result.url}” on this device? Only import material you have permission to use.`))return;
+        action.disabled=true;$('#library-url').value=result.url;
+        try{const book=await handleLinkImport();status.textContent=book?`Saved ${book.title} in your library for offline reading.`:'Import failed. Try an official direct document link or explore the source page.';}finally{action.disabled=false;}
+      });row.append(action);host.append(row);
+    }
+  }catch(error){status.textContent=`${error.name==='TimeoutError'?'Search timed out.':error.message} Saved books are unchanged.`;}
+  finally{ui.setBusy(button,false);}
 }
 
 async function handleLinkDiscovery() {
@@ -7208,6 +7241,7 @@ function bindEvents() {
   });
   $("#file-input").addEventListener("change", (event) => handleFile(event.target.files?.[0]));
   $("#upload-submit").addEventListener("click", handleUpload);
+  $("#library-search-form").addEventListener("submit", handleLibrarySearch);
   $("#library-url-explore").addEventListener("click", () => void handleLinkDiscovery());
   $("#library-url-submit").addEventListener("click", handleLinkImport);
   $("#library-url").addEventListener("keydown", (event) => {

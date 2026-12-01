@@ -644,6 +644,13 @@
               <button type="button" class="button primary" id="library-url-submit">Import link</button>
               <button type="button" class="button ghost" id="library-url-explore">Find book links</button>
             </div>
+            <form id="library-search-form" class="link-import-row">
+              <label class="link-import-field"><span>Search the web or find a book</span><input id="library-search-query" type="search" maxlength="300" required placeholder="Book title and author, or a topic"></label>
+              <label><span>Search in</span><select id="library-search-kind"><option value="books">Public-domain books</option><option value="web">Web sources</option></select></label>
+              <button class="button primary" id="library-search-submit" type="submit">Search</button>
+            </form>
+            <p class="hint">Search results are not books. Choose Import to download and index the actual source on this device. Public-domain books are from Project Gutenberg; modern textbooks may need an official portal link. Web search uses the server-configured provider, or Wikipedia and DuckDuckGo summaries when full search is not configured. No login, paywall or CAPTCHA bypass.</p>
+            <p id="library-search-status" role="status" aria-live="polite"></p><div id="library-search-results"></div>
             <p id="library-url-status" role="status" aria-live="polite"></p>
             <div id="library-url-results"></div>
             <p class="link-import-privacy">The URL is sent to this site's server and the destination website. Use public links only. Known credential-bearing links, executables and archives are blocked, but not every secret can be detected.</p>
