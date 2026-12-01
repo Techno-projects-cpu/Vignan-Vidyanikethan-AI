@@ -1318,3 +1318,14 @@ gate; live Gutendex/Brave/Gutenberg cannot be reached under sandbox outbound pol
 No claim of real provider or physical phone validation. APK asset metadata rechecked
 via GitHub: vignan-study-preview.apk, 11,346 bytes; existing build remains unchanged.
 Name unchanged. Full 33-language UI request above remains incomplete; PR stays draft.
+
+### 2.54.0 / cache v101 — user-approved partial-scope merge
+
+User explicitly requested merging PR48 despite its documented remaining language and
+bundled-model limitations. Re-ran 838 tests, secret scan and offline simulator PASS;
+Chromium Start/install/navigation/presentation at four widths, te/hi/en Start label
+switching, mocked hosted/local routing, and book-search/PDF/import/reader/offline
+fixture gates all PASS with no browser page errors. Module URLs and SW cache bumped
+to v101 so installed clients receive the changes rather than keeping v100 assets.
+This does not certify all errors absent, live providers, physical Android installation,
+full-language coverage or bundled neural inference. Those limitations remain.
