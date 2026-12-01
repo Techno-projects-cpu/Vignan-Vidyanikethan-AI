@@ -29,6 +29,17 @@ try{
  await page.evaluateOnNewDocument(()=>localStorage.setItem('vignan.firstRun.v3','done'));
  await page.setViewport({width:768,height:1024});await page.goto(process.env.CHAT_URL||'http://localhost:4173/',{waitUntil:'networkidle0'});await page.evaluate(()=>document.querySelector('#startup-skip')?.click());await page.waitForFunction(()=>!document.querySelector('#gate-guest-button').disabled);await page.click('#gate-guest-button');await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));await page.click('.start-tools [data-view="library"]');
  const books=()=>page.evaluate(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);return (await import('/js/db.js'+boot.search)).getAllBooks();});
+ // Exercise the actual attachment form: native URL validation used to reject
+ // schemeless addresses before its submit handler could normalise them.
+ await page.evaluate(()=>{document.querySelector('[data-menu-view="ask"]').click();document.querySelector('#ask-attach').click();});
+ await page.click('[data-attach="link"]');await page.type('#attach-link-url','books.example.org/attached.pdf');await page.click('#attach-link-go');
+ await page.waitForFunction(()=>document.querySelector('#ask-input').value.includes('https://books.example.org/attached.pdf'),{timeout:60000});
+ await page.evaluate(()=>{document.querySelector('#ask-attach').click();});await page.click('[data-attach="link"]');
+ await page.$eval('#attach-link-url',n=>n.value='photosynthesis textbook');await page.click('#attach-link-go');
+ await page.waitForSelector('#library-search-results button');
+ assert.equal(await page.$eval('#library-search-query',n=>n.value),'photosynthesis textbook');
+ assert.equal(await page.$eval('#library-search-kind',n=>n.value),'web');
+ console.log('Actual attachment form accepts bare domain and topic search without https PASS');
  const before=(await books()).length;
  const enter=async url=>page.$eval('#library-url',(n,url)=>n.value=url,url);
  await enter('https://books.example.org/portal');await page.click('#library-url-explore');await page.waitForSelector('.web-fetch-links button');assert.equal(await page.$$eval('.web-fetch-links li',n=>n.length),1);assert.equal((await books()).length,before,'discovery never imports a portal');
@@ -50,6 +61,9 @@ try{
  assert.equal(externalLoads,0,'inert discovery cannot load remote images or frames');assert.equal(await page.evaluate(()=>Boolean(window.remoteScriptRan)),false);
  await enter('https://books.example.org/blocked');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('HTTP 403'));assert.equal((await books()).length,before+1);
  await enter('https://books.example.org/static');await page.click('#library-url-submit');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('server-backed site'));assert.equal((await books()).length,before+1,'static fallback is never imported');
+ await enter('science book topic');await page.click('#library-url-submit');await page.waitForSelector('#library-search-results button');
+ assert.equal(await page.$eval('#library-search-query',n=>n.value),'science book topic');
+ await page.$eval('#library-search-query',n=>n.value='');
  await page.type('#library-search-query','Science fixture');await page.click('#library-search-submit');await page.waitForSelector('#library-search-results button');
  assert.equal((await books()).length,before+1,'search never imports snippets or silently downloads');
  page.once('dialog',dialog=>dialog.accept());await page.click('#library-search-results button');
@@ -66,6 +80,13 @@ try{
  await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('already saved'));
  assert.equal(requests,duplicateRequests,'normalised duplicate source is not downloaded again');
  console.log('Local file upload, repeated-click guard, scheme-less URL and duplicate web import PASS');
+ const beforeOfflineMode=requests;
+ await page.$eval('#offline-mode',n=>{n.checked=true;n.dispatchEvent(new Event('change',{bubbles:true}));});
+ await enter('books.example.org/another.pdf');await page.click('#library-url-submit');
+ await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('Offline mode is on'));
+ await page.click('#library-url-explore');assert.equal(requests,beforeOfflineMode,'app Offline mode blocks import AND discovery while browser is online');
+ await page.$eval('#offline-mode',n=>{n.checked=false;n.dispatchEvent(new Event('change',{bubbles:true}));});
+ console.log('App Offline mode blocks web import/discovery without sending a fetch PASS');
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:60000});const count=requests;await page.setOfflineMode(true);await enter('https://books.example.org/portal');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('needs an internet connection'));assert.equal(requests,count);
  assert.equal((await books()).length,before+3);assert.deepEqual(errors,[]);
  console.log('Fixture portal → embedded PDF, real PDF.js/index/storage, original download link/text export/reader navigation, inert discovery, three widths, 403/static-host feedback and offline library preservation: PASS');

@@ -1,8 +1,8 @@
-import { withNetworkDeadline } from "./util.js?v=103";
+import { withNetworkDeadline } from "./util.js?v=104";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=103";
-import { extractPdfPages } from "./ingest.js?v=103";
-import { safeUrl } from "./util.js?v=103";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=104";
+import { extractPdfPages } from "./ingest.js?v=104";
+import { safeUrl } from "./util.js?v=104";
 
 /** Accept ordinary pasted domains without weakening the server URL guard. */
 export function normalizePublicUrl(value=''){
@@ -11,6 +11,15 @@ export function normalizePublicUrl(value=''){
  if(!safeUrl(candidate))throw new Error('Enter a public http or https URL, such as https://example.org/book.pdf.');
  if(hasLinkCredentials(candidate))throw new Error('Use a public link without passwords or signed credentials.');
  return new URL(candidate).href;
+}
+
+/** Distinguish searches from addresses without making ordinary questions URLs. */
+export function classifyWebInput(value='') {
+ const text=String(value).trim();
+ if(!text)throw new Error('Type a topic, book title or website address.');
+ if(text.length>2048)throw new Error('Use a shorter search or website address (up to 2048 characters).');
+ if(/^(?:[a-z][a-z\d+.-]*:\/\/|(?:javascript|data|file|vbscript|mailto):)/i.test(text) || /^(?:www\.|[^\s/]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$))/i.test(text))return {kind:'url',value:normalizePublicUrl(text)};
+ return {kind:'search',value:text.slice(0,300)};
 }
 
 export function firstLink(text = "") {
@@ -37,6 +46,15 @@ function safeFileName(url) {
   } catch { return "webpage"; }
 }
 
+/** Enforce the byte cap while streaming even when Content-Length is absent. */
+export async function readLimitedDownload(response,limit=MAX_REMOTE_BYTES){
+ if(!response.body?.getReader){const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>limit)throw new Error('The remote file is larger than 12 MB.');return bytes;}
+ const reader=response.body.getReader(),chunks=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw new Error('The remote file is larger than 12 MB.');}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;
+}
+
 async function downloadPublicLinkInternal(url, { signal, discover = false } = {}) {
   if (globalThis.navigator?.onLine === false) throw new Error("Web fetch needs an internet connection. Previously imported books remain available offline.");
   url=normalizePublicUrl(url);
@@ -59,7 +77,7 @@ async function downloadPublicLinkInternal(url, { signal, discover = false } = {}
   try { finalUrl = decodeURIComponent(response.headers.get("X-Vignan-Source-URL") || "") || url; } catch { /* preserve the requested URL */ }
   if (!safeUrl(finalUrl) || hasLinkCredentials(finalUrl)) throw new Error("The website returned an invalid or private source URL.");
   const type = response.headers.get("X-Vignan-Content-Type") || "";
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await readLimitedDownload(response,MAX_REMOTE_BYTES);
   if (bytes.length > MAX_REMOTE_BYTES) throw new Error("The remote file is larger than 12 MB.");
   if (discover) {
     if (bytes[0]===37 && bytes[1]===80 && bytes[2]===68 && bytes[3]===70) return {url:finalUrl,document:true,links:[]};

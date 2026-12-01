@@ -91,7 +91,7 @@ test("a textbook can be added without opening Settings", () => {
 
 test("a website can be fetched and asked about, through the guarded fetcher", () => {
   assert.match(html, /data-attach="link"[\s\S]{0,200}Fetch a website/);
-  assert.match(html, /id="attach-link-url" type="url"|type="url" id="attach-link-url"/);
+  assert.match(html, /type="text" inputmode="search" id="attach-link-url"/);
   // The browser never fetches the page: the request goes through the import
   // path that already blocks private addresses, scripts and archives.
   assert.match(app, /function fetchWebsiteForChat\(url\)/);

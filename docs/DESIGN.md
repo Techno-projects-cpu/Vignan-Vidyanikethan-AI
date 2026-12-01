@@ -1394,3 +1394,44 @@ Minimal reload and opaque-intro/login isolation checks PASS, no page errors or m
 artwork. Screenshot .arena/background-picker.png visually reviewed: Rain window behind
 unchanged Glass Morphism palette, separate image and theme controls. Versioned cache
 v103 ensures old installed code is not retained. No hosting configuration changed.
+
+## 2.56.0 / cache v104 — unified search/address input and bounded downloads
+
+User reported needing https:// despite Library-only normalisation. Root cause: the
+attachment form still used type=url, so native browser validation could prevent its
+submit handler running. Attachment and main Library read/search fields now accept
+plain topics/book names or bare public domains. A shared classifier routes addresses
+through normalisation and guarded fetch, and topics through explicit web search.
+Attachment queries open Library search; addresses still use the existing import/read
+path. No guessed search result is downloaded automatically. Explicit book catalogue
+mode remains available in the dedicated search form. Search operators such as site:
+and natural colon punctuation remain queries. Non-web executable schemes and credential
+URLs are rejected, not sent to search. Invalid/relative/credential-bearing result URLs
+are ignored before constructing links. The search-provider limitations from 2.54 remain;
+this improves inputs, not full-index coverage or site access bypass.
+
+Remote download now accumulates bounded stream chunks and cancels on the 12MB limit
+even without Content-Length, instead of allocating an arbitrary whole response before
+checking. Compatibility fallback for non-streaming response mocks remains bounded
+after read. Web import and discovery explicitly check the app Offline mode before
+network activity; local books/uploads stay available. Existing request deadlines,
+server-side SSRF/DNS/redirect/file-type protections and consent controls are unchanged.
+
+Validation: first-party tracked JS/MJS syntax sweep (node --check, vendor excluded),
+847 tests, secrets, offline simulator and diff check PASS. This is automated coverage
+and targeted source review, NOT a claim that every line was manually audited or no
+bugs remain. Android native source/vendor code was not rebuilt in this website pass.
+Chromium web-fetch gate PASS: actual attachment form without protocol, topic search,
+main input query routing, PDF.js/import/index/persistence, repeated local upload clicks,
+duplicate normalised source, app Offline mode blocking import/discovery with no network
+fetch, actual offline preservation, reader and three-width checks. Search/source fixtures
+used; real external sites/providers not reachable under sandbox network policy.
+
+Additional rendered gates PASS: browser resilience (cache preservation, drafts, hidden
+stopwatch work avoided, offline mixed quiz); recovery (503 to loaded local model and
+cooldown, mock inference); real offline solo games/chess worker; essay/debate draft,
+print text and layout workflows (mock AI/print dialog); chat composer/long-answer geometry
+at five tablet/phone/desktop sizes and judge steps at four widths. No page errors reported
+by these gates. Live provider quality, multiplayer, physical Android, full-language
+translation and full-deployment load testing remain unverified or unfinished as before.
+No hosting migration or credential configuration change in this release.
