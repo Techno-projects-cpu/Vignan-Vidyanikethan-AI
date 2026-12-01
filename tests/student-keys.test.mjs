@@ -77,7 +77,7 @@ test("buildStudentUpstreams rejects arbitrary endpoints and hides student key va
   assert.equal(upstreams[0].id, "gemini");
   assert.equal(upstreams[0].source, "student");
   assert.equal(upstreams[0].endpoint, "https://generativelanguage.googleapis.com/v1beta/openai");
-  assert.equal(upstreams[0].model, "gemini-3.5-flash-lite");
+  assert.equal(upstreams[0].model, "auto");
   assert.deepEqual(upstreams.map((item) => item.apiKey), ["STUDENT-ONE", "STUDENT-TWO"]);
   assert.ok(upstreams.every((item) => item.keyId.startsWith("student:gemini:")));
   assert.ok(upstreams.every((item) => !item.keyId.includes("STUDENT-")));

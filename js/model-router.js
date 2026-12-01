@@ -1,4 +1,4 @@
-import { languageName } from "./i18n.js?v=101";
+import { languageName } from "./i18n.js?v=102";
 /**
  * Task-based model router.
  *
@@ -13,13 +13,13 @@ import {
   extractJson,
   formatContext,
   VERIFY_SYSTEM_PROMPT,
-} from "./context.js?v=101";
-import { postModelRequest, resolveProvider } from "./providers.js?v=101";
-import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=101";
-import { providerKeyVariants } from "./key-pool.js?v=101";
-import { studentKeyPayload } from "./student-keys.js?v=101";
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=101";
-import { withNetworkDeadline, clamp, truncate } from "./util.js?v=101";
+} from "./context.js?v=102";
+import { postModelRequest, resolveProvider } from "./providers.js?v=102";
+import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=102";
+import { providerKeyVariants } from "./key-pool.js?v=102";
+import { studentKeyPayload } from "./student-keys.js?v=102";
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=102";
+import { withNetworkDeadline, clamp, truncate } from "./util.js?v=102";
 
 export const TASKS = [
   {
@@ -114,7 +114,7 @@ export async function callProvider({
   return {
     content: result.content,
     providerId,
-    model: result.data?.model || provider.model || provider.label,
+    model: result.data?.model || result.model || provider.model || provider.label,
     label: result.data?.providerLabel || provider.label,
     private: Boolean(provider.private),
     offline: false,

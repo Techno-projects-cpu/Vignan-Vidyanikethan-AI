@@ -1,4 +1,5 @@
-import { withNetworkDeadline } from "./util.js?v=101";
+import { discoverGeminiModel } from "./gemini-models.js?v=102";
+import { withNetworkDeadline } from "./util.js?v=102";
 /**
  * Provider adapters for existing AI services.
  *
@@ -12,7 +13,7 @@ import { withNetworkDeadline } from "./util.js?v=101";
  * rotate to the next key on quota/auth/network failures.
  */
 
-import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=101";
+import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=102";
 
 export const PROVIDERS = {
   server: {
@@ -105,9 +106,9 @@ export const PROVIDERS = {
     specialty: "Balanced everyday answers",
     kind: "openai",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: "gemini-3.5-flash-lite",
+    model: "auto",
     needsKey: true,
-    description: "Free-of-charge Flash/Flash-Lite models via Google's OpenAI-compatible endpoint. Limits are shown per project in AI Studio.",
+    description: "Model auto discovers Google text models, prefers stable newer models and Pro over Flash within a version, and tries alternatives on model/quota failures. Availability is not a free-tier or price guarantee. Enter a model ID to pin it.",
   },
   anthropic: {
     id: "anthropic",
@@ -391,7 +392,12 @@ async function postModelRequestInternal(provider, messages, options = {}) {
   let lastError = null;
   let quotaFailures = 0;
 
-  for (const variant of variants) {
+  const pending=[...variants];
+  while(pending.length) {
+    const candidate=pending.shift();
+    let variant;
+    try { variant = candidate.id === 'gemini' ? await discoverGeminiModel(candidate,{signal:options.signal}) : candidate; }
+    catch(error){if(options.signal?.aborted)throw error;lastError=error;continue;}
     const { url, headers, body } = buildModelRequest(variant, messages, options);
     if (!url) {
       lastError = new Error("The selected provider has no endpoint configured.");
@@ -421,9 +427,12 @@ async function postModelRequestInternal(provider, messages, options = {}) {
       continue;
     }
     if (!response.ok) {
+      if([404,429,503].includes(response.status) && variant.fallbackModels?.length){
+        const [model,...fallbackModels]=variant.fallbackModels;pending.unshift({...variant,model,fallbackModels});
+      }
       lastError = modelRequestError(data, response.status);
       if (isQuotaFailure(response.status, lastError.message)) quotaFailures += 1;
-      if (variants.length > 1) continue;
+      if (pending.length) continue;
       throw lastError;
     }
     const content = parseProviderResponse(variant, data);
@@ -440,6 +449,7 @@ async function postModelRequestInternal(provider, messages, options = {}) {
       keyCount: variant.keyCount,
       keyId: variant.keyId,
       keySource: variant.source || "local",
+      model: data.model || variant.model,
     };
   }
 

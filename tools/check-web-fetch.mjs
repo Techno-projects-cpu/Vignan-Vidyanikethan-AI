@@ -1,7 +1,7 @@
 /** Optional Chromium fixture gate. Upstream HTML/PDF responses are mocked;
  * the actual import, PDF.js extraction, indexing and persistence are not. */
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 await mkdir(new URL('../.arena/',import.meta.url),{recursive:true});
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
 const {default:chromium}=await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium');
@@ -56,7 +56,17 @@ try{
  await page.waitForFunction(()=>document.querySelector('#library-search-status').textContent.startsWith('Saved '),{timeout:60000});
  assert.equal((await books()).length,before+2);assert.ok((await books()).some(b=>b.sourceUrl==='https://books.example.org/search-science.pdf'));
  console.log('Book search → explicit confirmation → actual PDF indexed in persistent library PASS (search/upstream fixtures)');
+ await writeFile('.arena/upload-fixture.txt','Local biology notes. Photosynthesis uses sunlight to turn water and carbon dioxide into food. Roots absorb water and leaves exchange gases.');
+ await (await page.$('#file-input')).uploadFile('.arena/upload-fixture.txt');
+ await page.evaluate(()=>{const button=document.querySelector('#upload-submit');button.click();button.click();});
+ await page.waitForFunction(()=>document.querySelector('#upload-submit').disabled===false && !document.querySelector('#selected-file').textContent.includes('pending'),{timeout:60000});
+ await page.waitForFunction(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);const books=await(await import('/js/db.js'+boot.search)).getAllBooks();return books.some(b=>b.fileName==='upload-fixture.txt');},{timeout:60000});
+ assert.equal((await books()).length,before+3,'repeated upload click indexes a local file only once');
+ await enter('books.example.org/search-science.pdf');const duplicateRequests=requests;await page.click('#library-url-submit');
+ await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('already saved'));
+ assert.equal(requests,duplicateRequests,'normalised duplicate source is not downloaded again');
+ console.log('Local file upload, repeated-click guard, scheme-less URL and duplicate web import PASS');
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:60000});const count=requests;await page.setOfflineMode(true);await enter('https://books.example.org/portal');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('needs an internet connection'));assert.equal(requests,count);
- assert.equal((await books()).length,before+2);assert.deepEqual(errors,[]);
+ assert.equal((await books()).length,before+3);assert.deepEqual(errors,[]);
  console.log('Fixture portal → embedded PDF, real PDF.js/index/storage, original download link/text export/reader navigation, inert discovery, three widths, 403/static-host feedback and offline library preservation: PASS');
 }finally{await browser.close();}

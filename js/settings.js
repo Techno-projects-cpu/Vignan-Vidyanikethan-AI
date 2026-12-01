@@ -1,12 +1,12 @@
 /** Settings defaults, migration and health checks for the model router. */
 
-import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=101";
-import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=101";
-import { parseApiKeys } from "./key-pool.js?v=101";
-import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=101";
-import { aiProfile } from "./ai-nicknames.js?v=101";
-import { LANGUAGE_CODES } from "./languages.js?v=101";
-import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=101";
+import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=102";
+import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=102";
+import { parseApiKeys } from "./key-pool.js?v=102";
+import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=102";
+import { aiProfile } from "./ai-nicknames.js?v=102";
+import { LANGUAGE_CODES } from "./languages.js?v=102";
+import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=102";
 
 export const ROUTING_TASKS = ["answer", "quiz", "flashcards", "grade", "verify"];
 
@@ -105,6 +105,9 @@ export function normalizeSettings(value = {}) {
   for (const id of PROVIDER_IDS) {
     merged.providers[id] = cleanProviderConfig(raw.providers?.[id], DEFAULT_PROVIDER_CONFIGS[id]);
   }
+  // Retire the old application-supplied guessed Gemini default; other explicit
+  // model IDs remain untouched, and auto can always be replaced manually.
+  if(merged.providers.gemini.model==='gemini-3.5-flash-lite')merged.providers.gemini.model='auto';
   merged.studentKeyFallback = raw.studentKeyFallback !== false;
   merged.studentKeys = cleanStudentKeyVault(raw.studentKeys);
   const candidateLocalModel = raw.localAIModel || raw.providers?.webllm?.model || DEFAULT_LOCAL_MODEL_ID;

@@ -1,3 +1,4 @@
+import { discoverGeminiModel } from "../js/gemini-models.js";
 /**
  * $0 AI failover router for Vignan Vidyanikethan AI.
  *
@@ -116,7 +117,7 @@ export function buildUpstreams(env = process.env) {
       label: "Gemini free tier",
       kind: "openai",
       endpoint: readEnv(env, "GEMINI_ENDPOINT", "https://generativelanguage.googleapis.com/v1beta/openai"),
-      model: readEnv(env, "GEMINI_MODEL", "gemini-3.5-flash-lite"),
+      model: readEnv(env, "GEMINI_MODEL", "auto"),
     },
     readKeys(env, "GEMINI_KEY", "GEMINI_KEYS"),
   );
@@ -380,7 +381,8 @@ export async function callFreeRouter({
     const label = upstream.keyId || upstream.id;
     const requestSignal = AbortSignal.timeout(remaining);
     try {
-      const built = build(upstream, messages, { temperature, maxTokens });
+      const selected = upstream.id === 'gemini' ? await discoverGeminiModel({...upstream,apiKey:upstream.apiKey||upstream.key},{fetchImpl,signal:requestSignal}) : upstream;
+      const built = build(selected, messages, { temperature, maxTokens });
       if (!built.url) throw new Error("Upstream has no endpoint.");
       const response = await fetchImpl(built.url, {
         method: "POST",
@@ -397,6 +399,12 @@ export async function callFreeRouter({
         data = {};
       }
       if (!response.ok) {
+        if([404,429,503].includes(response.status) && selected.fallbackModels?.length){
+          const [model,...fallbackModels]=selected.fallbackModels;
+          active.splice(active.indexOf(upstream)+1,0,{...selected,model,fallbackModels});
+          errors.push(redactSecrets(`${label}: model unavailable (HTTP ${response.status}); trying another advertised model`,secrets));
+          continue;
+        }
         const message = errorMessage(response.status, data, `HTTP ${response.status}`, secrets);
         if (isQuotaFailure(response.status, message) && upstream.keyId) {
           cooldowns.mark(upstream.keyId, cooldownMs, now());
@@ -414,7 +422,7 @@ export async function callFreeRouter({
         content,
         provider: upstream.id,
         providerLabel: upstream.label,
-        model: redactSecrets(data.model || upstream.model, secrets),
+        model: redactSecrets(data.model || selected.model, secrets),
         usage: redactSecrets(data.usage || null, secrets),
         attempts,
         fallbackUsed: attempts > 1,
