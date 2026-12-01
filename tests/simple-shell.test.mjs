@@ -333,8 +333,8 @@ test("the sheets are honest about what the app is", () => {
   assert.match(install, /id="install-now" hidden/);
   // No pretend installer: the sheet says what can be installed today and what
   // needs a build machine, rather than offering a download that does not exist.
-  assert.match(app, /A real \.apk or \.exe/);
-  assert.match(app, /PACKAGING\.md/);
+  assert.match(app, /Android preview APK/);
+  assert.match(app, /not bundled LLM weights/);
   assert.match(app, /addEventListener\("beforeinstallprompt"/);
 });
 

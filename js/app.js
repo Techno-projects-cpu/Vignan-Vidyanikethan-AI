@@ -1308,7 +1308,8 @@ function renderInstallSheet() {
   const rows = [
     ["On Android", "Open this site in Chrome, tap the ⋮ menu, then Add to Home screen. It opens full screen and works offline."],
     ["On a laptop", "In Chrome or Edge, click the install icon in the address bar. It gets its own window and Start-menu entry."],
-    ["A real .apk or .exe", "That needs a build machine with Android Studio or Tauri. docs/PACKAGING.md in the repository has the exact commands; nothing here pretends to hand out a file that has not been built."],
+    ["Android preview APK", "The Start screen links to the Android build. It opens the deployed website and includes a small offline excerpt finder—not bundled LLM weights. Preview signing may require uninstalling before an update; export your data first."],
+    ["iPhone / iPad", "Open in Safari, tap Share, then Add to Home Screen. Installation cannot be triggered automatically on iOS."],
   ];
   for (const [title, body] of rows) {
     const row = ui.element("div", "install-step");
@@ -1317,7 +1318,7 @@ function renderInstallSheet() {
     steps.appendChild(row);
   }
   if (note) note.textContent = "Add Vignan to your home screen and it opens like an app, works offline, and keeps your books on this device.";
-  if (fine) fine.textContent = "The in-browser model downloads once and then runs on the device; a packaged build would ship it inside the installer, which is why those builds are hundreds of megabytes.";
+  if (fine) fine.textContent = "The in-browser model downloads once and then runs on the device; the Android preview does not bundle those weights. Its offline guide is keyword-based, not generative AI.";
   if (button) button.hidden = !installPromptEvent;
 }
 
@@ -1329,6 +1330,7 @@ function openInstallSheet() {
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPromptEvent = event;
+  renderInstallSheet();
 });
 
 /**
@@ -1441,6 +1443,7 @@ async function initSimpleShell() {
     closeSheet("history-overlay", { restoreFocus: false });
     void clearChat();
   });
+  $("#start-install")?.addEventListener("click", openInstallSheet);
   $("#install-now")?.addEventListener("click", async () => {
     if (!installPromptEvent) return;
     installPromptEvent.prompt();
@@ -2832,7 +2835,11 @@ async function executeChatAction(intent, history) {
         : "Web search is now on. Ask your question; if your saved pages have no match, I will search online and label the sources."
       : "Web search is now off. I will use your saved pages.", sources: [] };
   }
-  if (intent.action === "navigate") return { text: `Opened ${intent.view}.`, view: intent.view, sources: [] };
+  if(intent.action==='install'){openInstallSheet();return {text:'Opened installation options. Install only after reviewing the browser prompt.',sources:[]};}
+  if (intent.action === "navigate") {
+    if(intent.tab)document.querySelector(`[data-studio-tab="${intent.tab}"]`)?.click();
+    return { text: `Opened ${intent.tab||intent.view}.`, view: intent.view, sources: [] };
+  }
   const context = intent.contextual ? lastCitedStudyContext(history) : null;
   if (intent.contextual && !context) return { text: chatActionText("missingContext"), sources: [] };
   const topic = intent.contextual ? (intent.topic || context.topic) : intent.topic;

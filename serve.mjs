@@ -22,6 +22,7 @@ import { createLocalDebateStore, createSupabaseDebateStore } from "./server/deba
  */
 
 import http from "node:http";
+import {createCapacityGate} from "./server/capacity.mjs";
 import fs from "node:fs/promises";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -785,7 +786,12 @@ async function handleProgress(request, response) {
   sendJson(response, 200, { ok: true, user }, authOptions(request));
 }
 
+const aiCapacity = createCapacityGate(8);
 async function handleAi(request, response) {
+  const release = aiCapacity.acquire();
+  if (!release) { sendError(response, 503, "AI is busy helping other students. Please retry shortly; your question has not been lost.", {"Retry-After":"5"}); return; }
+  response.once('close', release);
+  response.once('finish', release);
   if (!rateLimit(request, "ai", AI_RATE_LIMIT, 60_000)) {
     sendError(response, 429, "Too many AI requests from this network. Please try again in a minute.");
     return;
@@ -1569,7 +1575,7 @@ async function serveStatic(request, response, pathname) {
   const relative = ALIASES[requested] || requested;
   // Never serve account data, backend source, tooling or dotfiles.
   if (
-    /^(\.git|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||
+    /^(\.git|android|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||
     relative.startsWith(".env") ||
     relative === ".gitignore" ||
     relative === "render.yaml" ||
