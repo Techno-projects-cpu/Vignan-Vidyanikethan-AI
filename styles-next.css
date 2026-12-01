@@ -3255,3 +3255,12 @@ body.premium-ui #view-start .start-intro h2 { font-size: clamp(30px,5vw,58px); }
 body.premium-ui #language-grid .language-tile { padding-inline: 6px; }
 /* Author display rules must not undo the hidden state of conditional actions. */
 .app-menu-item[hidden] { display: none; }
+
+/* Explicit image-only controls, separate from full palette/theme tiles. */
+.artwork-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:12px 0 20px; }
+.artwork-tile { min-width:0; padding:6px; border:1px solid var(--p-line,#857b80); border-radius:0; background:var(--p-surface,#fffdfa); color:var(--p-ink,#221b28); cursor:pointer; text-align:start; font:inherit; }
+.artwork-preview { display:block; height:76px; margin-bottom:6px; background-color:#e3ddd7; background-size:cover; background-position:center; }
+.artwork-tile[aria-pressed="true"] { outline:3px solid var(--vn-ink,#235c4d); outline-offset:1px; }
+.artwork-tile:focus-visible { outline:3px solid var(--vn-ink,#235c4d); outline-offset:2px; }
+/* A theme-specific picture must not reappear over an explicit image selection. */
+html[data-artwork]:not([data-artwork="glass"]) body.premium-ui .wall-art { display:none !important; }

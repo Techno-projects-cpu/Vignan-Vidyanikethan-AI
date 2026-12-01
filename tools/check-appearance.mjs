@@ -1,5 +1,7 @@
 // Optional rendered gate: external Puppeteer/Chromium modules, as in check-study-start.
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+await mkdir('.arena',{recursive:true});
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: 'shell' });
@@ -28,6 +30,19 @@ try {
     try { await image.decode(); return image.naturalWidth > 0; } catch { return false; }
   })));
   assert.ok(previews.every(Boolean), 'all actual artwork thumbnails decode');
+  const before=await page.evaluate(()=>({style:document.documentElement.dataset.style,font:getComputedStyle(document.body).fontFamily,ink:getComputedStyle(document.body).color,surface:document.documentElement.dataset.surface}));
+  for(const id of ['rain','stair','glass','none']){
+    await page.evaluate(id=>document.querySelector(`[data-artwork-choice="${id}"]`).click(),id);
+    const after=await page.evaluate(()=>({style:document.documentElement.dataset.style,font:getComputedStyle(document.body).fontFamily,ink:getComputedStyle(document.body).color,surface:document.documentElement.dataset.surface}));
+    assert.deepEqual(after,before,`${id}: image-only picker never changes palette/font/surface`);
+    assert.equal(await page.$eval(`[data-artwork-choice="${id}"]`,n=>n.getAttribute('aria-pressed')),'true');
+  }
+  await page.evaluate(()=>document.querySelector('[data-artwork-choice="rain"]').click());
+  await page.$eval('#artwork-heading',n=>n.scrollIntoView({block:'start'}));
+  await page.screenshot({path:'.arena/background-picker.png'});
+  await page.select('#settings-artwork','theme');
+  const numbers=await page.$$eval('.start-tools > * > span',nodes=>nodes.map(n=>Number(n.textContent)));
+  assert.deepEqual(numbers,Array.from({length:13},(_,i)=>i+1),'Start cards are ordered 01–13');
   const painted = [];
   for (const id of themes) {
     await page.evaluate(id => document.querySelector(`#style-grid [data-style="${id}"]`).click(), id);

@@ -359,3 +359,9 @@ test("going home keeps the conversation; starting a new one asks first", () => {
   assert.match(app, /title: "Start a new chat\?"/);
   assert.match(app, /message: "The conversation on this device is cleared/);
 });
+
+test('Start destination numbers follow their visual order without gaps',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const nav=html.slice(html.indexOf('<nav class="start-tools"'),html.indexOf('</nav>',html.indexOf('<nav class="start-tools"')));
+ assert.deepEqual([...nav.matchAll(/<span>(\d+)<\/span>/g)].map(m=>Number(m[1])),Array.from({length:13},(_,i)=>i+1));
+});
