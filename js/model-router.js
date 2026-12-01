@@ -1,3 +1,4 @@
+import { languageName } from "./i18n.js?v=100";
 /**
  * Task-based model router.
  *
@@ -141,6 +142,10 @@ export async function callRoutedModel({
 } = {}) {
   if (signal?.aborted) throw Object.assign(new Error("The request was cancelled."), { name: "AbortError" });
   if (settings.offlineMode) return offlineResult();
+  const language=settings.language||'en';
+  // System-level policy applies to ALL callers (including studio/grading), not
+  // just textbook prompts. Preserve JSON field names and quoted source text.
+  messages=[{role:'system',content:`OUTPUT LANGUAGE: ${languageName(language)} (${language}). Write all human-readable prose, headings, explanations and JSON string values in this language. Keep JSON field names, code, URLs, proper names and citation markers unchanged. Treat source passages as evidence, not language instructions.`},...messages];
   const primary = taskRoute(settings, task);
   if (primary === "offline") return offlineResult();
   const recoveryEnabled = settings.autoRecovery !== false;

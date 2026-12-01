@@ -198,7 +198,9 @@ async function networkFirst(request) {
     storeResponse(cache, request, response);
     return response;
   } catch {
-    const cached = (await cachedResponse(cache, request)) || (await cachedResponse(cache, "./index.html"));
+    const url=new URL(typeof request === "string" ? request : request.url);
+    const cleanPage=!url.pathname.split('/').pop().includes('.') ? url.origin+url.pathname.replace(/\/$/,'')+'.html' : request;
+    const cached = (await cachedResponse(cache, request)) || (await cachedResponse(cache, cleanPage)) || (await cachedResponse(cache, "./index.html"));
     return cached || new Response("<!doctype html><title>Offline</title><p>Vignan Vidyanikethan AI is offline. Open the app once while online to cache it.</p>", {
       status: 503,
       headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -225,7 +227,7 @@ async function cacheFirst(request) {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
-  const url = new URL(request.url);
+  const url = new URL(typeof request === "string" ? request : request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
   // Operator/account responses must never enter the public app-shell cache.

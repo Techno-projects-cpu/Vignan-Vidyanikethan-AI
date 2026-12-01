@@ -273,3 +273,16 @@ test('expanded hosted context retains more turns and passages without changing t
  const hits=chapterHits('photosynthesis',10).map(h=>({...h,text:h.text.repeat(30)}));const compact=buildMessages({query:'Explain the last point',hits,history});const expanded=buildMessages({query:'Explain the last point',hits,history,expandedContext:true});
  assert.ok(expanded.length>compact.length);assert.match(expanded.at(-1).content,/QUESTION: Explain the last point/);assert.ok(expanded.at(-1).content.length>compact.at(-1).content.length);
 });
+
+test('shared task router sends selected language as system policy without mutating caller messages', async()=>{
+ const oldFetch=globalThis.fetch;let sent;
+ globalThis.fetch=async(_url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{message:{content:'నమస్కారం'}}]}),{status:200,headers:{'content-type':'application/json'}});};
+ try{
+  const settings=normalizeSettings({language:'te',routing:{answer:'server'},fallback:'offline'});
+  const input=[{role:'user',content:'Explain gravity'}];
+  const result=await callRoutedModel({settings,messages:input});
+  assert.equal(result.offline,false);
+  assert.equal(sent.messages[0].role,'system');assert.match(sent.messages[0].content,/Telugu \(te\)/);
+  assert.match(sent.messages[0].content,/JSON field names/);assert.equal(input.length,1);
+ }finally{globalThis.fetch=oldFetch;}
+});

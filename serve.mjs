@@ -1573,7 +1573,16 @@ async function serveStatic(request, response, pathname) {
     response.writeHead(308, { Location: DIRECTORY_ALIASES[requested] }).end();
     return;
   }
-  const relative = ALIASES[requested] || requested;
+  // Canonical extensionless public pages; preserve query strings and fragments
+  // (fragments stay client-side). Never canonicalise private/source paths.
+  if (/^(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/i.test(requested) && !/^(android|server|tools|tests|node_modules|supabase)\//.test(requested)) {
+    const destination = requested === 'index.html' ? '/' : '/' + requested.replace(/(?:^|\/)index\.html$/, '/').replace(/\.html$/, '');
+    response.writeHead(308, { ...baseSecurityHeaders(request), "Content-Security-Policy": CONTENT_SECURITY_POLICY, Location: destination + new URL(request.url,'http://local').search }).end();return;
+  }
+  let relative = ALIASES[requested] || requested;
+  if(relative && !path.extname(relative) && !relative.endsWith('/')) {
+    try { if((await fs.stat(path.resolve(ROOT,relative+'.html'))).isFile()) relative += '.html'; } catch { /* normal 404 */ }
+  }
   // Never serve account data, backend source, tooling or dotfiles.
   if (
     /^(\.git|android|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||

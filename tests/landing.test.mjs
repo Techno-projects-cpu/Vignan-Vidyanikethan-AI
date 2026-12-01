@@ -93,7 +93,7 @@ test("the page names only screens the app actually has", () => {
   const screensBand = page.slice(page.indexOf('id="wl-screens"'), page.indexOf('id="wl-proof"'));
   const cells = [...screensBand.matchAll(/<span class="wl-cell-title">([^<]+)<\/span>/g)].map((match) => match[1]);
   assert.equal(cells.length, views.length, `one card per screen: ${cells.length} cards, ${views.length} screens`);
-  const navLabels = [...index.matchAll(/data-menu-view="([a-z]+)"><svg[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map((match) => match[2]);
+  const navLabels = [...index.matchAll(/data-menu-view="([a-z]+)"><svg[^>]*>[\s\S]*?<span(?: [^>]*)?>([^<]+)<\/span>/g)].map((match) => match[2]);
   for (const cell of cells) {
     assert.ok(
       navLabels.some((label) => label.toLowerCase().includes(cell.toLowerCase().split(" ")[0])),

@@ -22,6 +22,14 @@ await p.goto(origin + "/",{waitUntil:'networkidle0'});await p.evaluate(()=>docum
 await p.waitForFunction(()=>document.querySelector('#view-start.active') && !document.body.classList.contains('auth-locked'));
 await new Promise(r=>setTimeout(r,600));
 await p.click('#start-install');await p.waitForFunction(()=>!document.querySelector('#install-overlay').hidden);assert.match(await p.$eval('#install-steps',n=>n.textContent),/Android preview/);await p.click('[data-sheet-close="install-overlay"]');
+for(const [code,title] of [['te','ఈ రోజు ఏమి నేర్చుకుంటారు?'],['hi','आज आप क्या सीखेंगे?'],['en','What will you learn today?']]){
+ await p.evaluate(()=>document.querySelector('.start-tools [data-view="settings"]').click());
+ await p.select('#settings-language',code);await new Promise(r=>setTimeout(r,400));
+ assert.equal(await p.$eval('html',n=>n.lang),code);assert.equal(await p.$eval('#start-title',n=>n.textContent),title);
+ await p.evaluate(()=>document.querySelector('[data-menu-view="start"]').click());
+}
+console.log('Telugu/Hindi/English Start labels and document language PASS (not full translation coverage)');
+
 assert.ok(await p.$eval('#start-title', n => n.getBoundingClientRect().height > 0), 'Start heading must actually be visible');
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth), false, 'Start horizontal overflow');
 for(const view of ['studio','library','quiz','exam','flashcards','code','progress','friends','chat','play','settings','ask']){

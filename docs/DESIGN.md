@@ -1242,3 +1242,37 @@ language/presentation gate passes; mocked provider routing remains labelled. PDF
 fetch/embedded discovery/reader/storage/offline fixture gate passes. Production
 Render, physical Android/WebGPU, OS install dialogs, sustained multi-user load and
 bundled LLM inference remain unverified or unfinished as stated above.
+
+## In progress — extensionless URLs and complete language switching
+
+Public .html requests now receive a 308 to an extensionless route, preserving query
+parameters. The clean route resolves the existing file; source/private paths remain
+blocked. Vercel cleanUrls mirrors the public-route intent; service-worker offline
+navigation can resolve clean paths to cached HTML. Existing links remain compatible.
+The changes have not yet been promoted as a new cache-versioned release.
+
+Selected language is enforced in a shared system message at callRoutedModel, so
+studio and other task callers no longer depend on textbook-specific user prompts.
+It preserves JSON keys/code/URLs/citations and instructs translation of prose/JSON
+string values. This is prompt enforcement, not proof of model compliance. Test uses
+a mocked provider; actual multilingual inference remains to validate.
+
+Previously unmarked static index labels now use existing reviewed dictionary keys;
+Start title/actions gained Telugu/Hindi/English entries. No automatic DOM translation
+of user books/chat/code is performed. The install action label is now Install app.
+NO Sanskrit rename was applied. Sanskrit names were suggestions only.
+
+**Still unfinished: complete UI localisation in all 33 catalogue languages.** Most
+languages only have core strings; English fallback remains in long-tail and dynamic
+screens. Existing offline keyword/source extraction does not translate English
+sources. Do not call this complete or merge as a full-language fix. Next: inventory
+all hard-coded/dynamic strings across app/auth/studio/legal/presentation, supply and
+review per-language dictionaries, test rendered screens and real generated answers,
+then bump module/SW cache and run full regression before merge.
+
+Validation at this checkpoint: 834 tests + secrets/offline checks PASS; Chromium
+Start/navigation/install/four-width tests PASS, including te/hi/en Start-title and
+document-language switching. Rendered privacy.html?test=1 redirects to /privacy?test=1.
+Integration tests cover old→clean redirects, actual clean content, query retention,
+private Android source denial, and selected-language system policy without caller
+message mutation. Vercel deployed routing and real AI providers not exercised here.
