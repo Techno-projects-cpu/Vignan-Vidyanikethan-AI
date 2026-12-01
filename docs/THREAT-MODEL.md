@@ -152,3 +152,15 @@ encodings are rejected. Portal discovery is bounded and inert; it neither crawls
 links nor executes remote markup. Displayed candidates are not trusted: each
 chosen import/exploration passes the original server DNS/redirect/socket checks.
 A static hosting fallback response without the fetch protocol headers is rejected.
+
+### Android preview / AI capacity (2.53.0)
+
+Preview WebView exposes no JavaScript/native bridge and keeps file/content access
+and mixed content disabled; external origins open outside it. Native permissions
+are not auto-granted. Offline document has a deny-by-default CSP except its local
+inline UI. Android source/output is not served or precached by the site. Preview
+signing is not a durable trusted production channel; no signing credentials ship.
+AI work sheds requests above eight simultaneous leases, with a retry response.
+Official-key rotation distributes first attempts but does not hide provider quota
+or guarantee availability. Remaining endpoints/database concurrency are not thereby
+certified; sustained deployment load testing remains necessary.

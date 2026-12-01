@@ -32,12 +32,16 @@ jobs:
           if-no-files-found: error
 
       - name: Publish explicitly labelled preview APK
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arena/dd8e2cda-vignan-vidyanikethan-e-m-schoo')
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk vignan-study-preview.apk
+          if gh release view android-preview-v2.53.0; then
+            echo "Version already published; do not replace signed binaries. Bump the release tag for a new preview."
+            exit 0
+          fi
           if ! gh release view android-preview-v2.53.0; then
             gh release create android-preview-v2.53.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.53.0 preview" --notes-file android/RELEASE_NOTES.md
           fi
-          gh release upload android-preview-v2.53.0 vignan-study-preview.apk --clobber
+          gh release upload android-preview-v2.53.0 vignan-study-preview.apk

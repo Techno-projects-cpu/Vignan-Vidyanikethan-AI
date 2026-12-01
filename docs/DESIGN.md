@@ -1196,3 +1196,49 @@ reload recovery, print-ready text (OS print mocked), actual PDF.js/index/storage
 embedded-PDF discovery, cached original download link, text-export Blob, reader page
 jump/notes keyboard and three widths. Studio AI responses are fixtures; no live
 model-quality, real WebGPU speed, physical-device or production deployment claim.
+
+## 2.53.0 — install entry points, Android preview and overload protection (v100)
+
+Start has Add to Home Screen (existing install sheet/browser prompt, with explicit
+iOS instructions) and a direct built Android preview asset. Explicit chat commands
+open essay/debate/web-fetch/install controls without silently generating content,
+installing software or sending provider requests. Portal discovery gains a local
+filter by class/subject/language over the bounded existing results.
+
+Reference inspected through gh: Techno-projects-cpu/AgentContext-Storage,
+.github/workflows/android-apk.yml and works/apps/namaz-azan/README.md. Reused the
+GitHub-hosted Android SDK/JDK17 build approach, not app code or signing material.
+No edits made in that repository. This sandbox has no Android SDK/JDK, so CI built
+and linted the native preview. Successful Android runs: 46558945226 and 46559208172.
+The latter published android-preview-v2.53.0/vignan-study-preview.apk (11,346 bytes,
+GitHub asset SHA256 1c03b1a56ecb8a9247313b47ecf200adf1325c6b5e1526ea4cb89040516b03af).
+Direct artifact download in this sandbox was blocked by its outbound-host policy;
+release metadata and build success were verified, not physical installation.
+
+The preview is a small platform Java WebView wrapper, not a repackaged neural model.
+Online it opens the canonical HTTPS Render site. External sites go to the browser;
+no JS/native bridge, cleartext, private signing key, provider key or TLS bypass is
+included. PDF/text picker uses Android's document picker. An isolated first-launch
+offline keyword note finder is bundled. It is NOT an LLM and does not persist notes.
+Browser LLM weights still require optional downloads and compatible WebGPU. Bundled
+neural inference remains UNIMPLEMENTED, not a renamed extractive engine. Preview
+signing can change between versions, so reinstall may delete data; browser and
+WebView storage do not automatically transfer. WebView print/download/mic/popups
+remain unvalidated; use the browser for those. See android/README.md and legal pages.
+Release assets are no longer overwritten by routine pushes; manual main workflow
+publication refuses to replace an existing preview version.
+
+Server AI work uses an eight-lease gate with idempotent release on response finish/
+close; excess work returns 503 + Retry-After instead of accumulating an unbounded
+queue. Official first attempts rotate over existing configured keys, with student
+keys still last and existing cooldown/fallback preserved. This is load shedding and
+key distribution, NOT multi-user proof for every endpoint or a crash-free promise.
+No account/database migration or real API-key inference was attempted. Android build
+sources/signing outputs are excluded from browser serving and precache.
+
+Validation: 832 tests/secrets/offline checks pass; capacity/key rotation and command
+regressions added. Real Chromium Start/install-sheet and four-width navigation/
+language/presentation gate passes; mocked provider routing remains labelled. PDF
+fetch/embedded discovery/reader/storage/offline fixture gate passes. Production
+Render, physical Android/WebGPU, OS install dialogs, sustained multi-user load and
+bundled LLM inference remain unverified or unfinished as stated above.

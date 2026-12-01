@@ -12,7 +12,7 @@ This is a Progressive Web App (PWA). Installing it gives you:
 
 - an icon on the home screen or Start menu,
 - a full-screen window with no browser address bar,
-- the whole app cached on the device, so it opens with the network off,
+- the app cached after a successful online visit, so supported offline tools can reopen,
 - the same data as the browser tab (books, decks, chats stay on the device).
 
 **Android (Chrome, Edge, Samsung Internet)**
@@ -42,37 +42,23 @@ the browser offers its own install prompt, a button appears there too.
 
 ## 2. A real Android `.apk`
 
-Not built in this repository, because a `.apk` needs the Android SDK, a JDK and a
-signing key — none of which exist on a static host. The app is already a
-self-contained static folder, so wrapping it is a short job on any machine:
+The `android/` project now builds an installable **preview** APK with GitHub
+Actions (JDK17, Gradle8.9, Android SDK35). The Start screen offers the built download
+once its release asset exists. See `android/README.md` for security and limitations.
 
-```bash
-# on a machine with Node 22+, a JDK 17 and Android Studio installed
-npm install --no-save @capacitor/cli @capacitor/core @capacitor/android
-npx cap init "Vignan Vidyanikethan AI" ai.vignan.study --web-dir=.
-npx cap add android
-npx cap open android      # builds in Android Studio; Run ▶ installs on a phone
-```
-
-Then build a signed release:
-
-```bash
-cd android && ./gradlew assembleRelease
-# app/build/outputs/apk/release/app-release-unsigned.apk
-```
-
-Notes that matter for this app:
-
-- **Serve it from a real path.** Capacitor's `web-dir` must contain `index.html`
-  at the root, which this repository already does. The service worker still
-  works inside Capacitor's WebView, so offline mode behaves the same.
-- **File picking works** through the WebView's document picker, so PDF upload
-  from the phone's Downloads folder is unchanged.
-- **The local model stays a download.** WebLLM loads its weights at runtime; a
-  build that ships the weights inside the APK is 300 MB–1 GB larger. Keep the
-  download, or bundle one small model only (`SmolLM2-135M`).
-- **Android TV / older WebViews** may not have WebGPU: the cited-excerpt engine
-  still answers offline, which is the fallback the app already documents.
+- The app opens the deployed Render site. Browser/PWA and WebView local storage
+  are separate; local books and sessions do not automatically transfer.
+- An isolated keyword-based offline note finder is bundled for first-launch offline
+  use. **It is not a neural LLM.** Browser LLM weights still require optional downloads
+  and compatible hardware; Android WebView inference is not established here.
+- This is debug-signed preview distribution, not production signing. Later builds
+  may require uninstalling, which deletes app-local data. Export first.
+- Production needs a persistent private signing key, physical-device validation,
+  a supported download/update policy and verification of WebView feature support.
+- No native JavaScript bridge, TLS bypass, cleartext traffic or bundled provider keys.
+- CI compiles/lints; that is not proof of install, offline inference or successful
+  hosted deployment on a physical phone. Use the PWA/browser for features not yet
+  validated in WebView (printing, downloads, microphone and popups).
 
 ## 3. A real Windows `.exe`
 
