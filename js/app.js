@@ -1,4 +1,4 @@
-import { initLearningStudio } from "./learning-studio.js?v=103";
+import { initLearningStudio } from "./learning-studio.js?v=104";
 /**
  * Vignan Vidyanikethan AI — application controller.
  *
@@ -7,14 +7,14 @@ import { initLearningStudio } from "./learning-studio.js?v=103";
  * is the guaranteed fallback. No model is trained in this repository.
  */
 
-import * as db from "./db.js?v=103";
-import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=103";
-import { ingestPdf, ingestText } from "./ingest.js?v=103";
-import { splitSentences } from "./text.js?v=103";
-import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=103";
-import { normalizePublicUrl, discoverPublicLinks, downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=103";
-import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=103";
-import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=103";
+import * as db from "./db.js?v=104";
+import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=104";
+import { ingestPdf, ingestText } from "./ingest.js?v=104";
+import { splitSentences } from "./text.js?v=104";
+import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=104";
+import { classifyWebInput, normalizePublicUrl, discoverPublicLinks, downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=104";
+import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=104";
+import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=104";
 import {
   LANGUAGES as CODE_LANGUAGES,
   checkPrediction,
@@ -30,22 +30,22 @@ import {
   predictOutput,
   requestedCodeLesson,
   unpredictableReason,
-} from "./code-mode.js?v=103";
-import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=103";
-import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=103";
-import { stopGlass } from "./glass-lens.js?v=103";
-import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=103";
-import { buildModelPaper, modelPaperText } from "./model-paper.js?v=103";
-import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=103";
-import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=103";
-import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=103";
+} from "./code-mode.js?v=104";
+import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=104";
+import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=104";
+import { stopGlass } from "./glass-lens.js?v=104";
+import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=104";
+import { buildModelPaper, modelPaperText } from "./model-paper.js?v=104";
+import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=104";
+import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=104";
+import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=104";
 import {
   PRO_META, PRO_NAME, PRO_TYPING, matchesActivation, matchesPowerDown, matchesStatusQuery, splitActivation,
   proBootLines, proBriefing, proGreeting, proStatusReport,
-} from "./pro-mode.js?v=103";
-import { playProActivation, setProChrome } from "./pro-ui.js?v=103";
-import { RELEASE, startUpdateWatch } from "./updates.js?v=103";
-import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=103";
+} from "./pro-mode.js?v=104";
+import { playProActivation, setProChrome } from "./pro-ui.js?v=104";
+import { RELEASE, startUpdateWatch } from "./updates.js?v=104";
+import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=104";
 import {
   SHORTCUTS,
   fitComposerHeight,
@@ -57,18 +57,18 @@ import {
   shouldShowToTop,
   shortcutForKey,
   windowScrollState,
-} from "./viewport.js?v=103";
+} from "./viewport.js?v=104";
 import {
   OFFLINE_MODE_LABEL,
   OFFLINE_MODE_NOTE,
   isOfflineMode,
   networkAllowed,
   setOfflineMode,
-} from "./offline-mode.js?v=103";
-import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=103";
-import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=103";
-import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=103";
-import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=103";
+} from "./offline-mode.js?v=104";
+import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=104";
+import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=104";
+import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=104";
+import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=104";
 import {
   answerOutsideWithModel,
   answerWithModel,
@@ -76,8 +76,8 @@ import {
   generateQuizWithModel,
   gradeShortWithModel,
   testModel,
-} from "./llm.js?v=103";
-import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=103";
+} from "./llm.js?v=104";
+import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=104";
 import {
   DEFAULT_LOCAL_MODEL_ID,
   LOCAL_MODELS,
@@ -89,7 +89,7 @@ import {
   refreshLocalAIStatus,
   subscribeLocalAI,
   testLocalAI,
-} from "./local-ai.js?v=103";
+} from "./local-ai.js?v=104";
 import {
   EXAMS,
   MODES,
@@ -104,12 +104,12 @@ import {
   scoreExam,
   syllabusCoverage,
   nextUp,
-} from "./exam-packs.js?v=103";
-import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=103";
-import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=103";
-import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=103";
-import { TASKS } from "./model-router.js?v=103";
-import { PROVIDERS, providerList } from "./providers.js?v=103";
+} from "./exam-packs.js?v=104";
+import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=104";
+import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=104";
+import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=104";
+import { TASKS } from "./model-router.js?v=104";
+import { PROVIDERS, providerList } from "./providers.js?v=104";
 import {
   DEFAULT_SETTINGS,
   connectHostedDefaults,
@@ -121,30 +121,30 @@ import {
   privacyLabel,
   providerConfig,
   serverHealth,
-} from "./settings.js?v=103";
-import { parseApiKeys } from "./key-pool.js?v=103";
+} from "./settings.js?v=104";
+import { parseApiKeys } from "./key-pool.js?v=104";
 import {
   STUDENT_KEY_PROVIDERS,
   cleanStudentEndpoint,
   cleanStudentKeyVault,
   studentKeySummary,
-} from "./student-keys.js?v=103";
+} from "./student-keys.js?v=104";
 import {
   generateQuiz,
   gradeQuiz,
   makeQuiz,
   recomputeResult,
-} from "./quiz.js?v=103";
+} from "./quiz.js?v=104";
 import {
   buildFlashcards,
   deckStats,
   dueCards,
   writeProgress as writeFlashProgress,
-} from "./flashcards.js?v=103";
+} from "./flashcards.js?v=104";
 import {
   STUDY_DECKS_KEY, activeDeck, addDeck, cardsFromMistakes, emptyDeckCollection, makeStudyDeck,
   nextReviewIndex, nextStudyStep, normalizeDeckCollection, removeDeck, reviewDeck, selectDeck,
-} from "./study-decks.js?v=103";
+} from "./study-decks.js?v=104";
 import {
   accuracy,
   currentStreak,
@@ -155,17 +155,17 @@ import {
   streakMessage,
   topicMastery,
   writeProgress as writeStudyProgress,
-} from "./progress.js?v=103";
-import { externalSearchUrl, searchWeb } from "./web.js?v=103";
-import { openEditStudio } from "./edit-studio.js?v=103";
-import { openReader } from "./reader.js?v=103";
-import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=103";
-import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=103";
-import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=103";
-import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=103";
-import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=103";
-import { clamp, downloadBlob, formatDate, localDay, truncate, uid } from "./util.js?v=103";
-import * as ui from "./ui.js?v=103";
+} from "./progress.js?v=104";
+import { externalSearchUrl, searchWeb } from "./web.js?v=104";
+import { openEditStudio } from "./edit-studio.js?v=104";
+import { openReader } from "./reader.js?v=104";
+import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=104";
+import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=104";
+import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=104";
+import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=104";
+import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=104";
+import { clamp, downloadBlob, formatDate, localDay, safeUrl, truncate, uid } from "./util.js?v=104";
+import * as ui from "./ui.js?v=104";
 import {
   clearReferral,
   getLeaderboard,
@@ -175,8 +175,8 @@ import {
   openAuthModal,
   readReferral,
   syncProgress,
-} from "./auth.js?v=103";
-import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=103";
+} from "./auth.js?v=104";
+import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=104";
 import {
   closeCommandMenu,
   initPremiumUI,
@@ -184,16 +184,16 @@ import {
   setPremiumAI,
   setPremiumView,
   toggleSources,
-} from "./premium-ui.js?v=103";
-import { initMotion, revealVisible } from "./motion.js?v=103";
-import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=103";
-import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=103";
-import { buildStudyCard, cardTitle } from "./study-card.js?v=103";
-import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=103";
-import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=103";
-import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=103";
+} from "./premium-ui.js?v=104";
+import { initMotion, revealVisible } from "./motion.js?v=104";
+import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=104";
+import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=104";
+import { buildStudyCard, cardTitle } from "./study-card.js?v=104";
+import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=104";
+import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=104";
+import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=104";
 
-import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=103";
+import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=104";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -1284,8 +1284,11 @@ function bindAttach() {
     event.preventDefault();
     const url = String($("#attach-link-url")?.value || "").trim();
     if (!url) { ui.showToast("Paste the address of a public page.", "warning"); return; }
-    closeAttach();
-    void fetchWebsiteForChat(url);
+    try{
+      const input=classifyWebInput(url);closeAttach();
+      if(input.kind==='url')void fetchWebsiteForChat(input.value);
+      else {setView('library');$('#library-search-query').value=input.value;$('#library-search-kind').value='web';void handleLibrarySearch();}
+    }catch(error){ui.showToast(error.message,'warning');}
   });
 }
 
@@ -1677,7 +1680,7 @@ function applyBackground() {
   const plate = themeById(resolved).plate;
   root.dataset.artwork = resolved;
   root.dataset.surface = state.settings.solidSurfaces === true ? 'solid' : 'glass';
-  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=103")`);
+  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=104")`);
   try { localStorage.setItem('vignan.appearance', JSON.stringify({artwork: resolved, surface: root.dataset.surface, wall: root.style.getPropertyValue('--appearance-wall')})); } catch { /* private mode */ }
 }
 
@@ -1739,7 +1742,7 @@ function renderStyleTiles() {
       button.setAttribute('aria-label',`${label} — background image only`);
       button.setAttribute('aria-pressed',String(state.settings.artwork===id));
       const preview=ui.element('span','artwork-preview');preview.setAttribute('aria-hidden','true');
-      if(id!=='none')preview.style.backgroundImage=`url("${id==='glass'?'./assets/walls/study-afternoon-wide.webp':themeById(id).plate.replace(/\.webp$/,'-640.webp')}?v=103")`;
+      if(id!=='none')preview.style.backgroundImage=`url("${id==='glass'?'./assets/walls/study-afternoon-wide.webp':themeById(id).plate.replace(/\.webp$/,'-640.webp')}?v=104")`;
       button.append(preview,ui.element('span','',label));
       button.addEventListener('click',()=>{
         state.settings.artwork=id;applyBackground();renderStyleTiles();void saveSettings();
@@ -1762,11 +1765,11 @@ function renderStyleTiles() {
       // underneath it, which is what the interface will look like over it. The
       // tile is 176px wide, so it asks for the 640px twin — seventeen full plates
       // would be a megabyte spent on thumbnails.
-      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=103")`;
+      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=104")`;
     }
     if (theme.glass) {
       preview.classList.add("painted");
-      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=103")';
+      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=104")';
     }
     const strips = ui.element("span", "style-swatches");
     for (const colour of theme.swatches) {
@@ -3859,6 +3862,15 @@ async function handleUpload() {
   }
 }
 
+async function handleWebEntry(){
+ try{
+  const input=classifyWebInput($('#library-url').value);
+  if(input.kind==='url'){$('#library-url').value=input.value;return await handleLinkImport();}
+  $('#library-search-query').value=input.value;$('#library-search-kind').value='web';
+  return await handleLibrarySearch();
+ }catch(error){$('#library-url-status').textContent=error.message;}
+}
+
 async function handleLibrarySearch(event) {
   event?.preventDefault();
   const query=$('#library-search-query').value.trim(), status=$('#library-search-status'),host=$('#library-search-results'),button=$('#library-search-submit');
@@ -3872,7 +3884,7 @@ async function handleLibrarySearch(event) {
     const results=Array.isArray(data.results)?data.results.slice(0,12):[];
     status.textContent=results.length?`Found ${results.length} sources. Check the title, edition, language and rights before importing. Nothing is saved until you choose Import.`:data.message||'No results found. Try title and author or paste an official book URL.';
     for(const result of results){
-      if(!/^https?:\/\//i.test(result.url||''))continue;
+      if(typeof result.url!=='string' || !/^https?:\/\//i.test(result.url) || !safeUrl(result.url)||hasLinkCredentials(result.url))continue;
       const row=ui.element('article','card'),link=ui.element('a','',result.title||result.url);link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';
       row.append(link,ui.element('p','hint',result.snippet||''),ui.element('small','',result.provider||new URL(result.url).hostname));
       const action=ui.element('button','button ghost small','Import into library');action.type='button';
@@ -3891,6 +3903,7 @@ async function handleLinkDiscovery() {
   const input = $('#library-url'), status = $('#library-url-status'), host = $('#library-url-results');
   if (!input.value.trim()) { status.textContent = 'Paste a public portal or webpage URL first.'; input.focus(); return; }
   const button = $('#library-url-explore');
+  if(state.settings.offlineMode){status.textContent='Offline mode is on. Turn it off in Settings to fetch websites; saved books still work.';return;}
   if (button.disabled || $('#library-url-submit').disabled || $('#upload-submit').disabled || $('#paste-submit').disabled) { status.textContent='Wait for the current import to finish.'; return; }
   ui.setBusy(button, true, 'Finding links…');
   $('#library-url-submit').disabled = true;
@@ -3922,6 +3935,7 @@ async function handleLinkDiscovery() {
 async function handleLinkImport() {
   const input = $("#library-url");
   let url = input.value.trim();
+  if(state.settings.offlineMode){$("#library-url-status").textContent="Offline mode is on. Turn it off in Settings to fetch websites; saved books still work.";return;}
   if (!url) { ui.showToast("Enter a public webpage, PDF or text-file URL.", "warning"); return; }
   const button = $("#library-url-submit");
   if (button.disabled || $("#upload-submit").disabled || $("#paste-submit").disabled || $("#library-url-explore").disabled) { ui.showToast("An import or link discovery is already running. Please wait for it to finish.", "info"); return; }
@@ -6663,7 +6677,7 @@ function renderAvatarSettings() {
         // Signed-in students also update the avatar their classmates see.
         if (state.account) {
           try {
-            const { social } = await import("./social.js?v=103");
+            const { social } = await import("./social.js?v=104");
             await social.setAvatar(seed);
             globalThis.__vignanSocialSeed = seed;
             window.dispatchEvent(new CustomEvent("vignan:avatar", { detail: { seed } }));
@@ -7270,9 +7284,9 @@ function bindEvents() {
   $("#upload-submit").addEventListener("click", handleUpload);
   $("#library-search-form").addEventListener("submit", handleLibrarySearch);
   $("#library-url-explore").addEventListener("click", () => void handleLinkDiscovery());
-  $("#library-url-submit").addEventListener("click", handleLinkImport);
+  $("#library-url-submit").addEventListener("click", handleWebEntry);
   $("#library-url").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") { event.preventDefault(); void handleLinkImport(); }
+    if (event.key === "Enter") { event.preventDefault(); void handleWebEntry(); }
   });
   $("#paste-submit").addEventListener("click", handlePaste);
   $("#book-list").addEventListener("click", handleBookAction);

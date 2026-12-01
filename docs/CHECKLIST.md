@@ -499,3 +499,16 @@ unavailable, instead of clicking the already hidden login gate in that case.
   label. Pin model ID for price/quality control; auto is not guaranteed free.
 - Server environment override GEMINI_MODEL stays explicit if set; use auto to opt
   into discovery. No model auto-discovery added to non-Gemini providers in this pass.
+
+### 2.56.0 / v104 search usability and reliability review
+
+- 847 tests + secrets/offline + first-party JS/MJS syntax sweep PASS.
+- Actual attachment form accepts example.org/book.pdf without browser URL-validation
+  rejection; plain topic opens Library web search; main Library Read/search accepts
+  either. Search snippets are never auto-imported. Book mode remains explicitly selectable.
+- Chromium web-fetch, browser-resilience, recovery, solo games, learning studio and
+  chat-layout gates PASS; external provider/search/source AI calls are fixtures where
+  indicated by each gate. Local PDF.js/storage and chess worker are real.
+- App Offline mode blocks import/discovery while browser remains online. Streamed
+  oversized response is cancelled without waiting for a complete oversized buffer.
+- Not an exhaustive manual line-by-line security audit or proof of zero errors.
