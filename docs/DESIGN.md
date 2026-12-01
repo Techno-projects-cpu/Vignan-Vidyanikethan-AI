@@ -1372,3 +1372,25 @@ Upstream/source/search/model fixtures are not live provider tests. Start/install
 presentation/navigation/four-width/language-core/mock-hosted routing gates PASS, no
 browser page errors. New module is versioned and precached; cache/module version v102.
 Known full-language and bundled-neural-model gaps from prior release remain unchanged.
+
+## 2.55.1 / cache v103 — unambiguous background-only selection
+
+User reported background changes still applied whole themes, plus Start numbering
+13 preceding 12. Existing image-like style tiles intentionally invoked applyStyle,
+while the independent image selector was a dropdown above them. Added an explicit
+Background image only thumbnail gallery with independently labelled/pressed buttons.
+Those handlers change only artwork, not style/palette/font/surface. Theme controls now
+have their own heading and explanation. The existing Follow theme option is retained
+as an explicit opt-in to matching wallpaper, and dropdown/gallery selection stays in
+sync. An explicit non-classroom artwork also hides the classroom picture regardless
+of theme-specific wall rules. Original independent surface preference is preserved.
+Start Speak & write is 12 and Presentation is 13, so visual order is 01–13.
+
+Validation: full suite/secrets/offline checks and rendered appearance gate. Chromium
+asserts image-only choices rain/stair/glass/none retain theme ID, computed body ink,
+font and surface; confirms selected button and sequential Start numbers. Existing
+17-theme/10-distinct-painting, image decode, three-width artwork/overflow, glass/solid,
+Minimal reload and opaque-intro/login isolation checks PASS, no page errors or missing
+artwork. Screenshot .arena/background-picker.png visually reviewed: Rain window behind
+unchanged Glass Morphism palette, separate image and theme controls. Versioned cache
+v103 ensures old installed code is not retained. No hosting configuration changed.

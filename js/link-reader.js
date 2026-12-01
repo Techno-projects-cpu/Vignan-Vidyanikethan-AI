@@ -1,8 +1,8 @@
-import { withNetworkDeadline } from "./util.js?v=102";
+import { withNetworkDeadline } from "./util.js?v=103";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=102";
-import { extractPdfPages } from "./ingest.js?v=102";
-import { safeUrl } from "./util.js?v=102";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=103";
+import { extractPdfPages } from "./ingest.js?v=103";
+import { safeUrl } from "./util.js?v=103";
 
 /** Accept ordinary pasted domains without weakening the server URL guard. */
 export function normalizePublicUrl(value=''){
