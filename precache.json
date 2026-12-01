@@ -1,6 +1,6 @@
 {
   "version": 99,
-  "generatedAt": "2026-12-01T02:08:32.469Z",
+  "generatedAt": "2026-12-01T02:10:35.833Z",
   "urls": [
     "./",
     "./index.html",
@@ -9,12 +9,6 @@
     "./LICENSES/glasswork.txt",
     "./acceptable-use.html",
     "./accessibility.html",
-    "./android/app/build.gradle",
-    "./android/app/src/main/AndroidManifest.xml",
-    "./android/app/src/main/assets/offline.html",
-    "./android/app/src/main/java/ai/vignan/study/MainActivity.java",
-    "./android/build.gradle",
-    "./android/settings.gradle",
     "./assets/brand/nezaad-mark.png",
     "./assets/brand/nezaad-original.jpg",
     "./assets/brand/vignan-ai-mark.svg",

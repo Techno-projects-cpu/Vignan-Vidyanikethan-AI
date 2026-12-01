@@ -22,7 +22,7 @@ import { createLocalDebateStore, createSupabaseDebateStore } from "./server/deba
  */
 
 import http from "node:http";
-import {createCapacityGate} from "./server/capacity.mjs";
+import {createCapacityGate,createKeyRotation} from "./server/capacity.mjs";
 import fs from "node:fs/promises";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -787,6 +787,7 @@ async function handleProgress(request, response) {
 }
 
 const aiCapacity = createCapacityGate(8);
+const rotateOfficialKeys = createKeyRotation();
 async function handleAi(request, response) {
   const release = aiCapacity.acquire();
   if (!release) { sendError(response, 503, "AI is busy helping other students. Please retry shortly; your question has not been lost.", {"Retry-After":"5"}); return; }
@@ -808,7 +809,7 @@ async function handleAi(request, response) {
   // explicit "test my keys" button in Settings.
   const allowStudentKeys = STUDENT_KEY_FALLBACK && body.studentKeyFallback !== false;
   const studentUpstreams = allowStudentKeys ? buildStudentUpstreams(body.studentKeys) : [];
-  const upstreams = body.forceStudentKeys ? studentUpstreams : [...AI_UPSTREAMS, ...studentUpstreams];
+  const upstreams = body.forceStudentKeys ? studentUpstreams : [...rotateOfficialKeys(AI_UPSTREAMS), ...studentUpstreams];
   if (!upstreams.length) {
     sendError(
       response,
