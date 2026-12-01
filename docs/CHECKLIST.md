@@ -474,3 +474,17 @@ unavailable, instead of clicking the already hidden login gate in that case.
   saved writing/debate on shared devices, export to retain durable copies.
 - Hosted context is larger but bounded; full documents/history are not all sent.
   Static HTML/PDF viewers are supported, not arbitrary JS/login/CAPTCHA websites.
+
+### Installation/reliability release 2.53.0 / v100
+
+- 832 tests + secrets/offline pass. Chromium Start install sheet, all navigation,
+  four widths and PDF/reader/import regressions pass. AI routing is mocked.
+- Android CI assembleDebug + lintDebug PASS (runs 46558945226/46559208172), real
+  direct release asset published. Preview is debug-signed, not production signing.
+- Physical check required: download APK, install, open online Render version, turn
+  on airplane mode and open Offline study. The bundled tool is KEYWORD EXTRACTION,
+  NOT an LLM. Real bundled neural inference remains unimplemented.
+- Export before uninstall/update; native WebView and browser/PWA local data differ.
+- Eight active AI requests maximum plus Retry-After; unit-tested gate/rotation is
+  not sustained production load validation. Verify multi-account burst behavior
+  against staging with configured providers before claiming capacity guarantees.

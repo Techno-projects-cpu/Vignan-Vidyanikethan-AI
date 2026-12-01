@@ -22,6 +22,7 @@ import { createLocalDebateStore, createSupabaseDebateStore } from "./server/deba
  */
 
 import http from "node:http";
+import {createCapacityGate,createKeyRotation} from "./server/capacity.mjs";
 import fs from "node:fs/promises";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -785,7 +786,13 @@ async function handleProgress(request, response) {
   sendJson(response, 200, { ok: true, user }, authOptions(request));
 }
 
+const aiCapacity = createCapacityGate(8);
+const rotateOfficialKeys = createKeyRotation();
 async function handleAi(request, response) {
+  const release = aiCapacity.acquire();
+  if (!release) { sendError(response, 503, "AI is busy helping other students. Please retry shortly; your question has not been lost.", {"Retry-After":"5"}); return; }
+  response.once('close', release);
+  response.once('finish', release);
   if (!rateLimit(request, "ai", AI_RATE_LIMIT, 60_000)) {
     sendError(response, 429, "Too many AI requests from this network. Please try again in a minute.");
     return;
@@ -802,7 +809,7 @@ async function handleAi(request, response) {
   // explicit "test my keys" button in Settings.
   const allowStudentKeys = STUDENT_KEY_FALLBACK && body.studentKeyFallback !== false;
   const studentUpstreams = allowStudentKeys ? buildStudentUpstreams(body.studentKeys) : [];
-  const upstreams = body.forceStudentKeys ? studentUpstreams : [...AI_UPSTREAMS, ...studentUpstreams];
+  const upstreams = body.forceStudentKeys ? studentUpstreams : [...rotateOfficialKeys(AI_UPSTREAMS), ...studentUpstreams];
   if (!upstreams.length) {
     sendError(
       response,
@@ -1088,7 +1095,7 @@ function buildInfo() {
 function health() {
   return {
     ok: true,
-    version: "2.52.0",
+    version: "2.53.0",
     // `version` is what the code says; `build` is what the host says it built.
     // When those two disagree with the repository, the deploy target is wrong,
     // not the code.
@@ -1320,7 +1327,7 @@ function setupPage() {
     </ol>
 
     <div class="facts">
-      <div><span>release</span><strong>2.52.0</strong></div>
+      <div><span>release</span><strong>2.53.0</strong></div>
       <div><span>accounts backend</span><strong>${escapeHtml(accountsBackend)}</strong></div>
       <div><span>friends &amp; chat</span><strong>${escapeHtml(socialStore ? socialStore.backend : "unavailable")}</strong></div>
       <div><span>offline mode</span><strong>ready</strong></div>
@@ -1434,7 +1441,7 @@ async function handleAdminPage(request, response) {
     rows, total, search, page, pageSize,
     csrf: adminFormToken(session),
     backend: accountsBackend,
-    release: "2.52.0",
+    release: "2.53.0",
     message: failure,
   });
   sendHtml(request, response, 200, html.html);
@@ -1569,7 +1576,7 @@ async function serveStatic(request, response, pathname) {
   const relative = ALIASES[requested] || requested;
   // Never serve account data, backend source, tooling or dotfiles.
   if (
-    /^(\.git|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||
+    /^(\.git|android|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||
     relative.startsWith(".env") ||
     relative === ".gitignore" ||
     relative === "render.yaml" ||

@@ -143,7 +143,7 @@ test("the design check page shows both components without logging in, and stays 
   // tools/ is never precached and never served by the app server.
   const precache = JSON.parse(read("precache.json"));
   assert.equal(precache.urls.filter((url) => url.includes("tools/")).length, 0, "tooling stays out of the offline cache");
-  assert.match(read("serve.mjs"), /\^\(\\\.git\|server\|supabase\|node_modules\|tools\|tests\)/, "and out of the app server's reach");
+  assert.match(read("serve.mjs"), /\^\(\\\.git\|android\|server\|supabase\|node_modules\|tools\|tests\)/, "and out of the app server's reach");
 });
 
 test("no two languages share a glyph", () => {

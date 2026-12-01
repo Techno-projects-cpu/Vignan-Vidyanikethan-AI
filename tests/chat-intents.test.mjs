@@ -76,3 +76,11 @@ test("friendly chat is bounded, but urgent support always remains available", ()
   assert.equal(asksAboutCreator("నిన్ను ఎవరు తయారు చేశారు?"), true);
   assert.equal(asksAboutCreator("किसने टेलीफोन बनाया?"), false);
 });
+
+test('explicit install and studio navigation commands never trigger generation or downloads',()=>{
+ assert.equal(parseChatIntent('open install app').action,'install');
+ assert.equal(parseChatIntent('open essay workshop').tab,'essay');
+ assert.equal(parseChatIntent('open debate room').tab,'debate');
+ assert.equal(parseChatIntent('open web fetch').view,'library');
+ assert.equal(parseChatIntent('What is an essay?'),null);
+});

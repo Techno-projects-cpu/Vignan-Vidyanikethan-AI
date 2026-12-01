@@ -21,6 +21,7 @@ await p.evaluateOnNewDocument(()=>localStorage.setItem('vignan.firstRun.v3','don
 await p.goto(origin + "/",{waitUntil:'networkidle0'});await p.evaluate(()=>document.querySelector('#startup-skip')?.click());await p.waitForFunction(()=>document.querySelector('.view.active')?.getBoundingClientRect().height || (!document.querySelector('#gate-guest-button').disabled && document.querySelector('#gate-guest-button').getBoundingClientRect().height));await p.evaluate(()=>{if(!document.querySelector('.view.active')?.getBoundingClientRect().height)document.querySelector('#gate-guest-button').click()});
 await p.waitForFunction(()=>document.querySelector('#view-start.active') && !document.body.classList.contains('auth-locked'));
 await new Promise(r=>setTimeout(r,600));
+await p.click('#start-install');await p.waitForFunction(()=>!document.querySelector('#install-overlay').hidden);assert.match(await p.$eval('#install-steps',n=>n.textContent),/Android preview/);await p.click('[data-sheet-close="install-overlay"]');
 assert.ok(await p.$eval('#start-title', n => n.getBoundingClientRect().height > 0), 'Start heading must actually be visible');
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth), false, 'Start horizontal overflow');
 for(const view of ['studio','library','quiz','exam','flashcards','code','progress','friends','chat','play','settings','ask']){

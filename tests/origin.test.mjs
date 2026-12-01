@@ -40,7 +40,7 @@ const site = canonicalOrigin();
 // Every project address that could be lying around, anywhere, in any file.
 const PROJECT_HOST = /https:\/\/vignan[a-z0-9-]*\.onrender\.com/gi;
 const TEXT = new Set([".html", ".xml", ".txt", ".md", ".mjs", ".json", ".webmanifest"]);
-const SKIP = new Set([".git", "node_modules", "server", "supabase", "vendor", ".cache", "__pycache__"]);
+const SKIP = new Set([".git", "node_modules", "android", "server", "supabase", "vendor", ".cache", "__pycache__"]);
 
 function walk(directory, prefix = "", out = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {

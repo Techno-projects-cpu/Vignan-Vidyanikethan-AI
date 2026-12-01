@@ -24,13 +24,14 @@ is somebody else's.
 ├── vendor/pdfjs/           the PDF reader, vendored so it works offline
 │
 ├── serve.mjs               the whole server: static, API, health, security
+├── android/                preview wrapper and isolated offline note finder; not web-served
 ├── server/                 accounts, social store, games, Supabase bridges
 ├── supabase/               migrations and edge functions
 ├── sw.js                   the service worker (and the release number)
 ├── precache.json           generated: every file the worker installs
 ├── manifest.webmanifest    the installable-app manifest
 │
-├── tests/                  88 files, `node --test`, no dependencies
+├── tests/                  89 files, `node --test`, no dependencies
 ├── tools/                  precache generator, offline simulator, secret scan,
 │                           the live-deploy check, the address rewriter, and the
 │                           two colour reporters (palette of a plate, and the
