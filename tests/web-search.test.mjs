@@ -157,3 +157,24 @@ test("each provider gets the query shape it handles best", async () => {
   assert.equal(wiki[1], "vignan vidyanikethan school");
   assert.equal(ddg[1], "Can you tell me more about Vignan Vidyanikethan school?");
 });
+
+test('book search returns bounded readable public-domain downloads, not metadata or protected books',async()=>{
+ const {searchBooks}=await import('../server/web-search.mjs');let requested;
+ const outcome=await searchBooks('Pride & Prejudice',{fetchImpl:async url=>{requested=new URL(url);return new Response(JSON.stringify({results:[
+ {id:1342,title:'Pride and Prejudice',copyright:false,authors:[{name:'Jane Austen'}],languages:['en'],formats:{'text/plain; charset=utf-8':'https://www.gutenberg.org/ebooks/1342.txt.utf-8'}},
+ {id:2,title:'Protected',copyright:true,formats:{'text/plain':'https://www.gutenberg.org/2.txt'}},
+ {id:3,title:'Bad host',copyright:false,formats:{'text/plain':'http://127.0.0.1/private'}},
+ {id:4,title:'ZIP only',copyright:false,formats:{'text/plain':'https://www.gutenberg.org/4.zip'}}
+ ]}),{headers:{'content-type':'application/json'}});}});
+ assert.equal(requested.origin,'https://gutendex.com');assert.equal(requested.searchParams.get('search'),'Pride & Prejudice');
+ assert.equal(outcome.results.length,1);assert.match(outcome.results[0].url,/1342\.txt/);assert.match(outcome.results[0].snippet,/Jane Austen/);
+});
+
+test('full web search keeps the provider credential in the upstream server request only',async()=>{
+ const {searchBrave}=await import('../server/web-search.mjs');let auth;
+ const results=await searchBrave('class 10 official science textbook',{key:'test-only-brave',fetchImpl:async(url,options)=>{
+ assert.equal(new URL(url).origin,'https://api.search.brave.com');auth=options.headers['X-Subscription-Token'];assert.equal(options.redirect,'error');
+ return new Response(JSON.stringify({web:{results:[{title:'Official book',url:'https://education.example.org/science.pdf',description:'Download official science book'}]}}));
+ }});
+ assert.equal(auth,'test-only-brave');assert.equal(results.length,1);assert.match(results[0].provider,/Brave/);assert.ok(!JSON.stringify(results).includes('test-only-brave'));
+});

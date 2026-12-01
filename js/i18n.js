@@ -10,8 +10,8 @@
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=100";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=100";
+import { CORE_STRINGS } from "./translations-core.js?v=101";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=101";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 
@@ -648,6 +648,10 @@ const EXTRA_STRINGS = {
     "source.number": "स्रोत {n}",
   },
 };
+
+Object.assign(EN, {"start.title": "What will you learn today?", "start.subtitle": "Your questions. Your books. A little more confidence.", "install.app": "Install app", "start.explain": "Explain a topic", "start.quiz": "Quiz me", "start.revise": "Help me revise", "start.library": "Your library", "start.quizzes": "Quizzes", "start.exams": "Exam practice", "start.code": "Code practice", "start.hall": "Study Hall", "start.custom": "Make it yours", "start.studio": "Speak & write", "start.presentation": "Presentation"});
+Object.assign(TE, {"start.title": "ఈ రోజు ఏమి నేర్చుకుంటారు?", "start.subtitle": "మీ ప్రశ్నలు. మీ పుస్తకాలు. మరింత ఆత్మవిశ్వాసం.", "install.app": "యాప్‌ను ఇన్‌స్టాల్ చేయండి", "start.explain": "ఒక అంశాన్ని వివరించండి", "start.quiz": "నన్ను ప్రశ్నించండి", "start.revise": "పునశ్చరణలో సహాయపడండి", "start.library": "మీ గ్రంథాలయం", "start.quizzes": "ప్రశ్నావళులు", "start.exams": "పరీక్ష సాధన", "start.code": "కోడింగ్ సాధన", "start.hall": "అధ్యయన మందిరం", "start.custom": "మీకు నచ్చినట్లు మార్చండి", "start.studio": "మాట్లాడండి, రాయండి", "start.presentation": "పరిచయ ప్రదర్శన"});
+Object.assign(HI, {"start.title": "आज आप क्या सीखेंगे?", "start.subtitle": "आपके सवाल। आपकी किताबें। थोड़ा और आत्मविश्वास।", "install.app": "ऐप इंस्टॉल करें", "start.explain": "एक विषय समझाएँ", "start.quiz": "मुझसे प्रश्न पूछें", "start.revise": "दोहराने में मदद करें", "start.library": "आपका पुस्तकालय", "start.quizzes": "प्रश्नोत्तरी", "start.exams": "परीक्षा अभ्यास", "start.code": "कोडिंग अभ्यास", "start.hall": "अध्ययन कक्ष", "start.custom": "अपनी पसंद से सजाएँ", "start.studio": "बोलें और लिखें", "start.presentation": "परिचय प्रस्तुति"});
 
 const FULL_DICTIONARIES = { en: EN, te: TE, hi: HI };
 

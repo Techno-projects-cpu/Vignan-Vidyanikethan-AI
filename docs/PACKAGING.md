@@ -110,3 +110,15 @@ Whatever the wrapper, the same checks apply:
 3. Ask one question from a starter page and open its citation.
 4. If the local model is bundled, disconnect the network before opening
    **Settings → Real local model** and confirm it reports the cached model.
+
+## Published Android preview (name unchanged)
+
+A compiled Android APK is published at:
+https://github.com/Techno-projects-cpu/Vignan-Vidyanikethan-AI/releases/download/android-preview-v2.53.0/vignan-study-preview.apk
+
+This is an 11,346-byte platform Java WebView wrapper with an isolated offline note
+finder, not HTML renamed to APK, a full native learning engine or bundled LLM.
+Its small size does not include the website/books/model weights. Android CI ran
+assembleDebug and lintDebug. Debug signing/physical device/update limitations above
+still apply. This pass did not rebuild or replace that published binary. The name
+Vignan Vidyanikethan AI is retained; suggested Sanskrit names are not applied.

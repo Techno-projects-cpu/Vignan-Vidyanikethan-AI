@@ -16,6 +16,7 @@ try{
  const page=await browser.newPage(),errors=[];let externalLoads=0,requests=0;
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  page.on('request',r=>{
+  if(r.url().endsWith('/api/search')){r.respond({status:200,contentType:'application/json',body:JSON.stringify({results:[{title:'Science book search fixture',url:'https://books.example.org/search-science.pdf',snippet:'Readable full-text book fixture',provider:'Fixture catalogue'}]})});return;}
   if(r.url().includes('tracker.invalid')){externalLoads++;r.abort();return;}
   if(!r.url().endsWith('/api/fetch')){r.continue();return;}
   requests++;const url=JSON.parse(r.postData()).url;
@@ -49,7 +50,13 @@ try{
  assert.equal(externalLoads,0,'inert discovery cannot load remote images or frames');assert.equal(await page.evaluate(()=>Boolean(window.remoteScriptRan)),false);
  await enter('https://books.example.org/blocked');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('HTTP 403'));assert.equal((await books()).length,before+1);
  await enter('https://books.example.org/static');await page.click('#library-url-submit');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('server-backed site'));assert.equal((await books()).length,before+1,'static fallback is never imported');
+ await page.type('#library-search-query','Science fixture');await page.click('#library-search-submit');await page.waitForSelector('#library-search-results button');
+ assert.equal((await books()).length,before+1,'search never imports snippets or silently downloads');
+ page.once('dialog',dialog=>dialog.accept());await page.click('#library-search-results button');
+ await page.waitForFunction(()=>document.querySelector('#library-search-status').textContent.startsWith('Saved '),{timeout:60000});
+ assert.equal((await books()).length,before+2);assert.ok((await books()).some(b=>b.sourceUrl==='https://books.example.org/search-science.pdf'));
+ console.log('Book search → explicit confirmation → actual PDF indexed in persistent library PASS (search/upstream fixtures)');
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:60000});const count=requests;await page.setOfflineMode(true);await enter('https://books.example.org/portal');await page.click('#library-url-explore');await page.waitForFunction(()=>document.querySelector('#library-url-status').textContent.includes('needs an internet connection'));assert.equal(requests,count);
- assert.equal((await books()).length,before+1);assert.deepEqual(errors,[]);
+ assert.equal((await books()).length,before+2);assert.deepEqual(errors,[]);
  console.log('Fixture portal → embedded PDF, real PDF.js/index/storage, original download link/text export/reader navigation, inert discovery, three widths, 403/static-host feedback and offline library preservation: PASS');
 }finally{await browser.close();}

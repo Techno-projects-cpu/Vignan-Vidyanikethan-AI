@@ -84,3 +84,8 @@ test('explicit install and studio navigation commands never trigger generation o
  assert.equal(parseChatIntent('open web fetch').view,'library');
  assert.equal(parseChatIntent('What is an essay?'),null);
 });
+
+test('book search is an explicit bounded command, never an implicit download',()=>{
+ assert.deepEqual(parseChatIntent('Find the book Pride and Prejudice'),{action:'find-book',topic:'Pride and Prejudice',contextual:false});
+ assert.equal(parseChatIntent('What is a book?'),null);
+});

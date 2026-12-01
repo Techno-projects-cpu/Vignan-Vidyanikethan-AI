@@ -1,4 +1,4 @@
-import { withNetworkDeadline } from "./util.js?v=100";
+import { withNetworkDeadline } from "./util.js?v=101";
 /**
  * Provider adapters for existing AI services.
  *
@@ -12,7 +12,7 @@ import { withNetworkDeadline } from "./util.js?v=100";
  * rotate to the next key on quota/auth/network failures.
  */
 
-import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=100";
+import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=101";
 
 export const PROVIDERS = {
   server: {

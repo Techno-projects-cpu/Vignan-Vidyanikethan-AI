@@ -1,6 +1,6 @@
 /** Deterministic, bounded chat commands. No model or network is used here. */
-import { asksAboutCreator, casualReply, conversationReply, isFollowUp, safetyReply } from "./conversation.js?v=100";
-import { chapterReference } from "./text.js?v=100";
+import { asksAboutCreator, casualReply, conversationReply, isFollowUp, safetyReply } from "./conversation.js?v=101";
+import { chapterReference } from "./text.js?v=101";
 
 const CONTEXT_REFERENCE = /\b(?:this|that|it|these|those|above|previous|last answer)\b|(?:^|\s)(?:इस|इसे|इसके|इसका|उस|उसे|उसके|उसी)(?=\s|$)|(?:దీని|దాని|ఇది|అది|ఈ అంశం|ఆ అంశం)/iu;
 
@@ -31,6 +31,8 @@ export function parseChatIntent(input = "") {
   const original = String(input).trim().slice(0, 600);
   if (!original || /https?:\/\//i.test(original)) return null;
   const text = asciiDigits(original.toLowerCase());
+  const book=original.match(/^(?:please\s+)?(?:find|search for)(?:\s+me)?\s+(?:the\s+)?book\s+(.{2,250})[.!?]*$/i);
+  if(book)return {action:'find-book',topic:book[1].trim(),contextual:false};
   const web = text.match(/^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:turn\s+(on|off)\s+(?:the\s+)?web\s+search|(?:enable|activate)\s+(?:the\s+)?web\s+search|(disable)\s+(?:the\s+)?web\s+search|turn\s+(?:the\s+)?web\s+search\s+(on|off))[.!?]*$/i);
   if (web) return { action: "web-search", enabled: !(web[1] === "off" || web[2] || web[3] === "off"), topic: "", contextual: false };
   const tool=text.match(/^(?:please\s+)?(?:open|show|start)(?:\s+me)?(?:\s+the)?\s+(essay(?: workshop)?|debate(?: room)?|web fetch|install(?: app)?|home screen)[.!?]*$/i);

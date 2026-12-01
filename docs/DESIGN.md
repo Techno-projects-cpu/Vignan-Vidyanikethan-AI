@@ -1242,3 +1242,90 @@ language/presentation gate passes; mocked provider routing remains labelled. PDF
 fetch/embedded discovery/reader/storage/offline fixture gate passes. Production
 Render, physical Android/WebGPU, OS install dialogs, sustained multi-user load and
 bundled LLM inference remain unverified or unfinished as stated above.
+
+## In progress — extensionless URLs and complete language switching
+
+Public .html requests now receive a 308 to an extensionless route, preserving query
+parameters. The clean route resolves the existing file; source/private paths remain
+blocked. Vercel cleanUrls mirrors the public-route intent; service-worker offline
+navigation can resolve clean paths to cached HTML. Existing links remain compatible.
+The changes have not yet been promoted as a new cache-versioned release.
+
+Selected language is enforced in a shared system message at callRoutedModel, so
+studio and other task callers no longer depend on textbook-specific user prompts.
+It preserves JSON keys/code/URLs/citations and instructs translation of prose/JSON
+string values. This is prompt enforcement, not proof of model compliance. Test uses
+a mocked provider; actual multilingual inference remains to validate.
+
+Previously unmarked static index labels now use existing reviewed dictionary keys;
+Start title/actions gained Telugu/Hindi/English entries. No automatic DOM translation
+of user books/chat/code is performed. The install action label is now Install app.
+NO Sanskrit rename was applied. Sanskrit names were suggestions only.
+
+**Still unfinished: complete UI localisation in all 33 catalogue languages.** Most
+languages only have core strings; English fallback remains in long-tail and dynamic
+screens. Existing offline keyword/source extraction does not translate English
+sources. Do not call this complete or merge as a full-language fix. Next: inventory
+all hard-coded/dynamic strings across app/auth/studio/legal/presentation, supply and
+review per-language dictionaries, test rendered screens and real generated answers,
+then bump module/SW cache and run full regression before merge.
+
+Validation at this checkpoint: 834 tests + secrets/offline checks PASS; Chromium
+Start/navigation/install/four-width tests PASS, including te/hi/en Start-title and
+document-language switching. Rendered privacy.html?test=1 redirects to /privacy?test=1.
+Integration tests cover old→clean redirects, actual clean content, query retention,
+private Android source denial, and selected-language system policy without caller
+message mutation. Vercel deployed routing and real AI providers not exercised here.
+
+
+### Same-branch follow-up — explicit book/web search and import
+
+Library Web fetch now has a separate query form (public-domain books / web sources).
+Search returns inert labelled results, not imported snippets. Choose Import and
+confirm the rights/download prompt to fetch the actual readable PDF/text/HTML through
+the existing SSRF-guarded size-bounded fetcher and persist it in the local library.
+Search itself does not mutate books. `find the book TITLE` opens and runs this book
+search via an explicit chat intent; it never automatically downloads a guessed match.
+
+Book mode uses fixed-host https://gutendex.com/books/?search=...&copyright=false.
+Only entries explicitly marked copyright:false with readable HTTPS gutenberg.org
+formats are offered; archives/unknown/protected entries are excluded. Catalogue
+copyright is not a local legal determination. Coverage is classic public-domain
+books, NOT all SCERT/NCERT/modern textbooks. Official portals/direct URLs remain the
+route for those books. Public fetching still cannot bypass authentication, CAPTCHAs,
+paywalls, robots/access restrictions or JavaScript-only views; private address/port/
+redirect restrictions remain. No claim that every website can be fetched.
+
+Optional STUDY_AI_BRAVE_SEARCH_API_KEY enables full Brave Web Search results via a
+fixed server endpoint, with its credential sent only in an upstream header. Existing
+STUDY_AI_SEARCH_URL/TOKEN also supports a configured JSON web-search provider. With
+neither configured, web mode remains Wikipedia/DDG instant-answer summaries, not a
+full search index. UI states this explicitly. No key added/configured in this pass.
+Search uses existing rate limits, active-search gate, bounded response reader, abort
+deadline and cache; book vs web and snippets vs passages use separate cache keys.
+Book searches don't prefetch unchosen full texts. Privacy notice lists the providers.
+
+Browser testing found that extensionless redirects broke real Chromium precaching of
+index.html. Canonical redirects now apply to document navigation/legacy clients, not
+Fetch Metadata dest=empty background requests; cache keys stay stable. Retested real
+worker activation, PDF search/import/persistence and offline preservation successfully.
+
+Validation: 838 unit/integration tests + secrets/offline PASS. Extended Chromium
+web-fetch gate PASS: fixture search -> explicit confirmation -> actual PDF.js index
+and persistent book, plus portal/embedded PDF/reader/three widths/403/static-host/
+offline library checks. Provider searches and source downloads are fixtures in that
+gate; live Gutendex/Brave/Gutenberg cannot be reached under sandbox outbound policy.
+No claim of real provider or physical phone validation. APK asset metadata rechecked
+via GitHub: vignan-study-preview.apk, 11,346 bytes; existing build remains unchanged.
+Name unchanged. Full 33-language UI request above remains incomplete; PR stays draft.
+
+### 2.54.0 / cache v101 — user-approved partial-scope merge
+
+User explicitly requested merging PR48 despite its documented remaining language and
+bundled-model limitations. Re-ran 838 tests, secret scan and offline simulator PASS;
+Chromium Start/install/navigation/presentation at four widths, te/hi/en Start label
+switching, mocked hosted/local routing, and book-search/PDF/import/reader/offline
+fixture gates all PASS with no browser page errors. Module URLs and SW cache bumped
+to v101 so installed clients receive the changes rather than keeping v100 assets.
+This does not certify all errors absent, live providers, physical Android installation,
+full-language coverage or bundled neural inference. Those limitations remain.

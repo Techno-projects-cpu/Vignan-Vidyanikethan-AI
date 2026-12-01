@@ -34,7 +34,7 @@ import { buildUpstreams, callFreeRouter, getKeyCooldownStatus } from "./server/f
 import { buildStudentUpstreams } from "./server/student-keys.mjs";
 import { compress, createCompressionCache, isCompressible, pickEncoding } from "./server/compress.mjs";
 import { fetchPublicResource, fetchReadableResource, PublicFetchError } from "./server/safe-fetch.mjs";
-import { limitedText, searchOutside } from "./server/web-search.mjs";
+import { limitedText, searchOutside, searchBooks } from "./server/web-search.mjs";
 import { extractHtmlText } from "./js/files.js";
 import { LANGUAGE_CODES } from "./js/languages.js";
 import { createSupabaseAccountStore } from "./server/supabase-accounts.mjs";
@@ -913,13 +913,13 @@ async function handleSearch(request, response) {
     sendError(response, 400, "A query is required.");
     return;
   }
-  if (!SEARCH_URL) {
+  if (!SEARCH_URL || body.kind === "books") {
     if (!WIKIPEDIA_SEARCH) {
       sendError(response, 503, "Web search is disabled on this server.");
       return;
     }
     const language = LANGUAGE_CODES.includes(String(body.language || "")) ? String(body.language) : "en";
-    const key = `${language}:${query.toLowerCase()}`;
+    const key = `${body.kind === "books" ? "books" : "web"}:${body.read === false ? "snippets" : "passages"}:${language}:${query.toLowerCase()}`;
     const now = Date.now();
     const cached = searchCache.get(key);
     if (cached && cached.expires > now) {
@@ -934,9 +934,9 @@ async function handleSearch(request, response) {
     searchRequestTimes.push(now);
     activeSearches += 1;
     try {
-      const outside = await searchOutside(query, { natural, language });
+      const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY") });
       let results = outside.results;
-      if (body.read !== false) results = await readSearchPassages(results);
+      if (body.kind !== "books" && body.read !== false) results = await readSearchPassages(results);
       const providers = outside.providers.length ? outside.providers : ["Wikipedia"];
       const provider = providers.join(" + ");
       const entry = { results, provider, providers, expires: Date.now() + 5 * 60_000 };
@@ -952,7 +952,7 @@ async function handleSearch(request, response) {
           results,
           provider,
           providers,
-          message: results.length ? "" : "No outside results were found for this question yet.",
+          message: results.length ? "" : body.kind === "books" ? "No downloadable public-domain book matched. Try the title and author, or use a publisher/education portal URL. This catalogue does not contain every textbook." : "No outside results were found for this question yet.",
         },
         { api: true },
       );
@@ -1573,7 +1573,18 @@ async function serveStatic(request, response, pathname) {
     response.writeHead(308, { Location: DIRECTORY_ALIASES[requested] }).end();
     return;
   }
-  const relative = ALIASES[requested] || requested;
+  // Canonical extensionless public pages; preserve query strings and fragments
+  // (fragments stay client-side). Never canonicalise private/source paths.
+  // Background fetch/precache must retain real HTML cache keys; only browser
+  // document navigation (or clients without Fetch Metadata) is canonicalised.
+  if (request.headers['sec-fetch-dest'] !== 'empty' && /^(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/i.test(requested) && !/^(android|server|tools|tests|node_modules|supabase)\//.test(requested)) {
+    const destination = requested === 'index.html' ? '/' : '/' + requested.replace(/(?:^|\/)index\.html$/, '/').replace(/\.html$/, '');
+    response.writeHead(308, { ...baseSecurityHeaders(request), "Content-Security-Policy": CONTENT_SECURITY_POLICY, Location: destination + new URL(request.url,'http://local').search }).end();return;
+  }
+  let relative = ALIASES[requested] || requested;
+  if(relative && !path.extname(relative) && !relative.endsWith('/')) {
+    try { if((await fs.stat(path.resolve(ROOT,relative+'.html'))).isFile()) relative += '.html'; } catch { /* normal 404 */ }
+  }
   // Never serve account data, backend source, tooling or dotfiles.
   if (
     /^(\.git|android|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||

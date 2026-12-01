@@ -235,7 +235,7 @@ test('an HTML success page is not accepted as an AI answer', async () => {
 });
 
 test('recovery skips repeatedly failing cloud routes until manually reset', async () => {
-  const { resetRecovery, recoverySnapshot } = await import('../js/recovery.js?v=100');
+  const { resetRecovery, recoverySnapshot } = await import('../js/recovery.js?v=101');
   resetRecovery();
   const oldFetch = globalThis.fetch; let calls = 0;
   globalThis.fetch = async () => { calls++; return new Response('{}', { status: 503 }); };
@@ -250,8 +250,8 @@ test('recovery skips repeatedly failing cloud routes until manually reset', asyn
 });
 
 test('automatic recovery never starts a model download and can be switched off', async () => {
-  const { resetRecovery } = await import('../js/recovery.js?v=100');
-  const { resetLocalAIForTests, setLocalAICapabilities, setLocalAIWorkerFactory } = await import('../js/local-ai.js?v=100');
+  const { resetRecovery } = await import('../js/recovery.js?v=101');
+  const { resetLocalAIForTests, setLocalAICapabilities, setLocalAIWorkerFactory } = await import('../js/local-ai.js?v=101');
   resetRecovery(); resetLocalAIForTests();
   setLocalAICapabilities({ webgpu: true, worker: true });
   let workers = 0, calls = 0;
@@ -272,4 +272,17 @@ test('expanded hosted context retains more turns and passages without changing t
  const history=Array.from({length:16},(_,i)=>({role:i%2?'assistant':'user',content:`Turn ${i} `+'x'.repeat(1000)}));
  const hits=chapterHits('photosynthesis',10).map(h=>({...h,text:h.text.repeat(30)}));const compact=buildMessages({query:'Explain the last point',hits,history});const expanded=buildMessages({query:'Explain the last point',hits,history,expandedContext:true});
  assert.ok(expanded.length>compact.length);assert.match(expanded.at(-1).content,/QUESTION: Explain the last point/);assert.ok(expanded.at(-1).content.length>compact.at(-1).content.length);
+});
+
+test('shared task router sends selected language as system policy without mutating caller messages', async()=>{
+ const oldFetch=globalThis.fetch;let sent;
+ globalThis.fetch=async(_url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{message:{content:'నమస్కారం'}}]}),{status:200,headers:{'content-type':'application/json'}});};
+ try{
+  const settings=normalizeSettings({language:'te',routing:{answer:'server'},fallback:'offline'});
+  const input=[{role:'user',content:'Explain gravity'}];
+  const result=await callRoutedModel({settings,messages:input});
+  assert.equal(result.offline,false);
+  assert.equal(sent.messages[0].role,'system');assert.match(sent.messages[0].content,/Telugu \(te\)/);
+  assert.match(sent.messages[0].content,/JSON field names/);assert.equal(input.length,1);
+ }finally{globalThis.fetch=oldFetch;}
 });

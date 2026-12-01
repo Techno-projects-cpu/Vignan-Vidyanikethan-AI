@@ -353,7 +353,7 @@ test("going home keeps the conversation; starting a new one asks first", () => {
   // The menu has both: "Chat" returns, "New chat" clears — and only clearing
   // asks, because only clearing loses something.
   const menu = html.slice(html.indexOf('id="app-menu"'), html.indexOf('id="history-overlay"'));
-  assert.match(menu, /data-menu-view="ask"[^>]*>[\s\S]{0,120}<span>Chat<\/span>/);
+  assert.match(menu, /data-menu-view="ask"[^>]*>[\s\S]{0,120}<span(?: [^>]*)?>Chat<\/span>/);
   assert.match(menu, /data-menu-action="new-chat"/);
   assert.match(app, /const asked = hasConversation\(state\.messages\);/);
   assert.match(app, /title: "Start a new chat\?"/);

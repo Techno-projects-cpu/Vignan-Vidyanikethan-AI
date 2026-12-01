@@ -183,7 +183,7 @@ test("the security headers survive compression", async (t) => {
 
 test("the server refuses nothing it used to serve", async (t) => {
   const { base } = await startServer(t);
-  for (const route of ["/", "/judge.html", "/privacy.html", "/styles-next.css?v=1", "/js/viewport.js?v=1"]) {
+  for (const route of ["/", "/judge", "/privacy", "/styles-next.css?v=1", "/js/viewport.js?v=1"]) {
     const response = await rawGet(`${base}${route}`, { "Accept-Encoding": "br, gzip" });
     assert.equal(response.status, 200, route);
     assert.ok(response.body.length > 0, `${route} has a body`);
@@ -193,4 +193,20 @@ test("the server refuses nothing it used to serve", async (t) => {
     const response = await rawGet(`${base}${route}`, { "Accept-Encoding": "br" });
     assert.ok([403, 404].includes(response.status), `${route} is not served (${response.status})`);
   }
+});
+
+test('public HTML URLs redirect to clean addresses preserving queries, which serve real pages', async t=>{
+ const {base}=await startServer(t);
+ for(const [old,clean] of [['/privacy.html?from=footer','/privacy?from=footer'],['/index.html','/'],['/blog/check-an-ai-answer.html','/blog/check-an-ai-answer']]){
+  const response=await fetch(base+old,{redirect:'manual'});
+  assert.equal(response.status,308);assert.equal(response.headers.get('location'),clean);
+  const page=await fetch(base+clean);assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);
+ }
+ assert.equal((await fetch(base+'/android/app/src/main/assets/offline.html',{redirect:'manual'})).status,403);
+});
+
+test('HTML precache background requests retain their file cache key without a redirect',async t=>{
+ const {base}=await startServer(t);
+ const page=await fetch(base+'/index.html',{headers:{'Sec-Fetch-Dest':'empty'},redirect:'manual'});
+ assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);
 });

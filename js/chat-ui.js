@@ -6,10 +6,10 @@
  * the sender is a friend or the room is the shared Study Hall.
  */
 
-import { decorateAvatar } from "./avatars.js?v=100";
-import * as ui from "./ui.js?v=100";
-import { onSocialChange, setActiveThread, social, socialState, syncSocial } from "./social.js?v=100";
-import { relativeTime } from "./friends-ui.js?v=100";
+import { decorateAvatar } from "./avatars.js?v=101";
+import * as ui from "./ui.js?v=101";
+import { onSocialChange, setActiveThread, social, socialState, syncSocial } from "./social.js?v=101";
+import { relativeTime } from "./friends-ui.js?v=101";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const POLL_MS = 4000;
