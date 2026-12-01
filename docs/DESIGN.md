@@ -1329,3 +1329,46 @@ fixture gates all PASS with no browser page errors. Module URLs and SW cache bum
 to v101 so installed clients receive the changes rather than keeping v100 assets.
 This does not certify all errors absent, live providers, physical Android installation,
 full-language coverage or bundled neural inference. Those limitations remain.
+
+## 2.55.0 / cache v102 — Gemini discovery and import reliability
+
+Gemini browser and server defaults use `auto`, querying the official Google v1beta
+models endpoint with header authentication rather than guessing a model ID. Discovery
+is capped at three pages, retains only advertised generateContent-capable text model
+IDs, excludes specialised audio/image/live/etc models, and chooses at most three
+candidates. Preference is stable before preview/experimental, newer numeric release
+before older, Pro > Flash > Flash-Lite within a release. This is an explicit heuristic,
+NOT a benchmark or a promise of availability, free tier or pricing. Auto can choose
+a billable model: pin an exact model ID to control model/cost. Custom endpoints require
+an explicit model. Existing browser default gemini-3.5-flash-lite is migrated to auto;
+other explicit IDs are preserved. Explicit server GEMINI_MODEL values are preserved.
+
+Model list caching is memory-only, five minutes, at most 32 key fingerprints; no key
+is written to the cache, URL, response or disk by discovery. Requests retain outer
+abort/time budgets. Model-specific 404/429/503 failures try the next discovered model
+before key exhaustion; manual IDs never silently change. Actual resolved model is
+reported rather than auto. Existing per-key rotation/student fallback and routing
+remain. Only Gemini gained catalogue discovery; other providers retain their existing
+configured model selection. Gemini listing does not guarantee generation permission
+or quota; all candidates can still fail. Discovery failures show a manual-ID/permissions
+message, not an invented fallback model. Runtime/API-host access remains untested live.
+
+Local upload entry now blocks rapid duplicate submissions and concurrent remote import/
+discovery; paste entry blocks while another import runs. Remote import/discovery also
+checks local/paste work. Existing readable-file/binary/size/SSRF protection remains.
+Pasted public domains gain HTTPS; credential/non-HTTP URLs remain rejected. Saved source
+URLs (ignoring fragments) are detected before download, with another check after final
+redirect resolution to prevent duplicate indexes. Selecting a failed file still leaves
+an actionable error and supported inputs remain PDF/readable text/inert HTML, not office
+archives or scanned-PDF OCR. No unrestricted website-bypass claim.
+
+Validation: 844 tests, secret scanner, offline simulator and git diff --check PASS.
+New fixtures cover Gemini ranking, discovery/cache/manual/custom/no-model behaviour,
+server+browser Pro-quota-to-Flash fallback and resolved model reporting. Chromium
+web-fetch gate PASS with real local text upload/repeated-click guard, scheme-less
+URL/duplicate-fetch check, actual PDF.js indexing/storage, book search confirmation,
+portal/embedded discovery, reader/export, 403/static-host feedback and offline preservation.
+Upstream/source/search/model fixtures are not live provider tests. Start/install/
+presentation/navigation/four-width/language-core/mock-hosted routing gates PASS, no
+browser page errors. New module is versioned and precached; cache/module version v102.
+Known full-language and bundled-neural-model gaps from prior release remain unchanged.

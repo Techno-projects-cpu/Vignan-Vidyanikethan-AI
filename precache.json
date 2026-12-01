@@ -1,6 +1,6 @@
 {
-  "version": 101,
-  "generatedAt": "2026-12-01T03:38:11.894Z",
+  "version": 102,
+  "generatedAt": "2026-12-01T14:36:29.018Z",
   "urls": [
     "./",
     "./index.html",
@@ -191,6 +191,7 @@
     "./js/flashcards.js",
     "./js/free-apis.js",
     "./js/friends-ui.js",
+    "./js/gemini-models.js",
     "./js/glass-lens.js",
     "./js/goal-cards.js",
     "./js/i18n.js",

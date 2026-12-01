@@ -488,3 +488,14 @@ unavailable, instead of clicking the already hidden login gate in that case.
 - Eight active AI requests maximum plus Retry-After; unit-tested gate/rotation is
   not sustained production load validation. Verify multi-account burst behavior
   against staging with configured providers before claiming capacity guarantees.
+
+### 2.55.0 / v102 routing and import pass
+
+- 844 tests + secrets/offline PASS; Chromium local file + repeated upload click,
+  duplicate normalised source, PDF/import/reader/offline fixtures PASS.
+- Start/install/navigation/presentation and te/hi/en core label checks PASS.
+- Gemini discovery/fallback tests are fixtures, not a live account test. Validate
+  with your own key/project: model auto, generation, quota fallback, actual model
+  label. Pin model ID for price/quality control; auto is not guaranteed free.
+- Server environment override GEMINI_MODEL stays explicit if set; use auto to opt
+  into discovery. No model auto-discovery added to non-Gemini providers in this pass.

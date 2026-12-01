@@ -1,8 +1,17 @@
-import { withNetworkDeadline } from "./util.js?v=101";
+import { withNetworkDeadline } from "./util.js?v=102";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=101";
-import { extractPdfPages } from "./ingest.js?v=101";
-import { safeUrl } from "./util.js?v=101";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=102";
+import { extractPdfPages } from "./ingest.js?v=102";
+import { safeUrl } from "./util.js?v=102";
+
+/** Accept ordinary pasted domains without weakening the server URL guard. */
+export function normalizePublicUrl(value=''){
+ const raw=String(value).trim();
+ const candidate=/^[a-z0-9](?:[a-z0-9.-]*\.)[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(raw)?'https://'+raw:raw;
+ if(!safeUrl(candidate))throw new Error('Enter a public http or https URL, such as https://example.org/book.pdf.');
+ if(hasLinkCredentials(candidate))throw new Error('Use a public link without passwords or signed credentials.');
+ return new URL(candidate).href;
+}
 
 export function firstLink(text = "") {
   const match = String(text).match(/https?:\/\/[^\s<>"'`]+/i);
@@ -30,7 +39,7 @@ function safeFileName(url) {
 
 async function downloadPublicLinkInternal(url, { signal, discover = false } = {}) {
   if (globalThis.navigator?.onLine === false) throw new Error("Web fetch needs an internet connection. Previously imported books remain available offline.");
-  if (!safeUrl(url)) throw new Error("Enter a public http or https link.");
+  url=normalizePublicUrl(url);
   if (hasLinkCredentials(url)) throw new Error("Please use a public link without usernames, passwords or signed credentials.");
   const response = await fetch("api/fetch", {
     method: "POST",

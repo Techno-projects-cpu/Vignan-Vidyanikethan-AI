@@ -28,7 +28,7 @@ test("free router builds providers only from configured keys", () => {
     upstreams.map((item) => item.id),
     ["gemini", "groq", "cloudflare", "openrouter", "mistral", "cohere", "bytez", "arena"],
   );
-  assert.equal(upstreams[0].model, "gemini-3.5-flash-lite");
+  assert.equal(upstreams[0].model, "auto");
   assert.equal(upstreams[1].model, "openai/gpt-oss-20b");
   assert.match(upstreams[2].endpoint, /accounts\/abc123\/ai\/v1/);
   assert.equal(upstreams[3].model, "openrouter/free");
@@ -143,7 +143,7 @@ test("buildUpstreams expands comma/newline key pools without leaking key values"
 
 test("callFreeRouter cools down an exhausted key and skips it on the next request", async () => {
   resetKeyCooldownsForTests();
-  const upstreams = buildUpstreams({ STUDY_AI_GEMINI_KEY: "k1,k2", STUDY_AI_FREE_ROUTER_ORDER: "gemini" });
+  const upstreams = buildUpstreams({ STUDY_AI_GEMINI_MODEL: "explicit-test", STUDY_AI_GEMINI_KEY: "k1,k2", STUDY_AI_FREE_ROUTER_ORDER: "gemini" });
   assert.equal(upstreams.length, 2);
   const cooldowns = new KeyCooldowns({ cooldownMs: 60_000, now: () => 1000 });
   const calls = [];
@@ -206,10 +206,10 @@ test("callFreeRouter reports ALL_KEYS_EXHAUSTED when every key is rate-limited",
 test("student keys are tried only after every Render key is exhausted", async () => {
   resetKeyCooldownsForTests();
   const serverUpstreams = buildUpstreams({
-    STUDY_AI_GEMINI_KEY: "SERVER-ONE,SERVER-TWO",
+    STUDY_AI_GEMINI_MODEL: "explicit-test", STUDY_AI_GEMINI_KEY: "SERVER-ONE,SERVER-TWO",
     STUDY_AI_FREE_ROUTER_ORDER: "gemini",
   });
-  const studentUpstreams = buildStudentUpstreams([{ providerId: "gemini", keys: "STUDENT-ONE" }]);
+  const studentUpstreams = buildStudentUpstreams([{ providerId: "gemini", model:"explicit-test", keys: "STUDENT-ONE" }]);
   const upstreams = [...serverUpstreams, ...studentUpstreams];
   const calls = [];
   const fetchImpl = async (_url, options) => {
@@ -285,4 +285,13 @@ test('cloud key retries share a total timeout budget', async () => {
     },
   }), /All AI providers failed/);
   assert.equal(calls, 1, 'do not start another 45-second call after the client deadline');
+});
+
+test('server Gemini auto discovers models and retries quota-limited Pro with advertised Flash',async()=>{
+ const upstreams=buildUpstreams({STUDY_AI_GEMINI_KEY:'server-auto-fixture'});const models=[];
+ const result=await callFreeRouter({upstreams,messages:[{role:'user',content:'test'}],fetchImpl:async(url,options)=>{
+  if(String(url).includes('/models?'))return response(true,200,{models:['gemini-2.5-pro','gemini-2.5-flash'].map(name=>({name:'models/'+name,supportedGenerationMethods:['generateContent']}))});
+  const body=JSON.parse(options.body);models.push(body.model);return body.model.includes('pro')?response(false,429,{error:'quota exceeded'}):response(true,200,{choices:[{message:{content:'answer'}}]});
+ }});
+ assert.deepEqual(models,['gemini-2.5-pro','gemini-2.5-flash']);assert.equal(result.model,'gemini-2.5-flash');assert.equal(result.content,'answer');
 });
