@@ -222,3 +222,33 @@ test('configured general-web indexes can run with the limited keyless sources di
  assert.equal(calls.length,1);assert.match(calls[0],/api.tavily.com/);
  assert.deepEqual(result.providers,['Tavily Web Search']);
 });
+
+test("a total provider failure is reported as a failure, not as an empty result", async () => {
+  // This was a real bug. Every provider threw, searchOutside() dutifully recorded
+  // the reasons, and the API threw them away and answered "No outside results were
+  // found for this question yet." A student reading that concludes their question
+  // has no sources anywhere, when in fact nothing was searched at all. The message
+  // and the status must say which of the two happened.
+  const dead = async () => { throw new Error("getaddrinfo ENOTFOUND"); };
+  const outcome = await searchOutside("photosynthesis", { fetchImpl: dead, timeoutMs: 1000 });
+  assert.equal(outcome.results.length, 0);
+  assert.equal(outcome.providers.length, 0, "no provider answered");
+  assert.ok(outcome.errors.length >= 2, "each failed provider leaves a reason");
+  assert.match(outcome.errors.join(" "), /ENOTFOUND/);
+});
+
+test("one working provider still answers when another fails", async () => {
+  // The opposite mistake: treating any error as total failure would hide good
+  // results behind a network blip on a provider nobody needed.
+  const page = { query: { pages: [{ title: "Photosynthesis", index: 1, extract: "Plants make food from light." }] } };
+  const mixed = async (url) => {
+    if (String(url).includes("wikipedia")) {
+      return { ok: true, json: async () => page, text: async () => JSON.stringify(page) };
+    }
+    throw new Error("ENOTFOUND");
+  };
+  const outcome = await searchOutside("photosynthesis", { fetchImpl: mixed, timeoutMs: 1000 });
+  assert.equal(outcome.results.length, 1, "the working provider's result is kept");
+  assert.deepEqual(outcome.providers, ["Wikipedia"]);
+  assert.ok(outcome.errors.length >= 1, "the failure is still recorded for diagnostics");
+});

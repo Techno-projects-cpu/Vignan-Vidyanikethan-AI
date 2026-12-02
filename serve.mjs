@@ -819,7 +819,7 @@ async function handleSearch(request, response) {
     const now = Date.now();
     const cached = searchCache.get(key);
     if (cached && cached.expires > now) {
-      sendJson(response, 200, { ok: true, results: cached.results, provider: cached.provider, providers: cached.providers, message: "" }, { api: true });
+      sendJson(response, 200, { ok: true, results: cached.results, provider: cached.provider, providers: cached.providers, errors: cached.errors || [], message: "" }, { api: true });
       return;
     }
     while (searchRequestTimes.length && searchRequestTimes[0] <= now - 60_000) searchRequestTimes.shift();
@@ -833,9 +833,24 @@ async function handleSearch(request, response) {
       const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY"), tavilyKey: env("TAVILY_API_KEY"), serperKey: env("SERPER_API_KEY"), includeKeyless: WIKIPEDIA_SEARCH });
       let results = outside.results;
       if (body.kind !== "books" && body.read !== false) results = await readSearchPassages(results);
+      // "Nothing matched" and "nothing could be asked" are different answers, and a
+      // student deciding whether to trust an empty result needs to know which one
+      // they got. searchOutside() records a reason per failed provider; falling back
+      // to a cheerful "no results" while every provider is unreachable tells the
+      // reader their question has no sources when the truth is that the network is
+      // down. If no provider answered at all, that is reported as a failure.
+      const errors = Array.isArray(outside.errors) ? outside.errors : [];
+      if (!results.length && !outside.providers.length && errors.length) {
+        sendError(
+          response,
+          502,
+          `Web search could not be reached (${errors[0]}). Nothing was searched, so this is not a "no results" answer — try again when you are connected.`,
+        );
+        return;
+      }
       const providers = outside.providers.length ? outside.providers : ["Wikipedia"];
       const provider = providers.join(" + ");
-      const entry = { results, provider, providers, expires: Date.now() + 5 * 60_000 };
+      const entry = { results, provider, providers, errors, expires: Date.now() + 5 * 60_000 };
       searchCache.set(key, entry);
       const expiry = setTimeout(() => { if (searchCache.get(key) === entry) searchCache.delete(key); }, 5 * 60_000);
       expiry.unref?.();
@@ -848,6 +863,7 @@ async function handleSearch(request, response) {
           results,
           provider,
           providers,
+          errors,
           message: results.length ? "" : body.kind === "books" ? "No downloadable public-domain book matched. Try the title and author, or use a publisher/education portal URL. This catalogue does not contain every textbook." : "No outside results were found for this question yet.",
         },
         { api: true },

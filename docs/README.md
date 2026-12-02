@@ -11,6 +11,7 @@ with the Wi-Fi off is not a promise the project makes, and it does not need to.
 | [DESIGN.md](./DESIGN.md) | The visual law, the deliberate breaks from generic advice, and how the design was audited |
 | [SKILLS.md](./SKILLS.md) | The external design skills this project has read, what was taken from each, and what was deliberately not run |
 | [CHECKLIST.md](./CHECKLIST.md) | The printable pass/fail sheet for a demo that still needs a human and a phone |
+| [DEMO.md](./DEMO.md) | The script for the person at the table: sixty seconds, three minutes, the four questions, and what to say if it breaks |
 | [DEPLOY.md](./DEPLOY.md) | Exact Render and Supabase steps, with rotation and verification |
 | [LOCAL_AI.md](./LOCAL_AI.md) | The bundled on-device model: which one, how big, and what it may answer |
 | [PACKAGING.md](./PACKAGING.md) | The honest answer to "can I install this as an app" |

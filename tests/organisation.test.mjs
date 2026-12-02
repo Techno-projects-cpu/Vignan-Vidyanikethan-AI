@@ -31,7 +31,7 @@ test("the root holds the product, and docs holds the paper", () => {
   const docs = readdirSync(`${root}/docs`).filter((name) => name.endsWith(".md")).sort();
   for (const required of [
     "README.md", "STRUCTURE.md", "DESIGN.md", "SKILLS.md",
-    "CHECKLIST.md", "DEPLOY.md", "LOCAL_AI.md", "PACKAGING.md", "OPEN_SOURCE_CREDITS.md",
+    "CHECKLIST.md", "DEMO.md", "DEPLOY.md", "LOCAL_AI.md", "PACKAGING.md", "OPEN_SOURCE_CREDITS.md",
   ]) {
     assert.ok(docs.includes(required), `docs/${required} is where it belongs`);
   }
