@@ -60,12 +60,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk vignan-study-preview.apk
-          if gh release view android-preview-v2.60.0; then
+          if gh release view android-preview-v2.61.0; then
             echo "Version already published; do not replace signed binaries. Bump the release tag for a new preview."
             exit 0
           fi
-          if ! gh release view android-preview-v2.60.0; then
-            gh release create android-preview-v2.60.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.60.0 preview" --notes-file android/RELEASE_NOTES.md
+          if ! gh release view android-preview-v2.61.0; then
+            gh release create android-preview-v2.61.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.61.0 preview" --notes-file android/RELEASE_NOTES.md
           fi
           sha256sum vignan-study-preview.apk > vignan-study-preview.apk.sha256
-          gh release upload android-preview-v2.60.0 vignan-study-preview.apk vignan-study-preview.apk.sha256
+          gh release upload android-preview-v2.61.0 vignan-study-preview.apk vignan-study-preview.apk.sha256

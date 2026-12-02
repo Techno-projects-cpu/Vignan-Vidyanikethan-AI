@@ -32,3 +32,7 @@ bounded XML parts from local DOCX uploads; never executes embedded content.
 ## Lucide study icons
 
 Fourteen icons in `assets/icons/study.svg` are vendored from Lucide commit `7541cdc742308767a270f9e3741d2f9d2a0661da` (https://github.com/lucide-icons/lucide). ISC license, with applicable Feather MIT notices, is preserved in `assets/icons/LICENSE.txt`. Only inert SVG shapes were copied; no Lucide JavaScript, runtime, build tool, remote CDN or third-party script is executed.
+
+The same MIT-licensed fflate module is also used by `js/pptx.js` for bounded,
+locally selected PPTX slide-text extraction. No presentation viewer or external
+Office service is bundled or contacted.

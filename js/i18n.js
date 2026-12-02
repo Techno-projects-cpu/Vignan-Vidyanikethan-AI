@@ -10,8 +10,8 @@
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=117";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=117";
+import { CORE_STRINGS } from "./translations-core.js?v=118";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=118";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 
@@ -140,8 +140,8 @@ const EN = {
   "ask.modelNote": "Connected model",
   "ask.offlineNote": "Offline answer — direct excerpts from your books.",
   "library.uploadTitle": "Upload a book",
-  "library.dropzone": "Drop PDFs, DOCX or text files here, or click to choose",
-  "library.dropHint": "PDF, DOCX or readable text · no executables, scripts or arbitrary archives",
+  "library.dropzone": "Drop PDFs, DOCX, PPTX or text files here, or click to choose",
+  "library.dropHint": "PDF, DOCX, PPTX or readable text · no executables, scripts or arbitrary archives",
   "library.titleLabel": "Title",
   "library.subjectLabel": "Subject",
   "library.gradeLabel": "Class",
@@ -346,8 +346,8 @@ const TE = {
   "ask.openPage": "పేజీ తెరవండి",
   "ask.reader": "పేజీ చదవండి",
   "library.uploadTitle": "పుస్తకాన్ని అప్\u200cలోడ్ చేయండి",
-  "library.dropzone": "PDF, DOCX లేదా టెక్స్ట్ ఫైల్ ఇక్కడ వదలండి లేదా ఎంచుకోండి",
-  "library.dropHint": "PDF, DOCX లేదా UTF-8/UTF-16 టెక్స్ట్ · executable, script, archive ఫైళ్లు వద్దు",
+  "library.dropzone": "PDF, DOCX, PPTX లేదా టెక్స్ట్ ఫైల్ ఇక్కడ వదలండి లేదా ఎంచుకోండి",
+  "library.dropHint": "PDF, DOCX, PPTX లేదా UTF-8/UTF-16 టెక్స్ట్ · executable, script, archive ఫైళ్లు వద్దు",
   "library.titleLabel": "పేరు",
   "library.subjectLabel": "విషయం",
   "library.gradeLabel": "తరగతి",
@@ -488,8 +488,8 @@ const HI = {
   "ask.answerStyle": "उत्तर की शैली",
   "ask.sources": "स्रोत और जाँच", "ask.sourcesEmpty": "प्रश्न पूछने पर स्रोत यहाँ दिखेंगे।",
   "ask.suggestions": "ऐसा पूछें", "ask.openPage": "पृष्ठ खोलें", "ask.reader": "पृष्ठ पढ़ें",
-  "library.uploadTitle": "किताब अपलोड करें", "library.dropzone": "PDF, DOCX या टेक्स्ट फ़ाइल यहाँ छोड़ें या चुनें",
-  "library.dropHint": "PDF, DOCX या UTF-8/UTF-16 टेक्स्ट · executable, script या archive नहीं",
+  "library.uploadTitle": "किताब अपलोड करें", "library.dropzone": "PDF, DOCX, PPTX या टेक्स्ट फ़ाइल यहाँ छोड़ें या चुनें",
+  "library.dropHint": "PDF, DOCX, PPTX या UTF-8/UTF-16 टेक्स्ट · executable, script या archive नहीं",
   "library.titleLabel": "शीर्षक", "library.subjectLabel": "विषय", "library.gradeLabel": "कक्षा",
   "library.boardLabel": "बोर्ड", "library.addBook": "लाइब्रेरी में जोड़ें",
   "library.pasteTitle": "या नोट्स चिपकाएँ", "library.pastePlaceholder": "यहाँ नोट्स चिपकाएँ। पृष्ठों के लिए [[page:1]], [[page:2]] लिखें।",

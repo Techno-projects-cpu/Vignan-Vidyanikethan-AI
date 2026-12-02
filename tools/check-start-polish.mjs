@@ -21,7 +21,7 @@ try{
    await page.waitForFunction(()=>[...document.querySelectorAll('.start-tool-mark svg')].every(svg=>svg.getBBox().width>0));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${style} ${width} overflow`);
    assert.equal(await page.$$eval('.start-tool-mark svg',nodes=>nodes.length),13);
-   assert.match(await page.$eval('#start-apk',a=>a.href),/android-preview-v2\.60\.0/);
+   assert.match(await page.$eval('#start-apk',a=>a.href),/android-preview-v2\.61\.0/);
    await page.$eval('.start-intro',n=>n.scrollIntoView({block:'start'}));
    await page.screenshot({path:`.arena/start-${style}-${width}.png`});
   }

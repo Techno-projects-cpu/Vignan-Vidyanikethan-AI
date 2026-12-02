@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'ai.vignan.study'
  compileSdk 35
- defaultConfig { applicationId 'ai.vignan.study'; minSdk 26; targetSdk 35; versionCode 26000; versionName '2.60.0-preview' }
+ defaultConfig { applicationId 'ai.vignan.study'; minSdk 26; targetSdk 35; versionCode 26100; versionName '2.61.0-preview' }
  // Preview APK only. Production needs a privately managed persistent signing key.
  buildTypes { debug { applicationIdSuffix '.preview' } }
 }

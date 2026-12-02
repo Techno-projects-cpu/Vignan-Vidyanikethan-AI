@@ -1,6 +1,6 @@
 {
-  "version": 117,
-  "generatedAt": "2026-12-02T06:31:38.301Z",
+  "version": 118,
+  "generatedAt": "2026-12-02T07:00:19.476Z",
   "urls": [
     "./",
     "./index.html",
@@ -217,6 +217,7 @@
     "./js/online-debate.js",
     "./js/password-policy.js",
     "./js/play-ui.js",
+    "./js/pptx.js",
     "./js/premium-ui.js",
     "./js/presentation.js",
     "./js/pro-mode.js",
