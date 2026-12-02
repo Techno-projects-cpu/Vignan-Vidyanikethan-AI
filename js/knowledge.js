@@ -9,7 +9,7 @@
  * clearly-marked web fallback instead of being invented.
  */
 
-import { tokenize } from "./text.js?v=108";
+import { tokenize } from "./text.js?v=109";
 
 const SCHOOL_EN = [
   "**Vignan Vidyanikethan English Medium High School** is an English-medium school in India. Teaching, exams and daily conversation there happen in English, with Indian languages used alongside in the classroom and at home.",
@@ -88,7 +88,7 @@ const TOPICS = [
   {
     id: "school",
     titleKey: "knowledge.schoolTitle",
-    test: (text) => /\b(?:vignan|vidyanikethan|vidya\s*nikethan|school|schools|institution|campus)\b/i.test(text)
+    test: (text) => /\b(?:vignan\s+(?:vidyanikethan|vidya\s*nikethan)|vidyanikethan|vidya\s*nikethan|(?:about|our|your|this|the)\s+school|institution|campus)\b/i.test(text)
       && !/\b(?:school\s+(?:bus|bag|uniform|fee|fees)|schools?\s+of\s+(?:thought|law|art|philosophy|medicine))\b/i.test(text),
     bodies: { en: SCHOOL_EN, hi: SCHOOL_HI, te: SCHOOL_TE },
   },

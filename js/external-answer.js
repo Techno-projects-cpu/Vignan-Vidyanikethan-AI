@@ -1,9 +1,9 @@
 /** Clearly labelled, extractive answers from outside the student's books. */
-import { retrieve } from "./retrieval.js?v=108";
-import { linkTopic, searchTopic } from "./conversation.js?v=108";
-import { salientSentences, splitSentences, tokenize } from "./text.js?v=108";
-import { truncate } from "./util.js?v=108";
-import { t } from "./i18n.js?v=108";
+import { retrieve } from "./retrieval.js?v=109";
+import { linkTopic, searchTopic } from "./conversation.js?v=109";
+import { salientSentences, splitSentences, tokenize } from "./text.js?v=109";
+import { truncate } from "./util.js?v=109";
+import { t } from "./i18n.js?v=109";
 
 function quoteFrom(text, query, { opening = false, limit = 2, maxChars = 600 } = {}) {
   const raw = opening ? splitSentences(text).slice(0, limit) : salientSentences(text, query, limit);
