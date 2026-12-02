@@ -1527,3 +1527,34 @@ mocked hosted response (one API request, no search). Fixed that test's early gue
 entry race by waiting for auth unlock. Browser runtime libraries extracted from the
 Chromium npm bundle into /tmp only; no dependencies/binaries added to Git. No live
 provider quota, production account, physical phone or full 50 MB PDF parse claim.
+
+## 2.59.0 / cache v113 — native Android correction and real web indexes
+
+User clarified “app” meant APK, not just the web build. Native version is now
+2.59.0-preview (25900), same original name, launcher/adaptive icon, Android 12+
+splash and branded porcelain toolbar with progress/retry/offline states. Keep fixed
+Render HTTPS origin, no native JS bridge, no TLS bypass/cleartext, separate isolated
+bundled offline notes (not an LLM). Restore online navigation on activity recreation.
+Native document picker now honours multi-select, returns ClipData URIs, rejects over
+10 books or known aggregate 50,000,000 bytes, and lets web validation handle every
+actual File size including unknown provider sizes. Never silently trim a selection.
+API 26 navigation-bar lint issue fixed with version-qualified API 27+ light icons.
+
+Tavily and Serper Google-backed search adapters join existing Brave; separate server
+keys required, no keys configured/copied. Fixed endpoints, private header auth,
+response byte guards and safe URL parser preserved. Parallel providers share timeout,
+interleave results rather than allowing first index to monopolise six slots, retain
+labels/deduplicate, survive individual failure. Limited Wikipedia/DDG Instant Answer
+fallback accurately labelled; health/startup lists configured indexes. Explicit web/
+freshness requests use actual search evidence before AI summary, not invented live
+facts; ordinary greeting still makes no search call. Fixed stale server release
+health/admin/setup strings to derive from package.json instead of literal 2.53.0.
+
+873 local tests + secrets/offline pass. Native CI assembleDebug and lintDebug pass
+after API26 correction (run 46817864257); build workflow additionally verifies APK
+signature and emits SHA256 on subsequent runs. New release is still debug-signed:
+persistent private production signing and physical-device verification are not
+invented. Artifact download from Actions is blocked in sandbox by Azure host egress;
+explicit workflow_dispatch publish_preview creates immutable GitHub preview assets
+from the selected revision. Old tags/assets are never overwritten. No bundled neural
+model, universal engine scraping, live search key/quota or physical Android claim.
