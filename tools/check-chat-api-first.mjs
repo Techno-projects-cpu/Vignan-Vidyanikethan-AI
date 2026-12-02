@@ -21,6 +21,7 @@ try {
  await page.evaluate(()=>document.querySelector('#startup-skip')?.click());
  await page.waitForFunction(()=>!document.querySelector('#gate-guest-button').disabled);
  await page.click('#gate-guest-button');
+ await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));
  await page.waitForFunction(()=>document.querySelector('#view-start.active'));
  await page.type('#start-question','hey Vignan help me');
  await page.$eval('#start-question',input=>input.form.requestSubmit());

@@ -2,8 +2,40 @@
  * Classify untrusted local and downloaded files before indexing. Nothing here
  * runs uploaded content, opens archives, or inserts HTML into the document.
  */
-export const MAX_PDF_BYTES = 40 * 1024 * 1024;
-export const MAX_TEXT_BYTES = 4 * 1024 * 1024;
+// Decimal MB: the whole transfer never exceeds 50,000,000 bytes.
+export const MAX_UPLOAD_BYTES = 50_000_000;
+export const MAX_UPLOAD_BOOKS = 10;
+export const MAX_PDF_BYTES = MAX_UPLOAD_BYTES;
+export const MAX_TEXT_BYTES = MAX_UPLOAD_BYTES;
+
+/** Validate the ENTIRE batch before any file is read or saved. */
+export function validateUploadBatch(input = []) {
+  const files = Array.from(input);
+  if (!files.length) throw new Error("Choose at least one PDF or readable text file.");
+  if (files.length > MAX_UPLOAD_BOOKS) throw new Error("Choose at most 10 books per upload.");
+  let bytes = 0;
+  for (const file of files) {
+    checkFileName(file.name, file.type);
+    if (!Number.isSafeInteger(file.size) || file.size <= 0) throw new Error(`${file.name || "That file"} is empty or has an invalid size.`);
+    bytes += file.size;
+    if (bytes > MAX_UPLOAD_BYTES) throw new Error("Each upload is limited to 50 MB total. Choose fewer or smaller files.");
+  }
+  return { files, bytes };
+}
+
+/** Sequential processing bounds peak memory; retain failures for a safe retry. */
+export async function processUploadBatch(files, ingest, onProgress = () => {}) {
+  const batch = validateUploadBatch(files);
+  const saved = [], failed = [];
+  for (const [index, file] of batch.files.entries()) {
+    onProgress({file, current:index + 1,total:batch.files.length});
+    try { saved.push(await ingest(file, index)); }
+    catch(error) { failed.push({file, message:error?.message || "Could not import this file."}); }
+    // Let the browser paint between books rather than freezing the whole queue.
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  return {saved, failed};
+}
 export const MAX_REMOTE_BYTES = 12 * 1024 * 1024;
 
 // Textual scripts are excluded too: students may import notes, not programs.
@@ -119,13 +151,13 @@ export function inspectFileBytes(input, { name = "notes", mime = "" } = {}) {
   if (looksLikeBlockedBinary(bytes)) throw new Error("Executable and archive files are not accepted, even if renamed.");
   const isPdf = starts(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]);
   if (isPdf) {
-    if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is larger than 40 MB. Split it into chapters first.");
+    if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is larger than 50 MB. Split it into chapters first.");
     return { kind: "pdf", name: cleanName };
   }
   if (/\.pdf$/i.test(cleanName) || /^application\/pdf(?:;|$)/i.test(mime)) {
     throw new Error("This file is not a valid PDF. Choose a readable PDF or text file.");
   }
-  if (bytes.length > MAX_TEXT_BYTES) throw new Error("Text files and webpages are limited to 4 MB. Split the material into chapters first.");
+  if (bytes.length > MAX_TEXT_BYTES) throw new Error("Text files and webpages are limited to 50 MB. Split the material into chapters first.");
   const raw = decodeText(bytes);
   const isHtml = /\.html?$/i.test(cleanName) || /^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(mime) || /^\s*(?:<!doctype\s+html|<html\b)/i.test(raw);
   if (isHtml) {
@@ -139,6 +171,6 @@ export function inspectFileBytes(input, { name = "notes", mime = "" } = {}) {
 export async function inspectFile(file) {
   if (!file || typeof file.arrayBuffer !== "function") throw new Error("Choose a PDF or readable text file.");
   checkFileName(file.name, file.type);
-  if (file.size > MAX_PDF_BYTES) throw new Error("That file is larger than 40 MB. Split it into chapters first.");
+  if (file.size > MAX_PDF_BYTES) throw new Error("That file is larger than 50 MB. Split it into chapters first.");
   return inspectFileBytes(new Uint8Array(await file.arrayBuffer()), { name: file.name, mime: file.type });
 }

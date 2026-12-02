@@ -33,7 +33,7 @@ test("blocks executable/script/archive extensions and binary signatures even whe
 
 test("size caps and empty files are enforced before indexing", () => {
   assert.throws(() => inspectFileBytes(new Uint8Array(), { name: "blank.txt" }), /empty/i);
-  assert.throws(() => inspectFileBytes(new Uint8Array(MAX_TEXT_BYTES + 1).fill(65), { name: "huge.txt" }), /4 MB/i);
+  assert.throws(() => inspectFileBytes(new Uint8Array(MAX_TEXT_BYTES + 1).fill(65), { name: "huge.txt" }), /50 MB/i);
 });
 
 test("webpage extraction is inert, strips active content and preserves readable words", () => {
@@ -75,4 +75,47 @@ test('portal discovery excludes credentials, private literals, non-web schemes a
 test('portal discovery bounds results, normalizes titles and does not mutate input',()=>{
  const candidates=Array.from({length:100},(_,i)=>({href:`/book-${i}.pdf`,title:'   Study \n book   '}));
  const copy=JSON.stringify(candidates),links=publicLinksFromCandidates(candidates,'https://example.com/');assert.equal(links.length,60);assert.equal(links[0].title,'Study book');assert.equal(JSON.stringify(candidates),copy);
+});
+
+test('upload batch accepts exactly 50 MB and 10 books, rejects one byte/book over before reading',async()=>{
+ const {validateUploadBatch,MAX_UPLOAD_BYTES,MAX_UPLOAD_BOOKS,inspectFile}=await import('../js/files.js');
+ const file=(size,name='book.pdf')=>({size,name,type:'application/pdf',arrayBuffer(){throw new Error('must not read oversized input');}});
+ assert.equal(MAX_UPLOAD_BYTES,50_000_000);assert.equal(MAX_UPLOAD_BOOKS,10);
+ assert.equal(validateUploadBatch([file(MAX_UPLOAD_BYTES)]).bytes,MAX_UPLOAD_BYTES);
+ assert.equal(validateUploadBatch(Array.from({length:10},(_,i)=>file(5_000_000,`book${i}.pdf`))).files.length,10);
+ assert.throws(()=>validateUploadBatch([file(MAX_UPLOAD_BYTES+1)]),/50 MB/);
+ assert.throws(()=>validateUploadBatch([file(25_000_000),file(25_000_001)]),/50 MB/);
+ assert.throws(()=>validateUploadBatch(Array.from({length:11},()=>file(1))),/10 books/);
+ assert.throws(()=>validateUploadBatch([]),/at least one/);
+ assert.throws(()=>validateUploadBatch([file(0)]),/empty/);
+ assert.throws(()=>validateUploadBatch([file(NaN)]),/invalid size/);
+ assert.throws(()=>validateUploadBatch([file(12,'unsafe.zip')]),/not accepted/);
+ await assert.rejects(inspectFile(file(MAX_UPLOAD_BYTES+1)),/50 MB/);
+});
+
+test('batch import is sequential and retains only failed files for retry',async()=>{
+ const {processUploadBatch}=await import('../js/files.js');
+ const files=['one','broken','three'].map(name=>({name:name+'.txt',size:100,type:'text/plain'}));
+ let running=0;const order=[];
+ const result=await processUploadBatch(files,async(file)=>{
+  running++;assert.equal(running,1);order.push(file.name);
+  await new Promise(resolve=>setTimeout(resolve,1));running--;
+  if(file.name==='broken.txt')throw new Error('Bad text');
+  return file.name;
+ });
+ assert.deepEqual(order,['one.txt','broken.txt','three.txt']);
+ assert.deepEqual(result.saved,['one.txt','three.txt']);
+ assert.deepEqual(result.failed,[{file:files[1],message:'Bad text'}]);
+ let read=false;
+ await assert.rejects(processUploadBatch(Array(11).fill(files[0]),()=>{read=true;}),/10 books/);
+ assert.equal(read,false);
+});
+
+
+test('PDF byte inspection accepts the exact 50 MB boundary and rejects one byte over',async()=>{
+ const {MAX_UPLOAD_BYTES,inspectFileBytes}=await import('../js/files.js');
+ const bytes=new Uint8Array(MAX_UPLOAD_BYTES+1);
+ bytes.set(new TextEncoder().encode('%PDF-1.7\n'));
+ assert.equal(inspectFileBytes(bytes.subarray(0,MAX_UPLOAD_BYTES),{name:'boundary.pdf'}).kind,'pdf');
+ assert.throws(()=>inspectFileBytes(bytes,{name:'oversize.pdf'}),/50 MB/);
 });
