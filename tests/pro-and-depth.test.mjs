@@ -127,9 +127,9 @@ test("the chrome exists and both modules are offline", () => {
   assert.match(app, /looksUncited\(model\.content\)/);
   const sw = read("/sw.js");
   for (const module of ["pro-mode.js", "pro-ui.js", "answer-quality.js"]) {
-    assert.match(sw, new RegExp(`\\./js/${module.replace(".", "\\.")}\\?v=122`), module);
+    assert.match(sw, new RegExp(`\\./js/${module.replace(".", "\\.")}\\?v=123`), module);
   }
-  assert.match(sw, /\.\/styles-pro\.css\?v=122/);
+  assert.match(sw, /\.\/styles-pro\.css\?v=123/);
 });
 
 test("the depth directive actually reaches the model prompt", async () => {

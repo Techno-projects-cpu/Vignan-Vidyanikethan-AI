@@ -16,7 +16,8 @@
     "offline:check": "node tools/offline-sim.mjs",
     "check": "node tools/scan-secrets.mjs && node tools/generate-precache.mjs && node --test tests/*.test.mjs && node tools/offline-sim.mjs",
     "secrets": "node tools/scan-secrets.mjs",
-    "sql:debate": "node tools/print-debate-sql.mjs"
+    "sql:debate": "node tools/print-debate-sql.mjs",
+    "headers": "node tools/write-headers.mjs"
   },
   "engines": {
     "node": ">=22"

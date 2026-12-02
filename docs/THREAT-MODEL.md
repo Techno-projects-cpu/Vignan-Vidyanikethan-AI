@@ -105,7 +105,14 @@ modules.
 
 ## 4. Headers actually sent
 
-`serve.mjs` (`baseSecurityHeaders()`), applied to every response:
+`serve.mjs` (`baseSecurityHeaders()`), applied to every response. The policy
+itself is built in `js/security-policy.mjs`, which the Vercel build also reads:
+the static deployment cannot run `serve.mjs`, so before this module existed it
+sent no CSP at all while `security.html` promised one. `vercel.json` now carries
+the same string, `npm run headers` regenerates it, and `tests/csp.test.mjs` fails
+when the published copy drifts from the served one.
+
+
 
 - `Content-Security-Policy` — as above, including `upgrade-insecure-requests`.
 - `X-Content-Type-Options: nosniff`
