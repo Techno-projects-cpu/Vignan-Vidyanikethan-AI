@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
  private ProgressBar progress;
  private TextView status;
  private boolean local=false;
+ private boolean pageFailed=false;
  private ValueCallback<Uri[]> chooser;
  private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
  @Override public void onCreate(Bundle saved){
@@ -50,9 +51,10 @@ public class MainActivity extends Activity {
     if(request.isForMainFrame() && ("https".equals(uri.getScheme())||"http".equals(uri.getScheme()))){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception ignored){Toast.makeText(MainActivity.this,"No browser available for this link",Toast.LENGTH_SHORT).show();}}
     return true;
    }
-   @Override public void onPageFinished(WebView view,String url){status.setText(local?"Offline · notes only":"Online study workspace");}
+   @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){pageFailed=false;}
+   @Override public void onPageFinished(WebView view,String url){if(!pageFailed)status.setText(local?"Offline · notes only":"Online study workspace");}
    @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError err){if(req.isForMainFrame()&&!local){Toast.makeText(MainActivity.this,"Connection unavailable. Showing offline notes; tap Retry for online AI.",Toast.LENGTH_LONG).show();openOffline();}}
-   @Override public void onReceivedHttpError(WebView view,WebResourceRequest req,WebResourceResponse response){if(req.isForMainFrame())status.setText("Server unavailable · tap Retry");}
+   @Override public void onReceivedHttpError(WebView view,WebResourceRequest req,WebResourceResponse response){if(req.isForMainFrame()){pageFailed=true;status.setText("Server unavailable · tap Retry");}}
   });
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){progress.setProgress(value);progress.setVisibility(value<100?View.VISIBLE:View.GONE);}

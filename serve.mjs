@@ -98,6 +98,8 @@ const searchRequestTimes = [];
 let activeSearches = 0;
 const SEARCH_READ_PAGES = Math.min(4, Math.max(0, Number(env("SEARCH_READ_PAGES") || 2) || 2));
 let activePageFetches = 0;
+const WEB_INDEX_SOURCES = [env("BRAVE_SEARCH_API_KEY") && "Brave Web Search", env("TAVILY_API_KEY") && "Tavily Web Search", env("SERPER_API_KEY") && "Serper Google Search"].filter(Boolean);
+const SEARCH_SOURCES = [...WEB_INDEX_SOURCES, ...(WIKIPEDIA_SEARCH ? ["Wikipedia", "DuckDuckGo Instant Answers"] : [])];
 const SEARCH_TOKEN = env("SEARCH_TOKEN");
 const SEARCH_TOKEN_HEADER = env("SEARCH_TOKEN_HEADER") || "Authorization";
 const ALLOWED_ORIGINS = new Set(
@@ -914,7 +916,7 @@ async function handleSearch(request, response) {
     return;
   }
   if (!SEARCH_URL || body.kind === "books") {
-    if (!WIKIPEDIA_SEARCH) {
+    if (!SEARCH_SOURCES.length) {
       sendError(response, 503, "Web search is disabled on this server.");
       return;
     }
@@ -934,7 +936,7 @@ async function handleSearch(request, response) {
     searchRequestTimes.push(now);
     activeSearches += 1;
     try {
-      const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY"), tavilyKey: env("TAVILY_API_KEY"), serperKey: env("SERPER_API_KEY") });
+      const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY"), tavilyKey: env("TAVILY_API_KEY"), serperKey: env("SERPER_API_KEY"), includeKeyless: WIKIPEDIA_SEARCH });
       let results = outside.results;
       if (body.kind !== "books" && body.read !== false) results = await readSearchPassages(results);
       const providers = outside.providers.length ? outside.providers : ["Wikipedia"];
@@ -1111,9 +1113,9 @@ function health() {
       cooldownMs: KEY_COOLDOWN_MS,
       studentKeyFallback: STUDENT_KEY_FALLBACK,
     },
-    search: Boolean(SEARCH_URL || WIKIPEDIA_SEARCH),
-    searchProvider: SEARCH_URL ? "configured" : WIKIPEDIA_SEARCH ? [env("BRAVE_SEARCH_API_KEY") && "Brave Web Search",env("TAVILY_API_KEY") && "Tavily Web Search",env("SERPER_API_KEY") && "Serper Google Search","Wikipedia","DuckDuckGo Instant Answers"].filter(Boolean).join(" + ") : null,
-    searchSources: SEARCH_URL ? ["configured"] : WIKIPEDIA_SEARCH ? [env("BRAVE_SEARCH_API_KEY") && "Brave Web Search",env("TAVILY_API_KEY") && "Tavily Web Search",env("SERPER_API_KEY") && "Serper Google Search","Wikipedia", "DuckDuckGo"].filter(Boolean) : [],
+    search: Boolean(SEARCH_URL || SEARCH_SOURCES.length),
+    searchProvider: SEARCH_URL ? "configured" : SEARCH_SOURCES.join(" + ") || null,
+    searchSources: SEARCH_URL ? ["configured"] : SEARCH_SOURCES,
     languages: LANGUAGE_CODES,
     linkReading: true,
     accounts: accountsBackend !== "unavailable",

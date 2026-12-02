@@ -158,7 +158,7 @@ export async function searchDuckDuckGo(query, { fetchImpl = fetch, signal = Abor
  * One provider failing never hides the others, and a total failure is reported
  * to the caller instead of inventing results.
  */
-export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "", tavilyKey = "", serperKey = "" } = {}) {
+export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "", tavilyKey = "", serperKey = "", includeKeyless = true } = {}) {
   const trimmed = String(query || "").trim().slice(0, 300);
   if (!trimmed) return { results: [], providers: [], errors: ["empty-query"] };
   const signal = AbortSignal.timeout(timeoutMs);
@@ -170,10 +170,10 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
     ...(braveKey ? [["Brave Web Search",searchBrave(trimmed,{fetchImpl,signal,key:braveKey})]] : []),
     ...(tavilyKey ? [["Tavily Web Search",searchTavily(trimmed,{fetchImpl,signal,key:tavilyKey})]] : []),
     ...(serperKey ? [["Serper Google Search",searchSerper(trimmed,{fetchImpl,signal,key:serperKey})]] : []),
-    ["Wikipedia", searchWikipedia(trimmed, { fetchImpl, signal, language })],
-    ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })],
+    ...(includeKeyless ? [["Wikipedia", searchWikipedia(trimmed, { fetchImpl, signal, language })],
+    ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })]] : []),
   ];
-  if (edition !== "en" && includeSimpleEnglish) {
+  if (includeKeyless && edition !== "en" && includeSimpleEnglish) {
     // A non-English question benefits from an English encyclopedic article too.
     tasks.push(["Wikipedia (English)", searchWikipedia(trimmed, { fetchImpl, signal, language: "en" })]);
   }
@@ -196,7 +196,7 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
   const interleaved=[];
   for(let rank=0;rank<6;rank++)for(const list of lists)if(list[rank])interleaved.push(list[rank]);
   let results = mergeSearchResults([interleaved], 6);
-  if (!results.length && includeSimpleEnglish && edition !== "simple") {
+  if (!results.length && includeKeyless && includeSimpleEnglish && edition !== "simple") {
     try {
       const simple = await searchWikipedia(trimmed, { fetchImpl, signal, host: "simple" });
       if (simple.length) {

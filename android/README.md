@@ -19,3 +19,17 @@ for those until physically validated. No remote device permissions are auto-gran
 Reference inspected: AgentContext-Storage's Namaz & Azan build uses JDK17/Gradle
 GitHub-hosted Android SDK runners. We reuse that build approach, not its code,
 prayer logic, signing key or app identity. No source changes made in that repo.
+
+## 2.59.0 native finish
+The launcher/adaptive icon, Android 12+ splash and header use the original vector
+logo. Online remains the fixed Render HTTPS origin, backed by its server keys;
+no credentials are packaged in the APK. Document selection supports up to ten
+files, with a strict 50,000,000-byte combined limit for known sizes and web-side
+validation for every selection. A provider reporting unknown sizes is not trusted
+to bypass web validation. Native keyless offline notes are explicitly not neural AI.
+
+Broader search is a SERVER feature, shared by Android and browsers. Optional env
+`STUDY_AI_BRAVE_SEARCH_API_KEY`, `STUDY_AI_TAVILY_API_KEY`, and
+`STUDY_AI_SERPER_API_KEY` enable supported web indexes. These are separate accounts
+from Groq/OpenRouter and may have quotas or charges. No keys were configured by
+this change. Render must run the matching main revision.

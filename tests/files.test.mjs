@@ -119,3 +119,15 @@ test('PDF byte inspection accepts the exact 50 MB boundary and rejects one byte 
  assert.equal(inspectFileBytes(bytes.subarray(0,MAX_UPLOAD_BYTES),{name:'boundary.pdf'}).kind,'pdf');
  assert.throws(()=>inspectFileBytes(bytes,{name:'oversize.pdf'}),/50 MB/);
 });
+
+test('Android native picker supports batches without bypassing web validation',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const java=readFileSync(new URL('../android/app/src/main/java/ai/vignan/study/MainActivity.java',import.meta.url),'utf8');
+ assert.match(java,/Intent\.EXTRA_ALLOW_MULTIPLE/);assert.match(java,/data\.getClipData\(\)/);
+ assert.match(java,/count>10/);assert.match(java,/MAX_UPLOAD_BYTES=50_000_000L/);
+ assert.match(java,/total>MAX_UPLOAD_BYTES/);assert.match(java,/web\.restoreState\(saved\)/);
+ assert.doesNotMatch(java,/addJavascriptInterface|onReceivedSslError|setAllowFileAccess\(true\)/);
+ const manifest=readFileSync(new URL('../android/app/src/main/AndroidManifest.xml',import.meta.url),'utf8');
+ assert.match(manifest,/android:icon="@mipmap\/ic_launcher"/);
+ assert.match(manifest,/android:label="Vignan Vidyanikethan AI"/);
+});

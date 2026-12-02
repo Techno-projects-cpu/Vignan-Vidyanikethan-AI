@@ -215,3 +215,10 @@ test('freshness and explicit web lookups use search, not canned greetings',async
  for(const query of ['search the web for science fairs','latest science news','current weather in Guntur','look this up online'])assert.equal(requestsWebSearch(query),true);
  for(const query of ['hey Vignan help me','explain photosynthesis','I studied today'])assert.equal(requestsWebSearch(query),false);
 });
+
+test('configured general-web indexes can run with the limited keyless sources disabled',async()=>{
+ const calls=[];
+ const result=await searchOutside('science',{includeKeyless:false,tavilyKey:'fixture',fetchImpl:async(url)=>{calls.push(String(url));return new Response(JSON.stringify({results:[{title:'Evidence',url:'https://example.org/evidence',content:'Source'}]}));}});
+ assert.equal(calls.length,1);assert.match(calls[0],/api.tavily.com/);
+ assert.deepEqual(result.providers,['Tavily Web Search']);
+});

@@ -24,7 +24,17 @@ jobs:
           gradle-version: '8.9'
       - name: Build installable preview
         working-directory: android
-        run: gradle --no-daemon assembleDebug lintDebug
+        run: |
+          set +e
+          gradle --no-daemon assembleDebug lintDebug > ../android-build.log 2>&1
+          result=$?
+          cat ../android-build.log
+          if [ "$result" -ne 0 ]; then
+            grep -E 'error:|Error:|What went wrong|Execution failed|A failure occurred|Android resource linking failed|Could not |Cannot |requires |not found|Lint found' ../android-build.log | head -30 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$result"
       - uses: actions/upload-artifact@v4
         with:
           name: vignan-android-preview
@@ -37,11 +47,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk vignan-study-preview.apk
-          if gh release view android-preview-v2.53.0; then
+          if gh release view android-preview-v2.59.0; then
             echo "Version already published; do not replace signed binaries. Bump the release tag for a new preview."
             exit 0
           fi
-          if ! gh release view android-preview-v2.53.0; then
-            gh release create android-preview-v2.53.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.53.0 preview" --notes-file android/RELEASE_NOTES.md
+          if ! gh release view android-preview-v2.59.0; then
+            gh release create android-preview-v2.59.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.59.0 preview" --notes-file android/RELEASE_NOTES.md
           fi
-          gh release upload android-preview-v2.53.0 vignan-study-preview.apk
+          gh release upload android-preview-v2.59.0 vignan-study-preview.apk

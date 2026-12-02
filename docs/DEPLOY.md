@@ -371,3 +371,33 @@ question. When the primary model fails, normal online chat displays an explicit
 AI-unavailable response rather than silently using unrelated built-in notes.
 Offline mode keeps its deterministic study tools. No /ai route or start-page
 split has been implemented as part of this correction.
+
+### Broader search indexes and Android 2.59
+
+The APK uses the same Render backend as the website; provider keys are never
+bundled. Wikipedia + DuckDuckGo Instant Answers are a deliberately limited,
+keyless fallback, not a full ranked web index. Optional separate search credentials:
+
+- `STUDY_AI_BRAVE_SEARCH_API_KEY`: Brave Web Search (existing adapter).
+- `STUDY_AI_TAVILY_API_KEY`: Tavily basic search, raw content/answer disabled.
+- `STUDY_AI_SERPER_API_KEY`: Serper's Google-backed organic results API.
+
+Each requires its own provider account and is subject to provider quotas/pricing;
+Groq/OpenRouter credentials do not activate them. None are configured by this patch.
+Configured indexes run in parallel under the shared search timeout. Successful
+results interleave, deduplicate, retain source labels, and survive another provider
+failing. Response size guards, fixed HTTPS endpoints, redirect rejection and safe
+result URL validation remain. Health lists only configured sources. Disabling the
+legacy `STUDY_AI_WIKIPEDIA_SEARCH` flag disables both keyless sources, not separately
+configured full-web indexes. A custom SEARCH_URL retains its explicit override.
+
+Ordinary greetings remain API-first with no web request. Explicit “search the web”,
+“search online”, “latest”, etc. request available web sources before model synthesis
+when web search is enabled. Sources are linked; absent live results are not replaced
+with invented fresh evidence. This English request detector isn't full multilingual
+intent understanding or proof that an index covers every site.
+
+Install the new preview APK for launcher/header/splash/file-picker changes, AND
+redeploy Render from main for search changes. Keep device storage exports before
+uninstalling an older preview: CI debug signing keys may differ. Physical device
+validation and persistent production signing remain separate release gates.
