@@ -352,3 +352,22 @@ set `STUDY_AI_GROQ_MODEL=openai/gpt-oss-120b` in Render. OpenRouter remains
 `openrouter/free`; availability/model selection is controlled by OpenRouter, not a
 quality guarantee. Key rotation and shared provider deadline are unchanged. A larger
 model may have different latency/quotas. No real keys were added or tested here.
+
+### Vercel frontend API bridge (2.57.1 / cache 109)
+
+The verified frontend hostname is `vignanvidyanikethanai.vercel.app`.
+`vercel.json` now externally rewrites `/api/:path*` to the existing Render
+backend at `https://vignan-vidyanikethan-ai-1.onrender.com/api/:path*`.
+This is not a backend migration; keys and persistent storage stay on Render.
+The backend explicitly allows that exact frontend Origin, not arbitrary Vercel
+previews, forwarded hosts or lookalike domains. Existing auth CSRF checks remain.
+Deploy BOTH main on Render and the updated Vercel configuration: an older Render
+backend may reject proxied POSTs until it includes the exact-origin allowance.
+A Vercel static READY status alone never establishes functioning AI APIs.
+Render cold starts and upstream quotas still affect the Vercel frontend.
+
+The school-note matcher no longer treats the single word Vignan as a school
+question. When the primary model fails, normal online chat displays an explicit
+AI-unavailable response rather than silently using unrelated built-in notes.
+Offline mode keeps its deterministic study tools. No /ai route or start-page
+split has been implemented as part of this correction.

@@ -89,7 +89,7 @@ test("account HTTP endpoints enforce CSRF, safe cookies, rate limits and preserv
   const robots = await get("/robots.txt");
   assert.equal(robots.status, 200);
   assert.match(await robots.text(), /Sitemap: https:/);
-  const icon = await get("/icons/icon.svg?v=108");
+  const icon = await get("/icons/icon.svg?v=109");
   assert.equal(icon.status, 200);
   assert.match(icon.headers.get("content-type"), /^image\/svg\+xml/);
 
@@ -141,6 +141,9 @@ test("account HTTP endpoints enforce CSRF, safe cookies, rate limits and preserv
   assert.notEqual((await post("/api/ai", { messages: [{ role: "user", content: "Hello" }] }, { csrf: "" })).status, 403);
   assert.notEqual((await post("/api/search", { query: "textbook" }, { csrf: "" })).status, 403);
   assert.equal((await post("/api/ai", { messages: [] }, { csrf: "", origin: "https://attacker.example" })).status, 403);
+  assert.notEqual((await post("/api/ai", {messages:[]}, {origin:"https://vignanvidyanikethanai.vercel.app"})).status,403,"approved Vercel frontend reaches the backend");
+  assert.equal((await post("/api/ai", {messages:[]}, {origin:"https://vignanvidyanikethanai.vercel.app.attacker.example"})).status,403);
+  assert.equal((await post("/api/auth/login", {}, {origin:"https://vignanvidyanikethanai.vercel.app",csrf:"",token:""})).status,403,"Vercel auth still requires CSRF");
 
   const loggedOut = await post("/api/auth/logout", {}, { csrf, session: session2 });
   assert.equal(loggedOut.status, 200);

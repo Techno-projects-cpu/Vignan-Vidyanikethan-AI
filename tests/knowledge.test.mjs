@@ -147,3 +147,10 @@ test("multi-part splitting ignores one-part questions", async () => {
   assert.equal(questionParts("Who won in 1994 and who was runner-up?").length, 2);
   assert.ok(questionParts("Why did the Cold War end; what changed for India?").length === 2);
 });
+
+test('addressing Vignan is not a request for school notes',()=>{
+ for(const query of ['hey Vignan','Vignan explain gravity','Vignan solve 2+2','hey Vignan help me']){
+  assert.notEqual(knowledgeTopicAnswer(query)?.topics?.[0],'school',query);
+ }
+ assert.equal(knowledgeTopicAnswer('Tell me about Vignan Vidyanikethan school')?.topics?.[0],'school');
+});

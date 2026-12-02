@@ -101,7 +101,7 @@ let activePageFetches = 0;
 const SEARCH_TOKEN = env("SEARCH_TOKEN");
 const SEARCH_TOKEN_HEADER = env("SEARCH_TOKEN_HEADER") || "Authorization";
 const ALLOWED_ORIGINS = new Set(
-  String(env("ALLOWED_ORIGINS") || "")
+  ("https://vignanvidyanikethanai.vercel.app," + String(env("ALLOWED_ORIGINS") || ""))
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),

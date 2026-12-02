@@ -3,10 +3,10 @@
  * a student logs in, registers, or chooses guest mode. Guest mode is available
  * even when the account server is asleep or the device is offline.
  */
-import { clearReferral, getSession, login, register } from "./auth.js?v=108";
-import { newPasswordProblem } from "./password-policy.js?v=108";
-import { setupStartup } from "./startup.js?v=108";
-import { showToast } from "./ui.js?v=108";
+import { clearReferral, getSession, login, register } from "./auth.js?v=109";
+import { newPasswordProblem } from "./password-policy.js?v=109";
+import { setupStartup } from "./startup.js?v=109";
+import { showToast } from "./ui.js?v=109";
 
 const GUEST_SESSION_KEY = "vignan_guest_session";
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
@@ -137,7 +137,7 @@ function removeAuthParameter() {
 }
 function loadApp() {
   if (!appModulePromise) {
-    appModulePromise = import("./app.js?v=108").catch((error) => {
+    appModulePromise = import("./app.js?v=109").catch((error) => {
       appModulePromise = null;
       throw error;
     });
