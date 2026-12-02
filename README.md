@@ -67,7 +67,7 @@ the code and the tests. That is disclosed on the judge page too, because a scien
 project should not leave a judge to guess. What makes the claims checkable is not who typed
 the code: it is `npm run check`, which runs the secret scanner, the tests, the precache
 build and an offline simulation with the network switched off, and fails the build when
-something is missing. [`docs/CHECKLIST.md`](./docs/CHECKLIST.md) lists the checks that still need a human and a phone.
+something is missing. [`docs/CHECKLIST.md`](./docs/CHECKLIST.md) lists the checks that still need a human and a phone, and [`docs/DEMO.md`](./docs/DEMO.md) is the script for showing it to a room.
 
 ## Where the ideas came from
 
