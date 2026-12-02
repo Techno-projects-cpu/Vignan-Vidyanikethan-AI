@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://vignan-vidyanikethan-ai-1.onrender.com/api/:path*"
+    },
+    {
+      "source": "/:screen(ai|library|quiz|exam|flashcards|code|progress|friends|hall|play|studio|settings)",
+      "destination": "/index.html"
     }
   ]
 }

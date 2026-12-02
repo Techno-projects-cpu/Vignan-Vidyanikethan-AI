@@ -201,10 +201,19 @@ export function viewportBox({ viewportHeight, viewportOffset, innerHeight } = {}
  */
 export const KEYBOARD_MIN = 120;
 
-/** Start is the default document, not a query-string destination. */
+/** Canonical routes for every app screen. Start is the bare root. */
+export const APP_ROUTES = Object.freeze({start:"/",ask:"/ai",library:"/library",quiz:"/quiz",exam:"/exam",flashcards:"/flashcards",code:"/code",progress:"/progress",friends:"/friends",chat:"/hall",play:"/play",studio:"/studio",settings:"/settings"});
+export function viewFromUrl(href) {
+  const url = new URL(href);
+  const legacy = url.searchParams.get("view");
+  if (Object.hasOwn(APP_ROUTES, legacy)) return legacy;
+  if (url.searchParams.get("ask")) return "ask";
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  return Object.keys(APP_ROUTES).find(view => APP_ROUTES[view] === path) || "start";
+}
 export function viewUrl(href, view) {
   const url = new URL(href);
-  if (view === "start") url.searchParams.delete("view");
-  else url.searchParams.set("view", view);
+  url.pathname = Object.hasOwn(APP_ROUTES, view) ? APP_ROUTES[view] : APP_ROUTES.start;
+  url.searchParams.delete("view");
   return url;
 }

@@ -1558,3 +1558,30 @@ invented. Artifact download from Actions is blocked in sandbox by Azure host egr
 explicit workflow_dispatch publish_preview creates immutable GitHub preview assets
 from the selected revision. Old tags/assets are never overwritten. No bundled neural
 model, universal engine scraping, live search key/quota or physical Android claim.
+
+## 2.59.1 / cache v114 — all-screen clean routing
+
+Prior Start-only fix left other screens generating ?view=ask/quiz/etc. Replace the
+entire view-query convention with APP_ROUTES in js/shell.js: root Start, /ai assistant,
+/library, /quiz, /exam, /flashcards, /code, /progress, /friends, /hall (student chat),
+/play, /studio, /settings. Every view is covered by a route parity test. Navigation
+removes only the obsolete view parameter and preserves unrelated parameters/hash.
+Startup resolves the path, legacy view bookmarks and shared ask drafts; normalises
+URL rather than overwriting a deep link with Start. Referral links, PWA shortcuts
+and Welcome studio link use paths. No extension/filename or view-query is generated.
+
+Render serves index.html only for the explicit known app route set, redirects old
+view bookmarks and app trailing slashes, retains static public pages and normal 404s.
+Vercel explicitly rewrites the same app screens to index.html while preserving the
+existing /api proxy. Legacy query links still resolve client-side on static hosting.
+Assets resolve from the root-level paths; offline worker fallback still serves cached
+index.html. Fixed inherited-property lookups in server alias maps (unknown names such
+as constructor must not become a function-valued file path). APK binary unchanged:
+its hosted WebView receives the new route code after Render redeployment/cache update.
+
+Validation: 875 tests + secrets/offline PASS. Real HTTP integration requests every
+route, checks old-query/trailing-slash redirects and Vercel mapping coverage. Chromium
+tablet rendered test tools/check-clean-routes.mjs opens all 13 screens directly,
+verifies legacy ?view=ask -> /ai, real Library button navigation and /ai offline reload;
+no page errors. Query/hash/referral unit coverage retained. This is not a claim of
+live-host rollout or a new native APK build.

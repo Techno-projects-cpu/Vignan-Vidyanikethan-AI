@@ -1,3 +1,4 @@
+import { APP_ROUTES } from "../js/shell.js";
 /**
  * The landing page.
  *
@@ -162,7 +163,7 @@ test("every link on the page goes somewhere real", () => {
   const missing = [];
   for (const link of new Set(links)) {
     const file = link === "./" ? "index.html" : link.replace(/^\.\//, "");
-    if (!existsSync(`${root}/${file}`) && !existsSync(`${root}/${file}.html`)) missing.push(link);
+    if (!Object.values(APP_ROUTES).includes("/"+file) && !existsSync(`${root}/${file}`) && !existsSync(`${root}/${file}.html`)) missing.push(link);
   }
   assert.deepEqual(missing, [], `dead links: ${missing.join(", ")}`);
   // The two calls to action are the app and the judge page, in that order.

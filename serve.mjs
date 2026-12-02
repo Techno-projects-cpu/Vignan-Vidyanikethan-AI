@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { APP_ROUTES, viewFromUrl, viewUrl } from "./js/shell.js";
 import { createDebateService } from "./server/debate-rooms.mjs";
 import { createLocalDebateStore, createSupabaseDebateStore } from "./server/debate-store.mjs";
 /**
@@ -1561,7 +1562,15 @@ async function serveStatic(request, response, pathname) {
   // name. /blog/ already resolves as a directory; the rest are spelled out so
   // that /blog and /writing work without the trailing slash.
   const requested = decoded.replace(/^\/+/, "");
+  const appPath = "/" + requested.replace(/\/$/, "");
+  const isAppPath = Object.values(APP_ROUTES).includes(appPath) || requested === "index.html";
+  const navigationUrl = new URL(request.url, "http://local");
+  if (isAppPath && (navigationUrl.searchParams.has("view") || (requested.endsWith("/") && requested !== ""))) {
+    const canonical = viewUrl(navigationUrl.href, viewFromUrl(navigationUrl.href));
+    response.writeHead(308, {Location:canonical.pathname + canonical.search}).end(); return;
+  }
   const ALIASES = {
+    ...Object.fromEntries(Object.values(APP_ROUTES).filter(route => route !== "/").map(route => [route.slice(1), "index.html"])),
     welcome: "welcome.html",
     "welcome/": "welcome.html",
     "blog/": "blog/index.html",
@@ -1572,7 +1581,7 @@ async function serveStatic(request, response, pathname) {
   // and its cards pointed at /check-an-ai-answer.html, which is a 404. The clean
   // address redirects to the canonical one instead.
   const DIRECTORY_ALIASES = { blog: "/blog/", writing: "/blog/" };
-  if (DIRECTORY_ALIASES[requested]) {
+  if (Object.hasOwn(DIRECTORY_ALIASES, requested)) {
     response.writeHead(308, { Location: DIRECTORY_ALIASES[requested] }).end();
     return;
   }
@@ -1584,7 +1593,7 @@ async function serveStatic(request, response, pathname) {
     const destination = requested === 'index.html' ? '/' : '/' + requested.replace(/(?:^|\/)index\.html$/, '/').replace(/\.html$/, '');
     response.writeHead(308, { ...baseSecurityHeaders(request), "Content-Security-Policy": CONTENT_SECURITY_POLICY, Location: destination + new URL(request.url,'http://local').search }).end();return;
   }
-  let relative = ALIASES[requested] || requested;
+  let relative = Object.hasOwn(ALIASES, requested) ? ALIASES[requested] : requested;
   if(relative && !path.extname(relative) && !relative.endsWith('/')) {
     try { if((await fs.stat(path.resolve(ROOT,relative+'.html'))).isFile()) relative += '.html'; } catch { /* normal 404 */ }
   }
