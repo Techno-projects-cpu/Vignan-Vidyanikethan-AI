@@ -241,3 +241,11 @@ backgrounds and Glass preserved), drawing-skill's small consistent ink shapes,
 and vox-director's read-not-run boundary (no paid voice/video pipeline). This is
 not a claim that third-party skill scripts ran or that new illustrations were
 produced. Lucide adds real local SVG assets with full license, not a skill runtime.
+
+## 2.62.0 study workspace
+Re-read the four recorded skills and applied their existing design discipline:
+bang-motion restraint (no dashboard counter/reveal spectacle), huashu palette lock
+(existing themes), drawing-skill consistent ink shapes (licensed Lucide, not a
+claim of newly generated illustration), vox-director read-not-run boundary (no
+video/key pipeline). Added original workspace interactions on top of the existing
+local SVG set; did not install/execute remote skill helper scripts.

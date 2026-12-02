@@ -10,12 +10,29 @@
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=118";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=118";
+import { CORE_STRINGS } from "./translations-core.js?v=119";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=119";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 
 const EN = {
+  "workspace.continue": "Continue studying",
+  "workspace.device": "Saved on this device · no account needed",
+  "workspace.waiting": "Your next chapter is waiting.",
+  "workspace.empty": "Make room for your first idea.",
+  "workspace.openHint": "Open a saved book in Library. Your reading place will appear here.",
+  "workspace.addHint": "Add a PDF, DOCX, PPTX or notes to start your personal study shelf.",
+  "workspace.library": "Open your library",
+  "workspace.add": "Add study material",
+  "workspace.resume": "CONTINUE READING",
+  "workspace.page": "Page {page}",
+  "workspace.bookmark": "Bookmark page",
+  "workspace.remove": "Remove bookmark",
+  "workspace.go": "Go to bookmark",
+  "workspace.focus": "Focus reading",
+  "workspace.exit": "Exit focus reading",
+  "workspace.position": "Reading position",
+  "workspace.session": "Bookmark applies to this reading session only.",
   "nav.ask": "Ask",
   "nav.library": "Library",
   "nav.quiz": "Quiz",
@@ -237,6 +254,23 @@ const EN = {
 };
 
 const TE = {
+  "workspace.continue": "చదువు కొనసాగించండి",
+  "workspace.device": "ఈ పరికరంలో సేవ్ చేయబడింది · ఖాతా అవసరం లేదు",
+  "workspace.waiting": "మీ తదుపరి పాఠం సిద్ధంగా ఉంది.",
+  "workspace.empty": "మీ మొదటి ఆలోచనతో ప్రారంభించండి.",
+  "workspace.openHint": "లైబ్రరీలో సేవ్ చేసిన పుస్తకాన్ని తెరవండి. చదివిన చోటు ఇక్కడ కనిపిస్తుంది.",
+  "workspace.addHint": "మీ అధ్యయనానికి PDF, DOCX, PPTX లేదా నోట్స్ జోడించండి.",
+  "workspace.library": "మీ లైబ్రరీ తెరవండి",
+  "workspace.add": "అధ్యయన విషయాన్ని జోడించండి",
+  "workspace.resume": "చదవడం కొనసాగించండి",
+  "workspace.page": "పేజీ {page}",
+  "workspace.bookmark": "పేజీ బుక్‌మార్క్ చేయండి",
+  "workspace.remove": "బుక్‌మార్క్ తొలగించండి",
+  "workspace.go": "బుక్‌మార్క్‌కి వెళ్ళండి",
+  "workspace.focus": "ఏకాగ్రతతో చదవండి",
+  "workspace.exit": "సాధారణ పఠనం",
+  "workspace.position": "చదువుతున్న స్థానం",
+  "workspace.session": "ఈ పఠన సమయంలో మాత్రమే బుక్‌మార్క్ ఉంటుంది.",
   "settings.languageKicker": "భాష",
   "settings.languageChoose": "మీ భాషను ఎంచుకోండి",
   "settings.languageSearch": "భాషల్లో వెతకండి",
@@ -423,6 +457,23 @@ const TE = {
 };
 
 const HI = {
+  "workspace.continue": "पढ़ाई जारी रखें",
+  "workspace.device": "इस डिवाइस पर सहेजा गया · खाते की ज़रूरत नहीं",
+  "workspace.waiting": "आपका अगला अध्याय तैयार है।",
+  "workspace.empty": "अपने पहले विचार से शुरू करें।",
+  "workspace.openHint": "लाइब्रेरी में सहेजी किताब खोलें। पढ़ने की जगह यहाँ दिखाई देगी।",
+  "workspace.addHint": "अपनी पढ़ाई के लिए PDF, DOCX, PPTX या नोट्स जोड़ें।",
+  "workspace.library": "अपनी लाइब्रेरी खोलें",
+  "workspace.add": "अध्ययन सामग्री जोड़ें",
+  "workspace.resume": "पढ़ना जारी रखें",
+  "workspace.page": "पृष्ठ {page}",
+  "workspace.bookmark": "पृष्ठ बुकमार्क करें",
+  "workspace.remove": "बुकमार्क हटाएँ",
+  "workspace.go": "बुकमार्क पर जाएँ",
+  "workspace.focus": "ध्यान से पढ़ें",
+  "workspace.exit": "सामान्य पठन",
+  "workspace.position": "पढ़ने की स्थिति",
+  "workspace.session": "बुकमार्क केवल इस पठन सत्र के लिए है।",
   "settings.languageKicker": "भाषा",
   "settings.languageChoose": "अपनी भाषा चुनें",
   "settings.languageSearch": "भाषाओं में खोजें",

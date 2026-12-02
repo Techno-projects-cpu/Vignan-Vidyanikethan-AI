@@ -1663,3 +1663,53 @@ Update English/Telugu/Hindi labels; Android native picker MIME needs new 2.61 AP
 slide order/searchable chunks pass, prior DOCX/chat browser gate passes. No claim
 of physical-device validation or PowerPoint layout rendering. Render deployment
 remains user controlled; new versioned module is included in offline cache.
+
+## 2.62.0 / cache v119 — coordinated study workspace
+
+User selected all four proposed upgrades. Improve existing systems rather than
+introducing duplicate menus/readers or a component framework:
+
+- **Command menu:** unordered multiword matching (e.g. `powerpoint upload`), live
+  result count/keyboard instructions, Home/End within results, Start and Studio
+  destinations, active-page semantics and locally bundled Lucide navigation icons.
+  Existing arrows/Enter/Escape/focus trap and Ctrl/Cmd+K retained. Fixed the real
+  double-toggle bug: premium key handler now respects `defaultPrevented` from
+  the main shortcut handler. Both handlers previously could toggle Ctrl+K.
+- **Reader:** one persistent bookmark per book with return/remove actions; labelled
+  position progress, visible type-size readout alongside existing A-/A+, and
+  reversible focus reading that hides page list/notes without deleting drafts.
+  Citation opening still overrides resume; non-contiguous page labels preserved.
+  New bookmark/reader labels translated in English/Telugu/Hindi, existing fallback
+  policy retained for other languages (not full 33-language translation coverage).
+- **Study shelf:** Start shows up to three saved, previously opened books ordered
+  by last visit; resume uses existing reader state. First-visit/no-reading state
+  offers Library, not invented progress. Deleted books excluded. Existing books
+  without timestamps remain eligible after books with timestamps. Position refreshed
+  when closing reader and opening Start. No content uploaded or new analytics.
+- **Visual finish:** existing licensed Lucide sprite now used in Library/Quiz/Settings
+  headers and command navigation; themed panels, deliberate spacing, focus rings,
+  wrapped controls and minimum 44px form/reader controls. Reuse existing 60/30/10
+  theme tokens and reduced-motion-aware shell, no new animation loop/framework/CDN.
+  Preserve Glass default, Minimal, backgrounds and all 17 themes.
+- **Found during screenshot review:** `safeUrl('')`/undefined could resolve to this
+  site's current address, producing a bogus original-web-source reader link for
+  local books. Reject missing/blank/non-string addresses; regression added.
+
+Read docs/SKILLS.md and existing licence record before implementation. Four skills
+inform restraint, one palette, consistent ink shapes and no paid video pipeline;
+no external skill scripts executed. No new source dependency: Lucide assets were
+already pinned/licensed locally; implementation CSS/JS is original. No native
+wrapper changes/APK rebuild or data-schema migration required. Local-storage
+bookmarks/history may not persist where browser storage is blocked; reading still
+works, bookmark warns that it is session-only. This does not repair historical
+broken indexes or claim all other app bugs are gone.
+
+Verification: 886 tests + secrets/offline/syntax/diff pass. Real Chromium workspace
+gate covers no-reading state/returning shelf, actual Ctrl+K, unordered search and
+keyboard selection, Studio clean URL, non-contiguous resume/bookmark/progress/focus,
+reload persistence, no fake source, and Start/Library/Quiz/Settings plus reader
+at 390/768/1366 widths without horizontal overflow/page errors. Screenshots reviewed
+for phone shelf and focused reader. Existing appearance gate: all17themes/tenpaintings,
+background independence and Minimal persistence pass. Actual PPTX and DOCX imports,
+chat timeout/Stop/retry fixture and ten-book/50MB batch regression pass. Mocked AI,
+no physical-device/live-provider proof. Render deployment remains user-controlled.

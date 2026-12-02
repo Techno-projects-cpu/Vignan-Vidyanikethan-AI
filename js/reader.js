@@ -1,8 +1,8 @@
 /** Page-level textbook reader used by every citation. */
 
-import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=118";
-import { t } from "./i18n.js?v=118";
-import { downloadBlob, safeUrl, truncate } from "./util.js?v=118";
+import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=119";
+import { t } from "./i18n.js?v=119";
+import { downloadBlob, safeUrl, truncate } from "./util.js?v=119";
 import {
   addNote,
   notesFor,
@@ -12,26 +12,45 @@ import {
   readNotes,
   removeNote,
   writeNotes,
-} from "./notes.js?v=118";
+} from "./notes.js?v=119";
 
 const LAST_PAGE_PREFIX = "vignan.reader.page.";
 
 /** Where this device stopped reading a book. Citations never use this. */
-export function lastReadPage(bookId, storage = globalThis.localStorage) {
+export function lastReadPage(bookId, storage) {
   try {
-    const value = Number(storage?.getItem(`${LAST_PAGE_PREFIX}${bookId}`));
-    return Number.isFinite(value) && value > 0 ? value : 0;
+    const value = Number((storage ?? globalThis.localStorage)?.getItem(`${LAST_PAGE_PREFIX}${bookId}`));
+    return Number.isSafeInteger(value) && value > 0 ? value : 0;
   } catch {
     return 0;
   }
 }
 
-function rememberReadPage(bookId, page, storage = globalThis.localStorage) {
+function rememberReadPage(bookId, page, storage) {
   try {
+    storage ??= globalThis.localStorage;
     storage?.setItem(`${LAST_PAGE_PREFIX}${bookId}`, String(Number(page) || 1));
+    storage?.setItem(`vignan.reader.at.${bookId}`, String(Date.now()));
   } catch {
     /* private mode: reading still works, it just does not resume */
   }
+}
+
+/** Only saved books actually opened on this device; deleted books never reappear. */
+export function readingShelf(books = [], storage) {
+  return books.map(book => {
+    try {
+      const store = storage ?? globalThis.localStorage;
+      const page = lastReadPage(book.id, store);
+      const at = Number(store?.getItem(`vignan.reader.at.${book.id}`)) || 0;
+      return {book, page, at};
+    } catch { return {book, page:0, at:0}; }
+  }).filter(item => item.page > 0).sort((a,b)=>b.at-a.at).slice(0,3);
+}
+
+export function readBookmark(bookId, storage) {
+  try { const page=Number((storage ?? globalThis.localStorage)?.getItem(`vignan.reader.bookmark.${bookId}`)); return Number.isSafeInteger(page)&&page>0?page:0; }
+  catch { return 0; }
 }
 
 /** Resolve a cited page number, which may not equal its position in pasted notes. */
@@ -135,7 +154,9 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   openPdf.target = "_blank";
   openPdf.rel = "noopener noreferrer";
   if (!pdfUrl) openPdf.classList.add("hidden");
-  controls.append(previous, pageLabel, next, sizeDown, sizeUp, askPage, openPdf);
+  const sizeLabel=element("span","reader-size-label", "");
+  sizeLabel.setAttribute("role","status");
+  controls.append(previous, pageLabel, next, sizeDown, sizeLabel, sizeUp, askPage, openPdf);
   if(pdfUrl){const download=element('a','button ghost small','Download original PDF');download.href=pdfUrl;download.download=String(book?.fileName||'textbook.pdf').replace(/[\/\\]/g,'_');controls.append(download);}
   const exportText=element('button','button ghost small','Export extracted text');exportText.type='button';
   exportText.addEventListener('click',()=>downloadBlob(new Blob([`${book?.title||'Document'}\nExtracted text — layout/images may differ from the original.\n\n`+pageList.map((p,i)=>`Page ${p.page||i+1}\n${p.text||''}`).join('\n\n')],{type:'text/plain;charset=utf-8'}),'document-extracted-text.txt'));controls.append(exportText);
@@ -148,6 +169,39 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     openOrigin.target = "_blank";
     openOrigin.rel = "noopener noreferrer";
     controls.appendChild(openOrigin);
+  }
+  const bookmark = element('button','button ghost small reader-bookmark',t('workspace.bookmark'));
+  const goBookmark = element('button','button ghost small reader-bookmark-go',t('workspace.go'));
+  const focus = element('button','button ghost small reader-focus-toggle',t('workspace.focus'));
+  for(const button of [bookmark,goBookmark,focus]) button.type='button';
+  let bookmarked=readBookmark(bookId);
+  bookmark.addEventListener('click',()=>{
+    const page=Number(pageList[current-1]?.page)||current;
+    const next=bookmarked===page?0:page;
+    try { localStorage.setItem(`vignan.reader.bookmark.${bookId}`,String(next)); }
+    catch { showToast(t('workspace.session'),'warning'); }
+    bookmarked=next;paintReadingTools();
+  });
+  goBookmark.addEventListener('click',()=>render(pageIndexForCitation(pageList,bookmarked)+1,search.value));
+  focus.setAttribute('aria-pressed','false');
+  focus.addEventListener('click',()=>{
+    const enabled=wrapper.classList.toggle('reader-focus');
+    focus.setAttribute('aria-pressed',String(enabled));
+    focus.textContent=enabled?t('workspace.exit'):t('workspace.focus');
+  });
+  controls.append(bookmark,goBookmark,focus);
+  const readingProgress=document.createElement('progress');
+  readingProgress.className='reader-progress';readingProgress.max=pageList.length;
+  readingProgress.setAttribute('aria-label',t('workspace.position'));
+  function paintReadingTools(){
+    const page=Number(pageList[current-1]?.page)||current;
+    const selected=bookmarked===page;
+    bookmark.setAttribute('aria-pressed',String(selected));
+    bookmark.textContent=selected?t('workspace.remove'):t('workspace.bookmark');
+    goBookmark.disabled=!bookmarked||!pageList.some((p,i)=>Number(p.page||i+1)===bookmarked);
+    goBookmark.textContent=bookmarked?`${t('workspace.go')} · ${t('workspace.page',{page:bookmarked})}`:t('workspace.go');
+    readingProgress.value=current;
+    readingProgress.setAttribute('aria-valuetext',`${current} of ${pageList.length} pages`);
   }
   toolbar.append(title, controls);
   const searchWrap = element("label", "reader-search");
@@ -198,7 +252,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   const exportNotes = element("button", "button ghost small", t("reader.notesExport"));
   exportNotes.type = "button";
   notesBlock.append(notesHead, noteInput, noteRow, noteHint, noteList, exportNotes);
-  content.append(toolbar, searchWrap, pageText, sourceNote, notesBlock);
+  content.append(toolbar, readingProgress, searchWrap, pageText, sourceNote, notesBlock);
   wrapper.append(sidebar, content);
 
   const pageButtons = pageList.map((page, index) => {
@@ -306,6 +360,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     if (book?.type==='pdf') sourceNote.textContent += ' · Extracted text view. Open the original PDF for images, tables and page layout.';
     paintNotes(page);
     rememberReadPage(bookId, page.page || current);
+    paintReadingTools();
     if (pdfUrl) openPdf.href = `${pdfUrl}#page=${page.page || current}`;
     pageButtons.forEach((button, index) => button.classList.toggle("active", index + 1 === current));
     qs(".reader-pages", wrapper)?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
@@ -355,6 +410,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   let size = readSize();
   function applySize() {
     pageText.style.fontSize = `${size}px`;
+    sizeLabel.textContent=`${size}px`;
     sizeDown.disabled = size <= SIZES[0];
     sizeUp.disabled = size >= SIZES[SIZES.length - 1];
     try {
@@ -401,6 +457,7 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     className: "reader-modal",
     onClose: () => {
       document.removeEventListener("keydown", onKey);
+      window.dispatchEvent(new CustomEvent("vignan:reading-updated"));
       if (pdfUrl) setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
     },
   });

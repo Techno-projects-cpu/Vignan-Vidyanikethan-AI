@@ -76,7 +76,7 @@ test("an unsaved note survives turning the page, and still is not a note", () =>
 
 test("the reader can hand the page to Ask without sending anything", () => {
   assert.match(reader, /const askPage = element\("button", "button ghost small", t\("reader\.askPage"\)\)/);
-  assert.match(reader, /controls\.append\(previous, pageLabel, next, sizeDown, sizeUp, askPage, openPdf\)/);
+  assert.match(reader, /controls\.append\(previous, pageLabel, next, sizeDown, sizeLabel, sizeUp, askPage, openPdf\)/);
   assert.match(reader, /window\.dispatchEvent\(new window\.CustomEvent\("vignan:ask-page"/);
   assert.match(reader, /closeModal\(\);/, "the reader closes so the composer is visible");
   const app = readFileSync(fileURLToPath(new URL("../js/app.js", import.meta.url)), "utf8");
@@ -86,4 +86,27 @@ test("the reader can hand the page to Ask without sending anything", () => {
   assert.match(handler, /input\.value = String\(event\.detail\?\.question \|\| ""\)/);
   assert.match(handler, /setView\("ask"\)/);
   assert.doesNotMatch(handler, /requestSubmit|handleAsk/, "nothing is sent without a tap on Send");
+});
+
+
+test('reading shelf only includes saved opened books and sorts by last visit',async()=>{
+ const {readingShelf,readBookmark,lastReadPage}=await import('../js/reader.js');
+ const values=new Map([['vignan.reader.page.a','12'],['vignan.reader.at.a','100'],['vignan.reader.page.b','2'],['vignan.reader.at.b','200'],['vignan.reader.page.removed','3'],['vignan.reader.bookmark.a','14']]);
+ const storage={getItem:key=>values.get(key)??null};
+ assert.deepEqual(readingShelf([{id:'a'},{id:'b'},{id:'new'}],storage).map(i=>i.book.id),['b','a']);
+ assert.equal(readBookmark('a',storage),14);
+ assert.equal(lastReadPage('new',storage),0);
+ values.set('vignan.reader.page.a','1.5');assert.equal(lastReadPage('a',storage),0);
+ values.set('vignan.reader.bookmark.a','-1');assert.equal(readBookmark('a',storage),0);
+ const blocked={getItem(){throw new Error('blocked');}};
+ assert.deepEqual(readingShelf([{id:'a'}],blocked),[]);
+ assert.equal(readBookmark('a',blocked),0);
+});
+
+
+test('absent source addresses cannot turn into spurious links to the current site',async()=>{
+ const {safeUrl}=await import('../js/util.js');
+ for(const value of ['', '   ', undefined, null])assert.equal(safeUrl(value),null);
+ assert.equal(safeUrl('javascript:alert(1)'),null);
+ assert.equal(safeUrl('https://example.org/book'),'https://example.org/book');
 });

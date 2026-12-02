@@ -36,3 +36,9 @@ Fourteen icons in `assets/icons/study.svg` are vendored from Lucide commit `7541
 The same MIT-licensed fflate module is also used by `js/pptx.js` for bounded,
 locally selected PPTX slide-text extraction. No presentation viewer or external
 Office service is bundled or contacted.
+
+### Study workspace 2.62.0
+The already-pinned Lucide sprite above is reused in command-menu navigation and
+Library/Quiz/Settings headings. Study shelf, bookmark/focus/progress reader tools,
+command matching and finishing CSS are original code; no additional UI framework,
+CDN, paid component, remote font, telemetry or skill runtime was installed.
