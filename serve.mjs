@@ -98,6 +98,9 @@ const searchRequestTimes = [];
 let activeSearches = 0;
 const SEARCH_READ_PAGES = Math.min(4, Math.max(0, Number(env("SEARCH_READ_PAGES") || 2) || 2));
 let activePageFetches = 0;
+const WEB_INDEX_SOURCES = [env("BRAVE_SEARCH_API_KEY") && "Brave Web Search", env("TAVILY_API_KEY") && "Tavily Web Search", env("SERPER_API_KEY") && "Serper Google Search"].filter(Boolean);
+const SEARCH_SOURCES = [...WEB_INDEX_SOURCES, ...(WIKIPEDIA_SEARCH ? ["Wikipedia", "DuckDuckGo Instant Answers"] : [])];
+const APP_VERSION = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 const SEARCH_TOKEN = env("SEARCH_TOKEN");
 const SEARCH_TOKEN_HEADER = env("SEARCH_TOKEN_HEADER") || "Authorization";
 const ALLOWED_ORIGINS = new Set(
@@ -914,7 +917,7 @@ async function handleSearch(request, response) {
     return;
   }
   if (!SEARCH_URL || body.kind === "books") {
-    if (!WIKIPEDIA_SEARCH) {
+    if (!SEARCH_SOURCES.length) {
       sendError(response, 503, "Web search is disabled on this server.");
       return;
     }
@@ -934,7 +937,7 @@ async function handleSearch(request, response) {
     searchRequestTimes.push(now);
     activeSearches += 1;
     try {
-      const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY") });
+      const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY"), tavilyKey: env("TAVILY_API_KEY"), serperKey: env("SERPER_API_KEY"), includeKeyless: WIKIPEDIA_SEARCH });
       let results = outside.results;
       if (body.kind !== "books" && body.read !== false) results = await readSearchPassages(results);
       const providers = outside.providers.length ? outside.providers : ["Wikipedia"];
@@ -1095,7 +1098,7 @@ function buildInfo() {
 function health() {
   return {
     ok: true,
-    version: "2.53.0",
+    version: APP_VERSION,
     // `version` is what the code says; `build` is what the host says it built.
     // When those two disagree with the repository, the deploy target is wrong,
     // not the code.
@@ -1111,9 +1114,9 @@ function health() {
       cooldownMs: KEY_COOLDOWN_MS,
       studentKeyFallback: STUDENT_KEY_FALLBACK,
     },
-    search: Boolean(SEARCH_URL || WIKIPEDIA_SEARCH),
-    searchProvider: SEARCH_URL ? "configured" : WIKIPEDIA_SEARCH ? "Wikipedia + DuckDuckGo" : null,
-    searchSources: SEARCH_URL ? ["configured"] : WIKIPEDIA_SEARCH ? ["Wikipedia", "DuckDuckGo"] : [],
+    search: Boolean(SEARCH_URL || SEARCH_SOURCES.length),
+    searchProvider: SEARCH_URL ? "configured" : SEARCH_SOURCES.join(" + ") || null,
+    searchSources: SEARCH_URL ? ["configured"] : SEARCH_SOURCES,
     languages: LANGUAGE_CODES,
     linkReading: true,
     accounts: accountsBackend !== "unavailable",
@@ -1327,11 +1330,11 @@ function setupPage() {
     </ol>
 
     <div class="facts">
-      <div><span>release</span><strong>2.53.0</strong></div>
+      <div><span>release</span><strong>${escapeHtml(APP_VERSION)}</strong></div>
       <div><span>accounts backend</span><strong>${escapeHtml(accountsBackend)}</strong></div>
       <div><span>friends &amp; chat</span><strong>${escapeHtml(socialStore ? socialStore.backend : "unavailable")}</strong></div>
       <div><span>offline mode</span><strong>ready</strong></div>
-      <div><span>web fallback</span><strong>${SEARCH_URL || WIKIPEDIA_SEARCH ? "on" : "off"}</strong></div>
+      <div><span>web fallback</span><strong>${SEARCH_URL || SEARCH_SOURCES.length ? "on" : "off"}</strong></div>
       <div><span>server AI keys</span><strong>${AI_UPSTREAMS.length}</strong></div>
     </div>
 
@@ -1441,7 +1444,7 @@ async function handleAdminPage(request, response) {
     rows, total, search, page, pageSize,
     csrf: adminFormToken(session),
     backend: accountsBackend,
-    release: "2.53.0",
+    release: APP_VERSION,
     message: failure,
   });
   sendHtml(request, response, 200, html.html);
@@ -1844,7 +1847,7 @@ server.listen(PORT, HOST, () => {
   console.log(
     `Free AI router: ${AI_UPSTREAMS.length ? `${AI_PROVIDER_IDS.join(" → ")} (${AI_UPSTREAMS.length} providers)` : "not configured (offline engine only)"}`,
   );
-  console.log(`Web fallback: ${SEARCH_URL ? "configured provider" : WIKIPEDIA_SEARCH ? "Wikipedia + DuckDuckGo (no key)" : "disabled"}`);
+  console.log(`Web fallback: ${SEARCH_URL ? "configured provider" : SEARCH_SOURCES.join(" + ") || "disabled"}`);
   console.log(
     `Student accounts: ${accountsBackend === "supabase" ? "Supabase Auth + persistent sessions" : accountsBackend === "local" ? "local JSON store (scrypt-hashed)" : "unavailable — check Supabase configuration"}`,
   );

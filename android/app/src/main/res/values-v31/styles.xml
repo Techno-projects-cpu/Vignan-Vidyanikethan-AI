@@ -1,0 +1,8 @@
+<resources>
+ <style name="AppTheme" parent="BaseTheme">
+  <item name="android:navigationBarColor">#FAFAF8</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:windowSplashScreenBackground">@color/vignan_background</item>
+  <item name="android:windowSplashScreenAnimatedIcon">@drawable/vignan_logo</item>
+ </style>
+</resources>

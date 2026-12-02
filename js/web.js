@@ -1,4 +1,4 @@
-import { withNetworkDeadline } from "./util.js?v=112";
+import { withNetworkDeadline } from "./util.js?v=113";
 /**
  * Optional, explicitly enabled web fallback.
  *
@@ -8,8 +8,8 @@ import { withNetworkDeadline } from "./util.js?v=112";
  * can turn it off; configured JSON search providers remain optional.
  */
 
-import { safeUrl, truncate } from "./util.js?v=112";
-import { LANGUAGE_CODES } from "./languages.js?v=112";
+import { safeUrl, truncate } from "./util.js?v=113";
+import { LANGUAGE_CODES } from "./languages.js?v=113";
 
 function firstArray(data) {
   if (Array.isArray(data)) return data;
@@ -110,4 +110,10 @@ export function externalSearchUrl(query, provider = "duckduckgo") {
 
 export function searchWeb(query, settings = {}, options = {}) {
   return withNetworkDeadline(signal => searchWebInternal(query, settings, { ...options, signal }), { signal: options.signal, timeoutMs: 25000 });
+}
+
+
+/** Explicit online lookup/freshness requests; greetings never trigger a search. */
+export function requestsWebSearch(query = "") {
+ return /\b(?:search (?:the )?(?:web|internet)|(?:look|search) (?:it |this |that )?up online|search online|latest|today['’]?s|current (?:news|price|weather|events)|news (?:about|on))\b/i.test(String(query));
 }

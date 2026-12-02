@@ -178,3 +178,47 @@ test('full web search keeps the provider credential in the upstream server reque
  }});
  assert.equal(auth,'test-only-brave');assert.equal(results.length,1);assert.match(results[0].provider,/Brave/);assert.ok(!JSON.stringify(results).includes('test-only-brave'));
 });
+
+test('Tavily and Serper add real web-index adapters with private header authentication',async()=>{
+ const {searchTavily,searchSerper}=await import('../server/web-search.mjs');
+ const calls=[];
+ const fetchImpl=async(url,options)=>{
+  calls.push({url:String(url),...options});
+  return new Response(JSON.stringify(String(url).includes('tavily')?{results:[{title:'Official science',url:'https://science.example/topic',content:'Science evidence'}]}:{organic:[{title:'University',link:'https://university.example/research',snippet:'Research evidence'}]}));
+ };
+ const tavily=await searchTavily('science',{key:'fixture-private',fetchImpl});
+ const serper=await searchSerper('science',{key:'fixture-private',fetchImpl});
+ assert.equal(tavily[0].provider,'Tavily Web Search');assert.equal(serper[0].provider,'Serper Google Search');
+ assert.equal(calls[0].headers.Authorization,'Bearer fixture-private');assert.equal(calls[1].headers['X-API-KEY'],'fixture-private');
+ for(const call of calls){assert.ok(!call.url.includes('fixture-private'));assert.equal(call.redirect,'error');}
+ assert.ok(!JSON.stringify([tavily,serper]).includes('fixture-private'));
+ await assert.rejects(searchTavily('x',{key:'fixture-private',fetchImpl:async()=>new Response('denied',{status:429})}),/429/);
+ assert.deepEqual(await searchSerper('x'),[]);
+});
+
+test('broad web results are interleaved and a failed index does not hide working sources',async()=>{
+ const calls=[];
+ const result=await searchOutside('science',{braveKey:'fixture',tavilyKey:'fixture',serperKey:'fixture',fetchImpl:async(url)=>{
+  const host=new URL(url).hostname;calls.push(host);
+  if(host==='api.search.brave.com')return new Response('busy',{status:503});
+  if(host==='api.tavily.com')return new Response(JSON.stringify({results:Array.from({length:6},(_,i)=>({title:'Tavily '+i,url:`https://tavily-result.example/${i}`,content:'Evidence'}))}));
+  if(host==='google.serper.dev')return new Response(JSON.stringify({organic:[{title:'Serper',link:'https://serper-result.example/',snippet:'Evidence'}]}));
+  return new Response('{}');
+ }});
+ assert.ok(result.providers.includes('Tavily Web Search'));assert.ok(result.providers.includes('Serper Google Search'));
+ assert.ok(result.results.slice(0,2).some(r=>r.provider==='Serper Google Search'));
+ assert.ok(result.errors.some(e=>e.startsWith('Brave')));assert.ok(calls.includes('google.serper.dev'));
+});
+
+test('freshness and explicit web lookups use search, not canned greetings',async()=>{
+ const {requestsWebSearch}=await import('../js/web.js');
+ for(const query of ['search the web for science fairs','latest science news','current weather in Guntur','look this up online'])assert.equal(requestsWebSearch(query),true);
+ for(const query of ['hey Vignan help me','explain photosynthesis','I studied today'])assert.equal(requestsWebSearch(query),false);
+});
+
+test('configured general-web indexes can run with the limited keyless sources disabled',async()=>{
+ const calls=[];
+ const result=await searchOutside('science',{includeKeyless:false,tavilyKey:'fixture',fetchImpl:async(url)=>{calls.push(String(url));return new Response(JSON.stringify({results:[{title:'Evidence',url:'https://example.org/evidence',content:'Source'}]}));}});
+ assert.equal(calls.length,1);assert.match(calls[0],/api.tavily.com/);
+ assert.deepEqual(result.providers,['Tavily Web Search']);
+});

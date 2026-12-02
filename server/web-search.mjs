@@ -158,7 +158,7 @@ export async function searchDuckDuckGo(query, { fetchImpl = fetch, signal = Abor
  * One provider failing never hides the others, and a total failure is reported
  * to the caller instead of inventing results.
  */
-export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "" } = {}) {
+export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "", tavilyKey = "", serperKey = "", includeKeyless = true } = {}) {
   const trimmed = String(query || "").trim().slice(0, 300);
   if (!trimmed) return { results: [], providers: [], errors: ["empty-query"] };
   const signal = AbortSignal.timeout(timeoutMs);
@@ -168,10 +168,12 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
   const spoken = String(natural || trimmed).trim().slice(0, 300) || trimmed;
   const tasks = [
     ...(braveKey ? [["Brave Web Search",searchBrave(trimmed,{fetchImpl,signal,key:braveKey})]] : []),
-    ["Wikipedia", searchWikipedia(trimmed, { fetchImpl, signal, language })],
-    ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })],
+    ...(tavilyKey ? [["Tavily Web Search",searchTavily(trimmed,{fetchImpl,signal,key:tavilyKey})]] : []),
+    ...(serperKey ? [["Serper Google Search",searchSerper(trimmed,{fetchImpl,signal,key:serperKey})]] : []),
+    ...(includeKeyless ? [["Wikipedia", searchWikipedia(trimmed, { fetchImpl, signal, language })],
+    ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })]] : []),
   ];
-  if (edition !== "en" && includeSimpleEnglish) {
+  if (includeKeyless && edition !== "en" && includeSimpleEnglish) {
     // A non-English question benefits from an English encyclopedic article too.
     tasks.push(["Wikipedia (English)", searchWikipedia(trimmed, { fetchImpl, signal, language: "en" })]);
   }
@@ -189,8 +191,12 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
       errors.push(`${label}: ${outcome.reason?.message || "unavailable"}`);
     }
   });
-  let results = mergeSearchResults(lists, 6);
-  if (!results.length && includeSimpleEnglish && edition !== "simple") {
+  // Interleave successful sources: six results from the first index must not
+  // suppress every other configured index. Deduplicate after interleaving.
+  const interleaved=[];
+  for(let rank=0;rank<6;rank++)for(const list of lists)if(list[rank])interleaved.push(list[rank]);
+  let results = mergeSearchResults([interleaved], 6);
+  if (!results.length && includeKeyless && includeSimpleEnglish && edition !== "simple") {
     try {
       const simple = await searchWikipedia(trimmed, { fetchImpl, signal, host: "simple" });
       if (simple.length) {
@@ -230,4 +236,22 @@ export async function searchBooks(query,{fetchImpl=fetch,signal=AbortSignal.time
   if(parsed[0])results.push({...parsed[0],catalogueUrl:`https://www.gutenberg.org/ebooks/${book.id}`});
  }
  return {results,providers:['Project Gutenberg via Gutendex'],errors:[]};
+}
+
+
+/** Broad-web JSON APIs; keys never enter URLs or returned results. */
+async function postSearchJson(endpoint,body,{fetchImpl=fetch,signal,key,header}){
+ const response=await fetchImpl(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',[header]:key},body:JSON.stringify(body),signal,redirect:'error'});
+ if(!response.ok)throw new Error(`Search source returned HTTP ${response.status}`);
+ try{return JSON.parse(await limitedText(response));}catch{throw new Error('Search response was invalid or too large');}
+}
+export async function searchTavily(query,{fetchImpl=fetch,signal=AbortSignal.timeout(9000),key=''}={}){
+ if(!key)return [];
+ const data=await postSearchJson('https://api.tavily.com/search',{query:String(query).trim().slice(0,300),max_results:6,search_depth:'basic',include_answer:false,include_raw_content:false},{fetchImpl,signal,key:`Bearer ${key}`,header:'Authorization'});
+ return parseSearchResults((Array.isArray(data.results)?data.results:[]).map(result=>({title:result.title,url:result.url,snippet:result.content,provider:'Tavily Web Search'})),6);
+}
+export async function searchSerper(query,{fetchImpl=fetch,signal=AbortSignal.timeout(9000),key=''}={}){
+ if(!key)return [];
+ const data=await postSearchJson('https://google.serper.dev/search',{q:String(query).trim().slice(0,300),num:6},{fetchImpl,signal,key,header:'X-API-KEY'});
+ return parseSearchResults((Array.isArray(data.organic)?data.organic:[]).map(result=>({title:result.title,url:result.link,snippet:result.snippet,provider:'Serper Google Search'})),6);
 }

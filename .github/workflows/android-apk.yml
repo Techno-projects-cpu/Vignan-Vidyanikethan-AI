@@ -5,6 +5,11 @@ on:
   pull_request:
     paths: ['android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: 'Publish this exact revision as a debug-signed preview (never overwrite an existing release)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -24,24 +29,43 @@ jobs:
           gradle-version: '8.9'
       - name: Build installable preview
         working-directory: android
-        run: gradle --no-daemon assembleDebug lintDebug
+        run: |
+          set +e
+          gradle --no-daemon assembleDebug lintDebug > ../android-build.log 2>&1
+          result=$?
+          cat ../android-build.log
+          if [ "$result" -ne 0 ]; then
+            grep -E 'error:|Error:|What went wrong|Execution failed|A failure occurred|Android resource linking failed|Could not |Cannot |requires |not found|Lint found' ../android-build.log | head -30 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$result"
+      - name: Verify APK signature and checksum
+        run: |
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
+          cd android/app/build/outputs/apk/debug
+          sha256sum app-debug.apk > app-debug.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: vignan-android-preview
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/debug/*.sha256
           if-no-files-found: error
 
       - name: Publish explicitly labelled preview APK
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish_preview) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-android-preview]'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk vignan-study-preview.apk
-          if gh release view android-preview-v2.53.0; then
+          if gh release view android-preview-v2.59.0; then
             echo "Version already published; do not replace signed binaries. Bump the release tag for a new preview."
             exit 0
           fi
-          if ! gh release view android-preview-v2.53.0; then
-            gh release create android-preview-v2.53.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.53.0 preview" --notes-file android/RELEASE_NOTES.md
+          if ! gh release view android-preview-v2.59.0; then
+            gh release create android-preview-v2.59.0 --target "$GITHUB_SHA" --prerelease --title "Vignan Android 2.59.0 preview" --notes-file android/RELEASE_NOTES.md
           fi
-          gh release upload android-preview-v2.53.0 vignan-study-preview.apk
+          sha256sum vignan-study-preview.apk > vignan-study-preview.apk.sha256
+          gh release upload android-preview-v2.59.0 vignan-study-preview.apk vignan-study-preview.apk.sha256
