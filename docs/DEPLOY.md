@@ -309,3 +309,25 @@ project/account can share quotas; adding keys does not bypass provider limits.
 intentionally limit the pool: keep the router enabled and include groq in the order
 if you want Groq eligible alongside other configured providers. Model remains
 controlled separately by `STUDY_AI_GROQ_MODEL`.
+
+## Groq + OpenRouter provider-fair routing
+
+Normal /api/ai requests now alternate first-choice providers and rotate keys inside
+each provider, interleaving alternate providers before trying every key of one provider.
+Three Groq keys and one OpenRouter key therefore do not give Groq three times as many
+first attempts. Student keys remain appended after the official pool. Existing configured
+provider order determines the initial order, not a quality/price ranking.
+
+Set STUDY_AI_OPENROUTER_MODEL=openrouter/free to request OpenRouter's free router;
+manual model IDs remain unchanged and may be billable. Groq keeps its configured
+STUDY_AI_GROQ_MODEL. This change does not discover Groq models or infer pricing.
+Keep STUDY_AI_FREE_ROUTER enabled and both providers included in any custom order.
+
+Each upstream attempt gets up to 10 seconds inside the existing shared 25-second
+budget when multiple routes exist; a sole route can use the remaining whole budget.
+A slow provider can now fall back rather than consume the entire budget. This trades
+long single-attempt reasoning time for interactive resilience. A timeout/5xx route is
+briefly cooled down; numeric Retry-After is respected within a five-minute ceiling
+for eligible HTTP failures. Existing all-keys-cooling recovery still allows a recovery
+probe rather than guaranteeing no calls until reset. Rotation/cooldowns are process-local,
+not distributed and not provider quota bypass. Live account quotas still apply.

@@ -22,7 +22,7 @@ import { createLocalDebateStore, createSupabaseDebateStore } from "./server/deba
  */
 
 import http from "node:http";
-import {createCapacityGate,createKeyRotation} from "./server/capacity.mjs";
+import {createCapacityGate,createProviderRotation} from "./server/capacity.mjs";
 import fs from "node:fs/promises";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -787,7 +787,7 @@ async function handleProgress(request, response) {
 }
 
 const aiCapacity = createCapacityGate(8);
-const rotateOfficialKeys = createKeyRotation();
+const rotateOfficialKeys = createProviderRotation();
 async function handleAi(request, response) {
   const release = aiCapacity.acquire();
   if (!release) { sendError(response, 503, "AI is busy helping other students. Please retry shortly; your question has not been lost.", {"Retry-After":"5"}); return; }

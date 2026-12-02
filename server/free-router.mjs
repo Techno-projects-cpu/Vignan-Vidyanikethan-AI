@@ -364,6 +364,7 @@ export async function callFreeRouter({
   temperature = 0.2,
   maxTokens = 900,
   timeoutMs = 25_000,
+  attemptTimeoutMs = 10_000,
   fetchImpl = fetch,
   build = buildProviderRequest,
   parse = parseProviderResponse,
@@ -393,7 +394,9 @@ export async function callFreeRouter({
     if (remaining <= 0) break;
     attempts += 1;
     const label = upstream.keyId || upstream.id;
-    const requestSignal = AbortSignal.timeout(remaining);
+    // Keep a useful window for a different provider instead of letting the
+    // first network stall consume the entire request. Tiny total budgets stay intact.
+    const requestSignal = AbortSignal.timeout(Math.max(1, Math.min(remaining, active.length>1 ? attemptTimeoutMs : remaining)));
     try {
       const selected = upstream.id === 'gemini' ? await discoverGeminiModel({...upstream,apiKey:upstream.apiKey||upstream.key},{fetchImpl,signal:requestSignal}) : upstream;
       const built = build(selected, messages, { temperature, maxTokens });
@@ -420,9 +423,11 @@ export async function callFreeRouter({
           continue;
         }
         const message = errorMessage(response.status, data, `HTTP ${response.status}`, secrets);
-        if (isQuotaFailure(response.status, message) && upstream.keyId) {
-          cooldowns.mark(upstream.keyId, cooldownMs, now());
-          exhaustedKeys.add(upstream.keyId);
+        if ((isQuotaFailure(response.status, message) || response.status >= 500) && upstream.keyId) {
+          const retryAfter=Number(response.headers?.get?.('retry-after'));
+          const delay=Number.isFinite(retryAfter)&&retryAfter>0 ? Math.min(300000,Math.max(cooldownMs,retryAfter*1000)) : cooldownMs;
+          cooldowns.mark(upstream.keyId, delay, now());
+          if(isQuotaFailure(response.status,message))exhaustedKeys.add(upstream.keyId);
         }
         errors.push(redactSecrets(`${label}: ${message}`, secrets));
         continue;
@@ -454,7 +459,8 @@ export async function callFreeRouter({
         exhaustedKeys.add(upstream.keyId);
       }
       errors.push(`${label}: ${redactSecrets(message, secrets).slice(0, 200)}`);
-      if (requestSignal.aborted) break;
+      if(requestSignal.aborted && upstream.keyId)cooldowns.mark(upstream.keyId,Math.min(cooldownMs,15000),now());
+      if (performance.now() >= deadline) break;
     }
   }
 

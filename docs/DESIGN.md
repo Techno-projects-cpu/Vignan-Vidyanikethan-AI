@@ -1447,3 +1447,24 @@ Versioned module/cache bump v105 refreshes installed app HTML. Tests cover rende
 anchor targets, clean route slide content, legacy redirect/query preservation, and VM
 worker offline navigation resolving cached slides rather than app-home fallback. This
 pass does not rename files or migrate hosting.
+
+### Server routing upgrade — Groq + OpenRouter
+
+User added OpenRouter alongside Groq. Normal /api/ai official pool now uses provider-
+fair rotation: group by provider, alternate first provider across requests, rotate
+within each key group, then interleave groups. Student keys stay after the official
+pool. No fan-out/duplicate paid generation, automatic pricing inference or model-ID
+change; free OpenRouter requires its configured openrouter/free route. Debate keeps
+its existing configured order (not normal /api/ai provider rotation).
+
+Multi-route upstream attempts capped at 10s within existing shared 25s budget, preserving
+fallback opportunity after a stalled fetch. Single routes retain full remaining budget.
+Timeouts and HTTP 5xx get cooldowns; eligible HTTP failures respect numeric Retry-After
+with five-minute clamp. 5xx does not itself trigger exhausted-credit classification.
+Existing all-keys-cooling recovery-probe behaviour is unchanged; not strict global
+quota enforcement. Server-only changes need deployment, not browser-cache bump.
+
+Validation: 854 tests + secrets/offline checks PASS; added unequal-key provider fairness,
+key interleaving, Groq stall -> OpenRouter resolved model fallback, and 503 Retry-After
+without exhausted-credit tests. Provider calls are fixtures; no live keys accessed or
+configured. No claim of quality/throughput benchmark or production load validation.
