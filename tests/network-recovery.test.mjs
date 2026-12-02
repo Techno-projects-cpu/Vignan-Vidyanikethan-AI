@@ -162,3 +162,16 @@ test('answer watchdog rejects stalled work and suppresses late completion throug
  await assert.rejects(pending,{name:'TimeoutError'});complete();
  await new Promise(resolve=>setTimeout(resolve,5));assert.equal(applied,false);
 });
+
+test('linked PDF paths bound extraction, propagate Ask cancellation and ignore late progress',()=>{
+ const link=readFileSync(new URL('../js/link-reader.js',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
+ assert.match(link,/extractPdfPages\(file, onProgress, signal\)/);
+ assert.match(link,/withNetworkDeadline\(signal => readPublicLinkInternal/);
+ assert.match(app,/readPublicLink\(requestedLink, \{ signal \}\)/);
+ const handler=app.slice(app.indexOf('async function handleLinkImport()'),app.indexOf('async function handlePaste()'));
+ assert.match(handler,/withNetworkDeadline/);
+ assert.match(handler,/ingestPdf\(file, meta, progress, importSignal\)/);
+ assert.match(handler,/if \(!importSignal.aborted\) uploadProgress/);
+ assert.match(handler,/importSignal.throwIfAborted\(\)/);
+});

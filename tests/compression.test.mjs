@@ -31,7 +31,7 @@ test("the encoding is negotiated the way browsers ask for it", () => {
   assert.equal(pickEncoding("identity"), "identity");
   // An explicit refusal is honoured.
   assert.equal(pickEncoding("br;q=0, gzip"), "gzip");
-  assert.equal(pickEncoding("gzip;q=0, deflate"), "gzip", "deflate is served as gzip");
+  assert.equal(pickEncoding("gzip;q=0, deflate"), "identity", "deflate does not imply gzip support");
   assert.equal(pickEncoding("br;q=0, gzip;q=0"), "identity");
   // Weights decide between two acceptable encodings.
   assert.equal(pickEncoding("br;q=0.4, gzip;q=0.9"), "gzip");
@@ -254,4 +254,14 @@ test('all app routes load directly; legacy queries and trailing slashes canonica
   }
  }
  assert.equal((await fetch(base+'/not-a-screen')).status,404);
+});
+
+
+test("compression never invents gzip support or overrides explicit refusals", () => {
+  assert.equal(pickEncoding("deflate"), "identity");
+  assert.equal(pickEncoding("br;q=0.5, deflate;q=1"), "br");
+  assert.equal(pickEncoding("gzip;q=0, *;q=1, br;q=0"), "identity");
+  assert.equal(pickEncoding("x-gzip;q=0, *;q=1, br;q=0"), "identity");
+  assert.equal(pickEncoding("gzip;q=0.4, identity;q=1"), "identity");
+  assert.equal(pickEncoding("x-gzip"), "gzip");
 });

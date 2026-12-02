@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=116')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=117')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=116') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=117') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */

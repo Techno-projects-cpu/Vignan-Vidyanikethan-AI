@@ -5,7 +5,7 @@
  * (some private windows), an in-memory backend keeps the session usable.
  */
 
-import { maskStudentKeyVault } from "./student-keys.js?v=116";
+import { maskStudentKeyVault } from "./student-keys.js?v=117";
 
 const DB_NAME = "vignan-study-ai";
 const DB_VERSION = 1;
@@ -68,6 +68,21 @@ function idbBackend(db) {
   };
   return {
     mode: "indexeddb",
+    saveBookIndex: async (index) => {
+      // Book metadata and every chunk must commit or roll back together.
+      const transaction = db.transaction(["books", "chunks"], "readwrite");
+      const done = transactionDone(transaction);
+      try {
+        transaction.objectStore("books").put(index.book);
+        for (const chunk of index.chunks) transaction.objectStore("chunks").put(chunk);
+      } catch (error) {
+        transaction.abort();
+        await done.catch(() => {});
+        throw error;
+      }
+      await done;
+      return index.book;
+    },
     get: (store, key) => run(store, "readonly", async (objectStore) => requestResult(objectStore.get(key))),
     put: (store, value) => run(store, "readwrite", async (objectStore) => {
       objectStore.put(value);
@@ -95,6 +110,14 @@ function memoryBackend() {
   const keyOf = (store) => (store === "settings" ? "key" : "id");
   return {
     mode: "memory",
+    async saveBookIndex(index) {
+      // Validate/clone the entire write before changing any in-memory store too.
+      const copy = structuredClone(index);
+      if (copy.book?.id == null || copy.chunks.some(chunk => chunk?.id == null)) throw new Error("Invalid book index");
+      stores.get("books").set(copy.book.id, copy.book);
+      for (const chunk of copy.chunks) stores.get("chunks").set(chunk.id, chunk);
+      return copy.book;
+    },
     async get(store, key) {
       return stores.get(store)?.get(key) ?? null;
     },
@@ -145,9 +168,7 @@ export async function getBook(id) {
 
 export async function saveBookIndex(index) {
   const db = await backend();
-  await db.put("books", index.book);
-  for (const chunk of index.chunks) await db.put("chunks", chunk);
-  return index.book;
+  return db.saveBookIndex(index);
 }
 
 export async function getBookChunks(bookId) {

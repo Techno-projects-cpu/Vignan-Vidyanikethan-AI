@@ -1,4 +1,4 @@
-import { withNetworkDeadline } from "./util.js?v=116";
+import { withNetworkDeadline } from "./util.js?v=117";
 /**
  * Classify untrusted local and downloaded files before indexing. Nothing here
  * runs uploaded content, opens archives, or inserts HTML into the document.
@@ -177,7 +177,7 @@ export async function inspectFile(file) {
   const bytes = new Uint8Array(await withNetworkDeadline(() => file.arrayBuffer(), {timeoutMs:15000}));
   if (bytes.length > MAX_UPLOAD_BYTES) throw new Error("That file is larger than 50 MB.");
   if (/\.docx$/i.test(file.name) || /wordprocessingml\.document/i.test(file.type)) {
-    const {extractDocx} = await import("./docx.js?v=116");
+    const {extractDocx} = await import("./docx.js?v=117");
     return {...extractDocx(bytes),name:file.name};
   }
   return inspectFileBytes(bytes, { name: file.name, mime: file.type });
