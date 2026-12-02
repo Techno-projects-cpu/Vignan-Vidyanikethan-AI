@@ -1,6 +1,6 @@
 {
-  "version": 121,
-  "generatedAt": "2026-12-02T09:09:12.266Z",
+  "version": 122,
+  "generatedAt": "2026-12-02T09:32:09.432Z",
   "urls": [
     "./",
     "./index.html",
@@ -250,6 +250,7 @@
     "./js/themes.js",
     "./js/tour.js",
     "./js/translations-core.js",
+    "./js/ui-essential.js",
     "./js/ui.js",
     "./js/updates.js",
     "./js/util.js",

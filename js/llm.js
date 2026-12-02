@@ -1,4 +1,4 @@
-import { validateQuizQuestions } from "./quiz.js?v=121";
+import { validateQuizQuestions } from "./quiz.js?v=122";
 /**
  * Vignan Vidyanikethan AI's orchestration layer.
  *
@@ -17,16 +17,16 @@ import {
   extractJson,
   formatContext,
   formatOutsideContext,
-} from "./context.js?v=121";
-import { languageName } from "./i18n.js?v=121";
+} from "./context.js?v=122";
+import { languageName } from "./i18n.js?v=122";
 import {
   callProvider,
   callRoutedModel,
   gradeShortWithModel,
   testProvider,
   verifyAnswer,
-} from "./model-router.js?v=121";
-import { truncate, uid } from "./util.js?v=121";
+} from "./model-router.js?v=122";
+import { truncate, uid } from "./util.js?v=122";
 
 export {
   FLASHCARD_SCHEMA,

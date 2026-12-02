@@ -4,14 +4,19 @@
  * English, Telugu and Hindi have the long tail of help text. Every other
  * language in `js/languages.js` ships the core strings in
  * `js/translations-core.js` (navigation, screen titles, the ask composer,
- * appearance settings and outside-source labels). Anything a language has not
- * translated yet falls back to English, so the interface is never blank.
+ * appearance settings and outside-source labels) plus the essential main-UI
+ * strings in `js/ui-essential.js` (Start screen, Library/Quiz buttons, Play
+ * controls, Settings tabs) so the picker visibly translates the main app in
+ * all 33 languages. Anything a language has not translated yet falls back to
+ * English, so the interface is never blank. Standalone presentation, judge
+ * and legal pages are intentionally not translated.
  * Offline textbook excerpts stay in the source language — citations always
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=121";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=121";
+import { CORE_STRINGS } from "./translations-core.js?v=122";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=122";
+import { UI_ESSENTIAL } from "./ui-essential.js?v=122";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 
@@ -749,6 +754,10 @@ const FULL_DICTIONARIES = { en: EN, te: TE, hi: HI };
 // reader keys — otherwise a language without them shows "reader.notesTitle"
 // instead of a sentence.
 Object.assign(EN, EXTRA_STRINGS.en);
+// The essential main-UI strings are the fallback too: every language ships
+// them, so the Start screen, Play controls and Settings tabs never fall back
+// to English just because a language has no long-tail dictionary.
+Object.assign(EN, UI_ESSENTIAL.en);
 
 /** Every catalogue language, with its core strings merged over English. */
 export const LANGUAGES = Object.fromEntries(
@@ -758,7 +767,12 @@ export const LANGUAGES = Object.fromEntries(
     // The reader keys are merged for the three long-tail languages, and every
     // other language quietly keeps the English ones.
     const extra = EXTRA_STRINGS[code] || {};
-    return [code, { ...core, ...full, ...extra }];
+    // Essential main-UI strings sit above the core set so all 33 languages
+    // visibly translate the Start screen, Play controls and Settings tabs.
+    // The full EN/TE/HI dictionaries still win where they have a key, and
+    // standalone presentation/judge/legal pages are deliberately untouched.
+    const essential = UI_ESSENTIAL[code] || {};
+    return [code, { ...core, ...essential, ...full, ...extra }];
   }),
 );
 
