@@ -147,3 +147,33 @@ test('DOCX imports inert Word text without opening links, images or embedded con
  assert.throws(()=>extractDocx(zipSync({...parts,'word/document.xml':strToU8('<!DOCTYPE doc [<!ENTITY evil SYSTEM "https://invalid">]><w:t>&evil;</w:t>')})),/entities/);
  assert.throws(()=>extractDocx(zipSync({...parts,'word/document.xml':strToU8('A'.repeat(9*1024*1024))})),/safe limits/);
 });
+
+test('PPTX imports text in presentation order, preserving slide numbers and safety limits',async()=>{
+ const {zipSync,strToU8}=await import('../vendor/fflate/fflate.js');
+ const {extractPptx}=await import('../js/pptx.js');
+ const {inspectFile}=await import('../js/files.js');
+ const {parsePages}=await import('../js/text.js');
+ const raw={
+  '[Content_Types].xml':'<Types><Override ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>',
+  'ppt/presentation.xml':'<p:presentation><p:sldIdLst><p:sldId r:id="rId2"/><p:sldId r:id="rId1"/></p:sldIdLst></p:presentation>',
+  'ppt/_rels/presentation.xml.rels':'<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>',
+  'ppt/slides/slide1.xml':'<p:sld><a:p><a:r><a:t>Second slide text.</a:t></a:r></a:p></p:sld>',
+  'ppt/slides/slide2.xml':'<p:sld><a:p><a:r><a:t>First &amp; foremost.</a:t></a:r></a:p></p:sld>'
+ };
+ const zip=(overrides={})=>zipSync(Object.fromEntries(Object.entries({...raw,...overrides}).map(([k,v])=>[k,strToU8(v)])));
+ const bytes=zip();const result=extractPptx(bytes);
+ assert.deepEqual(parsePages(result.text).map(p=>[p.page,p.text]),[[1,'First & foremost.'],[2,'Second slide text.']]);
+ for(const type of ['application/vnd.openxmlformats-officedocument.presentationml.presentation','application/zip','']){
+  const imported=await inspectFile({name:'slides.pptx',type,size:bytes.length,arrayBuffer:async()=>bytes.buffer});
+  assert.equal(imported.kind,'pptx');
+ }
+ assert.throws(()=>extractPptx(new Uint8Array([80,75])),/valid PPTX/);
+ assert.throws(()=>extractPptx(zip({'ppt/vbaProject.bin':'macro'})),/Macros/);
+ assert.throws(()=>extractPptx(zip({'ppt/embeddings/object.bin':'embedded'})),/embedded/);
+ assert.throws(()=>extractPptx(zip({'../unsafe.xml':'x'})),/Unsafe/);
+ assert.throws(()=>extractPptx(zip({'ppt/slides/slide2.xml':'<!DOCTYPE evil><a:t>Text</a:t>'})),/entities/);
+ assert.throws(()=>extractPptx(zip({'ppt/slides/slide2.xml':'A'.repeat(9*1024*1024)})),/safe limits/);
+ assert.throws(()=>extractPptx(zip({'ppt/_rels/presentation.xml.rels':raw['ppt/_rels/presentation.xml.rels'].replace('slides/slide2.xml','https://invalid/slide.xml')})),/relationship/);
+ assert.throws(()=>extractPptx(zip({'ppt/slides/slide1.xml':'<p:sld/>','ppt/slides/slide2.xml':'<p:sld/>'})),/no readable/);
+ assert.throws(()=>extractPptx(zip({'[Content_Types].xml':'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml'})),/non-macro/);
+});

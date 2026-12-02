@@ -1,4 +1,4 @@
-import { withNetworkDeadline } from "./util.js?v=117";
+import { withNetworkDeadline } from "./util.js?v=118";
 /**
  * Classify untrusted local and downloaded files before indexing. Nothing here
  * runs uploaded content, opens archives, or inserts HTML into the document.
@@ -40,13 +40,13 @@ export async function processUploadBatch(files, ingest, onProgress = () => {}) {
 export const MAX_REMOTE_BYTES = 12 * 1024 * 1024;
 
 // Textual scripts are excluded too: students may import notes, not programs.
-const BLOCKED_EXTENSIONS = new Set(`exe com dll sys scr msi msp app apk aab bat cmd ps1 psm1 sh bash zsh fish py pyw js mjs cjs jse vbs vbe wsf hta jar class wasm so dylib bin elf o a deb rpm dmg iso img zip zipx 7z rar tar gz tgz bz bz2 tbz tbz2 xz txz zst lz lz4 cab ar xlsx pptx odt ods odp epub svg`.split(" "));
+const BLOCKED_EXTENSIONS = new Set(`exe com dll sys scr msi msp app apk aab bat cmd ps1 psm1 sh bash zsh fish py pyw js mjs cjs jse vbs vbe wsf hta jar class wasm so dylib bin elf o a deb rpm dmg iso img zip zipx 7z rar tar gz tgz bz bz2 tbz tbz2 xz txz zst lz lz4 cab ar xlsx odt ods odp epub svg`.split(" "));
 const BLOCKED_MIME = /^(?:application\/(?:zip|x-zip-compressed|gzip|x-gzip|x-7z-compressed|vnd\.rar|x-rar-compressed|x-tar|x-bzip2|x-xz|x-executable|x-dosexec|x-msdownload|x-msdos-program|x-sh|javascript|wasm|java-archive)|text\/(?:javascript|x-shellscript)|image\/svg\+xml)$/i;
 
 export function checkFileName(name = "", mime = "") {
   const clean = String(name || "").split(/[\\/]/).pop().trim();
   const extension = clean.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
-  if (BLOCKED_EXTENSIONS.has(extension) || (BLOCKED_MIME.test(String(mime).split(";")[0].trim()) && !(extension === "docx" && /^(?:application\/(?:zip|x-zip-compressed))$/i.test(String(mime).split(";")[0].trim())))) {
+  if (BLOCKED_EXTENSIONS.has(extension) || (BLOCKED_MIME.test(String(mime).split(";")[0].trim()) && !(["docx", "pptx"].includes(extension) && /^(?:application\/(?:zip|x-zip-compressed))$/i.test(String(mime).split(";")[0].trim())))) {
     throw new Error("Executable files, scripts, archives and packaged documents are not accepted. Use a PDF or readable text file instead.");
   }
   return clean || "notes";
@@ -148,7 +148,7 @@ export function extractHtmlText(html) {
 export function inspectFileBytes(input, { name = "notes", mime = "" } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const cleanName = checkFileName(name, mime);
-  if (/\.docx$/i.test(cleanName)) throw new Error("DOCX archives are not accepted by the plain-text reader. Use the local DOCX upload option.");
+  if (/\.(?:docx|pptx)$/i.test(cleanName)) throw new Error("DOCX/PPTX archives are not accepted by the plain-text reader. Use the local DOCX/PPTX upload option.");
   if (!bytes.length) throw new Error("That file is empty.");
   if (looksLikeBlockedBinary(bytes)) throw new Error("Executable and archive files are not accepted, even if renamed.");
   const isPdf = starts(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]);
@@ -176,8 +176,12 @@ export async function inspectFile(file) {
   if (file.size > MAX_PDF_BYTES) throw new Error("That file is larger than 50 MB. Split it into chapters first.");
   const bytes = new Uint8Array(await withNetworkDeadline(() => file.arrayBuffer(), {timeoutMs:15000}));
   if (bytes.length > MAX_UPLOAD_BYTES) throw new Error("That file is larger than 50 MB.");
+  if (/\.pptx$/i.test(file.name) || /presentationml\.presentation/i.test(file.type)) {
+    const {extractPptx} = await import("./pptx.js?v=118");
+    return {...extractPptx(bytes),name:file.name};
+  }
   if (/\.docx$/i.test(file.name) || /wordprocessingml\.document/i.test(file.type)) {
-    const {extractDocx} = await import("./docx.js?v=117");
+    const {extractDocx} = await import("./docx.js?v=118");
     return {...extractDocx(bytes),name:file.name};
   }
   return inspectFileBytes(bytes, { name: file.name, mime: file.type });

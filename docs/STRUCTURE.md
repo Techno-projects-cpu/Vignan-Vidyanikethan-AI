@@ -15,7 +15,7 @@ is somebody else's.
 │                           accessibility.html  disclaimer.html  copyright.html
 ├── blog/                   ten pieces + an index, hand-written HTML
 │
-├── js/                     91 modules, native ES modules, no bundler
+├── js/                     92 modules, native ES modules, no bundler
 ├── LICENSES/               third-party licence texts for vendored code (glasswork)
 ├── styles*.css             14 stylesheets, one per surface (see below)
 ├── assets/                 two bundled fonts, brand marks, twenty-four painted plates (WebP + AVIF, two widths each)

@@ -1647,3 +1647,19 @@ check-start-polish.mjs verifies every SVG has real drawn geometry and Glass/Mini
 Start has no horizontal overflow at 390/768/1366px, correct APK link, no page errors.
 Phone screenshot reviewed and nested input border corrected. No claim of exhaustive
 bug freedom, full 33-language copy or native physical-device UI testing.
+
+## 2.61.0 / cache v118 — PPTX uploads
+PPTX was explicitly blocked; add inert local PowerPoint slide-text extraction via
+existing vendored fflate (no new dependency). Read presentation slide IDs and local
+relationships to preserve authored order, not ZIP/filename order. Explicit page
+markers retain slide numbers in existing text index. Ignore images, notes, layout,
+animations and arbitrary relationships; no external fetch/HTML insertion. Reject
+macros, embedded objects, path traversal, duplicate selected entries, DTD/entities,
+missing slides, nonstandard main MIME and oversized/overexpanded XML (8MiB combined,
+2048-entry bound, 200x with 64KiB floor). Old .ppt/.pptm and image OCR not supported.
+Keep ten-book / 50 MB batch limit and all existing themes/routes/chat recovery.
+Update English/Telugu/Hindi labels; Android native picker MIME needs new 2.61 APK.
+882 tests/offline/secrets pass, actual Chromium PPTX library import and persisted
+slide order/searchable chunks pass, prior DOCX/chat browser gate passes. No claim
+of physical-device validation or PowerPoint layout rendering. Render deployment
+remains user controlled; new versioned module is included in offline cache.
