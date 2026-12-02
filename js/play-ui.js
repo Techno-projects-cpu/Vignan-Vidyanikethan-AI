@@ -1,4 +1,4 @@
-import { initSoloPlay } from "./solo-play-ui.js?v=109";
+import { initSoloPlay } from "./solo-play-ui.js?v=110";
 /**
  * Play: chess and three academic duels, with friends or a random classmate.
  *
@@ -7,10 +7,10 @@ import { initSoloPlay } from "./solo-play-ui.js?v=109";
  * the client for anything the server also checks.
  */
 
-import * as ui from "./ui.js?v=109";
-import { legalMoves } from "./chess.js?v=109";
-import { onSocialChange, setActiveGame, social, socialState, syncSocial } from "./social.js?v=109";
-import { relativeTime } from "./friends-ui.js?v=109";
+import * as ui from "./ui.js?v=110";
+import { legalMoves } from "./chess.js?v=110";
+import { onSocialChange, setActiveGame, social, socialState, syncSocial } from "./social.js?v=110";
+import { relativeTime } from "./friends-ui.js?v=110";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 

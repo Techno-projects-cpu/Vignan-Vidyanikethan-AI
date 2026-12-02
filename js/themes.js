@@ -17,8 +17,8 @@
  *      does, only how it looks, and it is saved per device.
  */
 
-import { PAINTED_THEMES, asTheme } from "./theme-paint.js?v=109";
-import { GLASS_THEME, asGlassTheme, isGlassStyle } from "./theme-glass.js?v=109";
+import { PAINTED_THEMES, asTheme } from "./theme-paint.js?v=110";
+import { GLASS_THEME, asGlassTheme, isGlassStyle } from "./theme-glass.js?v=110";
 
 /**
  * Glass Morphism, six classic styles, then the painted edition.
