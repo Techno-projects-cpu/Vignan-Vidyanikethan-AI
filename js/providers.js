@@ -1,5 +1,5 @@
-import { discoverGeminiModel } from "./gemini-models.js?v=106";
-import { withNetworkDeadline } from "./util.js?v=106";
+import { discoverGeminiModel } from "./gemini-models.js?v=107";
+import { withNetworkDeadline } from "./util.js?v=107";
 /**
  * Provider adapters for existing AI services.
  *
@@ -13,7 +13,7 @@ import { withNetworkDeadline } from "./util.js?v=106";
  * rotate to the next key on quota/auth/network failures.
  */
 
-import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=106";
+import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=107";
 
 export const PROVIDERS = {
   server: {
