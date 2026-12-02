@@ -7,7 +7,7 @@
  * reasonably well, and is deterministic (important for verifiable answers).
  */
 
-import { bigrams, tokenize } from "./text.js?v=105";
+import { bigrams, tokenize } from "./text.js?v=106";
 
 export const VECTOR_DIM = 512;
 

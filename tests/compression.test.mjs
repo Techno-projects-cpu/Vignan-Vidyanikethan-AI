@@ -221,3 +221,18 @@ test('Presentation links use clean route, which serves slides and preserves lega
  const legacy=await fetch(base+'/presentation.html?from=old',{redirect:'manual'});
  assert.equal(legacy.status,308);assert.equal(legacy.headers.get('location'),'/presentation?from=old');
 });
+
+test('every public HTML page has a working clean route and no local HTML navigation targets',async t=>{
+ const {readdirSync,readFileSync}=await import('node:fs');
+ const {base}=await startServer(t);
+ const ROOT=fileURLToPath(new URL('../',import.meta.url));
+ const pages=[...readdirSync(ROOT).filter(f=>f.endsWith('.html')),...readdirSync(path.join(ROOT,'blog')).filter(f=>f.endsWith('.html')).map(f=>'blog/'+f)];
+ for(const file of pages){
+  const route=file==='index.html'?'/':file.endsWith('/index.html')?'/'+file.replace(/index\.html$/,''):'/'+file.replace(/\.html$/,'');
+  const html=readFileSync(path.join(ROOT,file),'utf8');
+  for(const [,href] of html.matchAll(/href="([^"]+)"/g)){
+   if(!/^https?:/.test(href)||/^https:\/\/vignan[a-z0-9-]*\.onrender\.com\//.test(href))assert.ok(!/\.html(?:[?#]|$)/.test(href),`${file}: stale link ${href}`);
+  }
+  const response=await fetch(base+route);assert.equal(response.status,200,route);assert.match(response.headers.get('content-type'),/text\/html/);
+ }
+});

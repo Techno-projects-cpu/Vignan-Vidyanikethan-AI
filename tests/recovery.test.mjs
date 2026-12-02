@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, resetRecovery, reportRecovery, recoverySnapshot, recoveryMessage, initRecoveryMonitoring } from '../js/recovery.js?v=105';
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, resetRecovery, reportRecovery, recoverySnapshot, recoveryMessage, initRecoveryMonitoring } from '../js/recovery.js?v=106';
 
 test('route circuit pauses after repeated failures, expires and resets after success', () => {
   resetRecovery();
@@ -92,13 +92,13 @@ async function workerHarness(overrides = {}) {
 test('updates delete only old app caches, not downloaded WebLLM models or unrelated data', async () => {
   const deleted = [];
   const harness = await workerHarness({ caches: {
-    keys: async () => ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1059', 'webllm/model', 'webllm/wasm', 'another-app'],
+    keys: async () => ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1069', 'webllm/model', 'webllm/wasm', 'another-app'],
     delete: async name => { deleted.push(name); },
   } });
   let activation;
   harness.handlers.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1059']);
+  assert.deepEqual(deleted, ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1069']);
 });
 
 test('blocked cache opening or matching does not break successful online pages or assets', async () => {
@@ -132,4 +132,11 @@ test('offline clean Presentation navigation resolves cached slides instead of th
  vm.runInContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),context);
  const result=await vm.runInContext("networkFirst('https://study.test/presentation')",context);
  assert.equal(await result.text(),'cached presentation slides');
+});
+
+test('offline clean blog directory resolves its cached index',async()=>{
+ const {readFileSync}=await import('node:fs');const {default:vm}=await import('node:vm');
+ const context=vm.createContext({self:{addEventListener(){},location:{origin:'https://study.test'}},caches:{open:async()=>({match:async request=>String(request)==='https://study.test/blog/index.html'?new Response('cached writing index'):undefined})},fetch:async()=>{throw new Error('offline');},Response,URL});
+ vm.runInContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),context);
+ const result=await vm.runInContext("networkFirst('https://study.test/blog/')",context);assert.equal(await result.text(),'cached writing index');
 });

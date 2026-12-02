@@ -100,7 +100,7 @@ test("the sitemap, the feed, robots.txt and security.txt agree with the pages", 
   for (const [, href] of feed.matchAll(/<id>([^<]+)<\/id>/g)) {
     assert.ok(href.startsWith(`${site}/`), `feed id names ${site}, found ${href}`);
   }
-  assert.ok(read(".well-known/security.txt").includes(`Policy: ${site}/security.html`));
+  assert.ok(read(".well-known/security.txt").includes(`Policy: ${site}/security`));
 });
 
 test("the structured data names the same address as the page it sits on", () => {

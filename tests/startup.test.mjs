@@ -73,8 +73,8 @@ test("branding, legal links and reduced-motion styles are present before entry",
   assert.match(html, /INSPIRE-MANAK/);
   assert.match(html, /assets\/brand\/nezaad-mark\.png/);
   assert.match(html, /href="https:\/\/zero-vast\.vercel\.app\/"/);
-  assert.match(html, /href="\.\/privacy\.html"/);
-  assert.match(html, /href="\.\/terms\.html"/);
+  assert.match(html, /href="\.\/privacy"/);
+  assert.match(html, /href="\.\/terms"/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(read("privacy.html"), /not independently verified/i);
   assert.match(read("privacy.html"), /does not currently offer self-service account deletion/i);

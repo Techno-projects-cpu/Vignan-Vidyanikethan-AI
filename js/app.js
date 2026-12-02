@@ -1,4 +1,4 @@
-import { initLearningStudio } from "./learning-studio.js?v=105";
+import { initLearningStudio } from "./learning-studio.js?v=106";
 /**
  * Vignan Vidyanikethan AI — application controller.
  *
@@ -7,14 +7,14 @@ import { initLearningStudio } from "./learning-studio.js?v=105";
  * is the guaranteed fallback. No model is trained in this repository.
  */
 
-import * as db from "./db.js?v=105";
-import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=105";
-import { ingestPdf, ingestText } from "./ingest.js?v=105";
-import { splitSentences } from "./text.js?v=105";
-import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=105";
-import { classifyWebInput, normalizePublicUrl, discoverPublicLinks, downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=105";
-import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=105";
-import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=105";
+import * as db from "./db.js?v=106";
+import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=106";
+import { ingestPdf, ingestText } from "./ingest.js?v=106";
+import { splitSentences } from "./text.js?v=106";
+import { checkFileName, inspectFile, MAX_PDF_BYTES, MAX_TEXT_BYTES } from "./files.js?v=106";
+import { classifyWebInput, normalizePublicUrl, discoverPublicLinks, downloadPublicLink, firstLink, hasLinkCredentials, readPublicLink } from "./link-reader.js?v=106";
+import { asksAboutCreator, casualReply, consecutiveCasualTurns, conversationReply, creatorAnswer, isFollowUp, safetyReply, searchTopic } from "./conversation.js?v=106";
+import { carryOverHits, contextChipLabel, conversationBrief, resolveQuery } from "./memory.js?v=106";
 import {
   LANGUAGES as CODE_LANGUAGES,
   checkPrediction,
@@ -30,22 +30,22 @@ import {
   predictOutput,
   requestedCodeLesson,
   unpredictableReason,
-} from "./code-mode.js?v=105";
-import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=105";
-import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=105";
-import { stopGlass } from "./glass-lens.js?v=105";
-import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=105";
-import { buildModelPaper, modelPaperText } from "./model-paper.js?v=105";
-import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=105";
-import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=105";
-import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=105";
+} from "./code-mode.js?v=106";
+import { answerOutOfView, isFollowing, readChatBox, scrollForAnswer, scrollForLatest } from "./chat-scroll.js?v=106";
+import { lastCitedStudyContext, parseChatIntent, requestedChatMode } from "./chat-intents.js?v=106";
+import { stopGlass } from "./glass-lens.js?v=106";
+import { TOUR_LENGTH, TOUR_STEPS, tourAtStart, tourKey, tourNextLabel, tourStepAt, tourStepLabel } from "./tour.js?v=106";
+import { buildModelPaper, modelPaperText } from "./model-paper.js?v=106";
+import { composeLinkAnswer, composeOutsideAnswer, composeWebAnswer } from "./external-answer.js?v=106";
+import { asksForStudySheet, buildStudySheet, studySheetMarkdown, studySheetTopic } from "./study-sheet.js?v=106";
+import { buildRevisionPlan, revisionPlanText } from "./revision-plan.js?v=106";
 import {
   PRO_META, PRO_NAME, PRO_TYPING, matchesActivation, matchesPowerDown, matchesStatusQuery, splitActivation,
   proBootLines, proBriefing, proGreeting, proStatusReport,
-} from "./pro-mode.js?v=105";
-import { playProActivation, setProChrome } from "./pro-ui.js?v=105";
-import { RELEASE, startUpdateWatch } from "./updates.js?v=105";
-import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=105";
+} from "./pro-mode.js?v=106";
+import { playProActivation, setProChrome } from "./pro-ui.js?v=106";
+import { RELEASE, startUpdateWatch } from "./updates.js?v=106";
+import { CRITICAL_FILES, runOfflineCheck } from "./offline-check.js?v=106";
 import {
   SHORTCUTS,
   fitComposerHeight,
@@ -57,18 +57,18 @@ import {
   shouldShowToTop,
   shortcutForKey,
   windowScrollState,
-} from "./viewport.js?v=105";
+} from "./viewport.js?v=106";
 import {
   OFFLINE_MODE_LABEL,
   OFFLINE_MODE_NOTE,
   isOfflineMode,
   networkAllowed,
   setOfflineMode,
-} from "./offline-mode.js?v=105";
-import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=105";
-import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=105";
-import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=105";
-import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=105";
+} from "./offline-mode.js?v=106";
+import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=106";
+import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=106";
+import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=106";
+import { composeGroundedAnswer, confidenceLabel, sourcesFromHits } from "./answer.js?v=106";
 import {
   answerOutsideWithModel,
   answerWithModel,
@@ -76,8 +76,8 @@ import {
   generateQuizWithModel,
   gradeShortWithModel,
   testModel,
-} from "./llm.js?v=105";
-import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=105";
+} from "./llm.js?v=106";
+import { FREE_API_PROVIDERS, FREE_API_WARNING } from "./free-apis.js?v=106";
 import {
   DEFAULT_LOCAL_MODEL_ID,
   LOCAL_MODELS,
@@ -89,7 +89,7 @@ import {
   refreshLocalAIStatus,
   subscribeLocalAI,
   testLocalAI,
-} from "./local-ai.js?v=105";
+} from "./local-ai.js?v=106";
 import {
   EXAMS,
   MODES,
@@ -104,12 +104,12 @@ import {
   scoreExam,
   syllabusCoverage,
   nextUp,
-} from "./exam-packs.js?v=105";
-import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=105";
-import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=105";
-import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=105";
-import { TASKS } from "./model-router.js?v=105";
-import { PROVIDERS, providerList } from "./providers.js?v=105";
+} from "./exam-packs.js?v=106";
+import { isStarterBookId, shelfBooks, shelfMarkdown, shelfSummary } from "./starter-shelf.js?v=106";
+import { availableVoices, insideFrame, listenMessage, listenOnce, microphoneProblem, speakText, speechLanguage, stopSpeaking, voiceSupport } from "./voice.js?v=106";
+import { examinerLine, probeFor, vivaQuestionsFromSentences, vivaReport } from "./viva.js?v=106";
+import { TASKS } from "./model-router.js?v=106";
+import { PROVIDERS, providerList } from "./providers.js?v=106";
 import {
   DEFAULT_SETTINGS,
   connectHostedDefaults,
@@ -121,30 +121,30 @@ import {
   privacyLabel,
   providerConfig,
   serverHealth,
-} from "./settings.js?v=105";
-import { parseApiKeys } from "./key-pool.js?v=105";
+} from "./settings.js?v=106";
+import { parseApiKeys } from "./key-pool.js?v=106";
 import {
   STUDENT_KEY_PROVIDERS,
   cleanStudentEndpoint,
   cleanStudentKeyVault,
   studentKeySummary,
-} from "./student-keys.js?v=105";
+} from "./student-keys.js?v=106";
 import {
   generateQuiz,
   gradeQuiz,
   makeQuiz,
   recomputeResult,
-} from "./quiz.js?v=105";
+} from "./quiz.js?v=106";
 import {
   buildFlashcards,
   deckStats,
   dueCards,
   writeProgress as writeFlashProgress,
-} from "./flashcards.js?v=105";
+} from "./flashcards.js?v=106";
 import {
   STUDY_DECKS_KEY, activeDeck, addDeck, cardsFromMistakes, emptyDeckCollection, makeStudyDeck,
   nextReviewIndex, nextStudyStep, normalizeDeckCollection, removeDeck, reviewDeck, selectDeck,
-} from "./study-decks.js?v=105";
+} from "./study-decks.js?v=106";
 import {
   accuracy,
   currentStreak,
@@ -155,17 +155,17 @@ import {
   streakMessage,
   topicMastery,
   writeProgress as writeStudyProgress,
-} from "./progress.js?v=105";
-import { externalSearchUrl, searchWeb } from "./web.js?v=105";
-import { openEditStudio } from "./edit-studio.js?v=105";
-import { openReader } from "./reader.js?v=105";
-import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=105";
-import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=105";
-import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=105";
-import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=105";
-import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=105";
-import { clamp, downloadBlob, formatDate, localDay, safeUrl, truncate, uid } from "./util.js?v=105";
-import * as ui from "./ui.js?v=105";
+} from "./progress.js?v=106";
+import { externalSearchUrl, searchWeb } from "./web.js?v=106";
+import { openEditStudio } from "./edit-studio.js?v=106";
+import { openReader } from "./reader.js?v=106";
+import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=106";
+import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, languageMeta, matchesLanguageQuery } from "./languages.js?v=106";
+import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=106";
+import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=106";
+import { badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=106";
+import { clamp, downloadBlob, formatDate, localDay, safeUrl, truncate, uid } from "./util.js?v=106";
+import * as ui from "./ui.js?v=106";
 import {
   clearReferral,
   getLeaderboard,
@@ -175,8 +175,8 @@ import {
   openAuthModal,
   readReferral,
   syncProgress,
-} from "./auth.js?v=105";
-import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=105";
+} from "./auth.js?v=106";
+import { aiOptionLabel, aiProfile } from "./ai-nicknames.js?v=106";
 import {
   closeCommandMenu,
   initPremiumUI,
@@ -184,16 +184,16 @@ import {
   setPremiumAI,
   setPremiumView,
   toggleSources,
-} from "./premium-ui.js?v=105";
-import { initMotion, revealVisible } from "./motion.js?v=105";
-import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=105";
-import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=105";
-import { buildStudyCard, cardTitle } from "./study-card.js?v=105";
-import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=105";
-import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=105";
-import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=105";
+} from "./premium-ui.js?v=106";
+import { initMotion, revealVisible } from "./motion.js?v=106";
+import { focusFriendsTab, initFriendsUI, renderFriends as renderSocialFriends, updateSocialBadges } from "./friends-ui.js?v=106";
+import { recentQuestions, todaySummary, whenText } from "./ask-recent.js?v=106";
+import { buildStudyCard, cardTitle } from "./study-card.js?v=106";
+import { initChatUI as initSocialChatUI, renderChat as renderSocialChat } from "./chat-ui.js?v=106";
+import { initPlayUI as initSocialPlayUI, renderPlay as renderSocialPlay } from "./play-ui.js?v=106";
+import { resetSocial, socialState, startSocialPolling, stopSocialPolling, syncSocial } from "./social.js?v=106";
 
-import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=105";
+import { initRecoveryMonitoring, subscribeRecovery, recoveryMessage, recoverySnapshot, resetRecovery } from "./recovery.js?v=106";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -1680,7 +1680,7 @@ function applyBackground() {
   const plate = themeById(resolved).plate;
   root.dataset.artwork = resolved;
   root.dataset.surface = state.settings.solidSurfaces === true ? 'solid' : 'glass';
-  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=105")`);
+  root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=106")`);
   try { localStorage.setItem('vignan.appearance', JSON.stringify({artwork: resolved, surface: root.dataset.surface, wall: root.style.getPropertyValue('--appearance-wall')})); } catch { /* private mode */ }
 }
 
@@ -1742,7 +1742,7 @@ function renderStyleTiles() {
       button.setAttribute('aria-label',`${label} — background image only`);
       button.setAttribute('aria-pressed',String(state.settings.artwork===id));
       const preview=ui.element('span','artwork-preview');preview.setAttribute('aria-hidden','true');
-      if(id!=='none')preview.style.backgroundImage=`url("${id==='glass'?'./assets/walls/study-afternoon-wide.webp':themeById(id).plate.replace(/\.webp$/,'-640.webp')}?v=105")`;
+      if(id!=='none')preview.style.backgroundImage=`url("${id==='glass'?'./assets/walls/study-afternoon-wide.webp':themeById(id).plate.replace(/\.webp$/,'-640.webp')}?v=106")`;
       button.append(preview,ui.element('span','',label));
       button.addEventListener('click',()=>{
         state.settings.artwork=id;applyBackground();renderStyleTiles();void saveSettings();
@@ -1765,11 +1765,11 @@ function renderStyleTiles() {
       // underneath it, which is what the interface will look like over it. The
       // tile is 176px wide, so it asks for the 640px twin — seventeen full plates
       // would be a megabyte spent on thumbnails.
-      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=105")`;
+      preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=106")`;
     }
     if (theme.glass) {
       preview.classList.add("painted");
-      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=105")';
+      preview.style.backgroundImage = 'url("./assets/walls/study-afternoon-wide.webp?v=106")';
     }
     const strips = ui.element("span", "style-swatches");
     for (const colour of theme.swatches) {
@@ -6677,7 +6677,7 @@ function renderAvatarSettings() {
         // Signed-in students also update the avatar their classmates see.
         if (state.account) {
           try {
-            const { social } = await import("./social.js?v=105");
+            const { social } = await import("./social.js?v=106");
             await social.setAvatar(seed);
             globalThis.__vignanSocialSeed = seed;
             window.dispatchEvent(new CustomEvent("vignan:avatar", { detail: { seed } }));

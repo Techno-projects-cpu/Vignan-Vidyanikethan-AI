@@ -46,9 +46,9 @@ test("every legal document exists, is dated and says what it is", () => {
 test("the index links every document, and every document links the index", () => {
   const index = read("legal.html");
   for (const name of DOCUMENTS.filter((name) => name !== "legal.html")) {
-    assert.ok(index.includes(`href="./${name}"`), `legal.html links ${name}`);
+    assert.ok(index.includes(`href="./${name.replace(/\.html$/, '')}"`), `legal.html links ${name}`);
     const html = read(name);
-    assert.ok(html.includes('href="./legal.html"'), `${name} links the index`);
+    assert.ok(html.includes('href="./legal"'), `${name} links the index`);
   }
 });
 
@@ -59,15 +59,15 @@ test("every document is in the offline cache and the sitemap", () => {
   const sitemap = read("sitemap.xml");
   for (const name of DOCUMENTS) {
     assert.ok(flat.includes(name), `${name} is precached, so it opens offline`);
-    assert.ok(sitemap.includes(name), `${name} is in the sitemap`);
+    assert.ok(sitemap.includes('/'+name.replace(/\.html$/, '')+'<'), `${name} is in the sitemap`);
   }
 });
 
 test("no legal page links to a page that is not there", () => {
   for (const name of DOCUMENTS) {
     const html = read(name);
-    for (const [, href] of html.matchAll(/href="\.\/([a-z0-9-]+\.html)"/g)) {
-      assert.ok(existsSync(new URL(`../${href}`, import.meta.url)), `${name} links ${href}, which exists`);
+    for (const [, href] of html.matchAll(/href="\.\/([a-z0-9-]+)"/g)) {
+      assert.ok(existsSync(new URL(`../${href}.html`, import.meta.url)), `${name} links ${href}, which exists`);
     }
   }
 });
@@ -113,7 +113,7 @@ test("the new documents cover the questions a school actually asks", () => {
 test("the security page describes the policy that is actually served", () => {
   const security = read("security.html");
   assert.match(security, /sha256|SHA-256/, "the hash-based script list is documented");
-  assert.match(security, /subprocessors\.html/, "the connect list points at the sub-processor page");
+  assert.match(security, /subprocessors/, "the connect list points at the sub-processor page");
   assert.doesNotMatch(security, /blocks outside scripts/i, "the old, vaguer claim is gone");
 });
 

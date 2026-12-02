@@ -162,7 +162,7 @@ test("every link in the section goes somewhere real", () => {
         : path.startsWith("../")
           ? path.replace(/^\.\.\//, "")
           : `blog/${path}`;
-      if (!existsSync(`${root}/${target}`)) missing.push(`${file} → ${link}`);
+      if (!existsSync(`${root}/${target}`) && !existsSync(`${root}/${target}.html`)) missing.push(`${file} → ${link}`);
     }
     assert.deepEqual(missing, [], `dead links: ${missing.join(", ")}`);
   }
@@ -186,14 +186,14 @@ test("every piece is a complete page a search engine can index", () => {
     const description = meta(html, "description");
     assert.ok(description.length >= 60 && description.length <= 200, `${file} description is ${description.length} characters`);
     assert.match(meta(html, "og:title"), /[A-Za-z]/);
-    assert.ok(html.includes(`<link rel="canonical" href="${site}/blog/${slug}.html">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${site}/blog/${slug}">`));
     assert.ok(html.includes('<link rel="alternate" type="application/rss+xml"'), "the feed is discoverable");
 
     const data = jsonLd(html);
     assert.equal(data["@type"], "BlogPosting");
     assert.equal(data.headline, /<h1>([^<]+)<\/h1>/.exec(html)[1].replace(/&amp;/g, "&"));
     assert.equal(data.description, description);
-    assert.equal(data.mainEntityOfPage, `${site}/blog/${slug}.html`);
+    assert.equal(data.mainEntityOfPage, `${site}/blog/${slug}`);
     assert.match(data.datePublished, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(data.author?.name, "the author is named");
     assert.ok(!/AI (?:model|agent)$/.test(data.author.name), "the credit is to the student, not to a model");
@@ -205,10 +205,10 @@ test("the section has a way in, from the app and from the landing page", () => {
   // Absolute links in the index, because /blog, /blog/, /writing and
   // /blog/index.html all serve it and a relative card link only works for one.
   for (const file of posts) {
-    assert.ok(index.includes(`href="/blog/${file}"`), `the index links ${file} absolutely`);
+    assert.ok(index.includes(`href="/blog/${file.replace(/\.html$/, '')}"`), `the index links ${file} absolutely`);
   }
-  assert.match(app, /<a class="app-menu-item" href="\.\/blog\/index\.html">/, "the drawer links the writing");
-  assert.match(landing, /<a href="\.\/blog\/index\.html">Writing<\/a>/, "the landing page links it in the top bar");
+  assert.match(app, /<a class="app-menu-item" href="\.\/blog\/">/, "the drawer links the writing");
+  assert.match(landing, /<a href="\.\/blog\/">Writing<\/a>/, "the landing page links it in the top bar");
   assert.equal((landing.match(/class="wl-cell wl-cell-article"/g) || []).length, posts.length, "and lists all ten pieces");
   assert.match(index, /href="\/">Open the app/, "every page leads back into the app");
   for (const file of posts) assert.match(source(file), /<a class="bl-bar-open" href="\.\.\/">/, `${file} leads back into the app`);
@@ -237,8 +237,8 @@ test("the clean addresses are served, and the pages work offline", () => {
 
 test("the sitemap and the feed agree with the files", () => {
   for (const file of posts) {
-    assert.ok(sitemap.includes(`<loc>${site}/blog/${file}</loc>`), `${file} is in the sitemap`);
-    assert.ok(feed.includes(`${site}/blog/${file}`), `${file} is in the feed`);
+    assert.ok(sitemap.includes(`<loc>${site}/blog/${file.replace(/\.html$/, '')}</loc>`), `${file} is in the sitemap`);
+    assert.ok(feed.includes(`${site}/blog/${file.replace(/\.html$/, '')}`), `${file} is in the feed`);
   }
   assert.ok(sitemap.includes(`<loc>${site}/blog/</loc>`));
   // The feed is valid XML with one channel and one item per post.
@@ -316,8 +316,8 @@ test("each piece says it was written by a student, and links the proof", () => {
     assert.match(html, /WRITTEN BY A STUDENT/);
     assert.match(html, /INSPIRE-MANAK/);
     assert.match(html, /Vignan Vidyanikethan English Medium High School/);
-    assert.ok(html.includes('href="../judge.html"'), `${file} links the page where the claims can be checked`);
-    assert.ok(html.includes('href="./index.html"'), `${file} links back to the list`);
+    assert.ok(html.includes('href="../judge"'), `${file} links the page where the claims can be checked`);
+    assert.ok(html.includes('href="./"'), `${file} links back to the list`);
     assert.match(html, /No analytics|no analytics|There is no analytics/i, "the privacy promise is on the page");
   }
   assert.match(index, /no analytics, no cookie, no email box/i);

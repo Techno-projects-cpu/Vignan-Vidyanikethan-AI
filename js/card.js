@@ -4,9 +4,9 @@
  * Bundled fonts, the QR code and the optional synth beat stay on this device.
  */
 
-import { clamp, easeOut, truncate } from "./util.js?v=105";
-import { startEditBeat } from "./edit-audio.js?v=105";
-import { qrcode } from "../vendor/qr/qrcode.js?v=105";
+import { clamp, easeOut, truncate } from "./util.js?v=106";
+import { startEditBeat } from "./edit-audio.js?v=106";
+import { qrcode } from "../vendor/qr/qrcode.js?v=106";
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
