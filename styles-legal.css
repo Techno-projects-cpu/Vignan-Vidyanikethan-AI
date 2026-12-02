@@ -73,3 +73,8 @@ h1 span { color: #999; }
   .updated { margin-top: 22px; }
   .legal-footer { flex-direction: column; }
 }
+
+/* The QR page: the poster is the content, so it is shown whole rather than
+   cropped, and never wider than the copy column. The white plate is part of
+   the file, which is what keeps the quiet zone intact when it is printed. */
+.qr-figure { max-width: 420px; width: 100%; height: auto; margin: 4px 0 18px; border-radius: 6px; }
