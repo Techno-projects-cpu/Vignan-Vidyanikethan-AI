@@ -35,7 +35,21 @@ function readEnv(env, name, fallback = "") {
 
 /** Read one or more singular/plural env vars as a unique key list. */
 function readKeys(env, ...names) {
-  return parseApiKeys(names.map((name) => readEnv(env, name)).join("\n"));
+  const values = names.map((name) => readEnv(env, name));
+  // Numbered slots share the usual prefix precedence, sorted numerically.
+  // Match exact known credential names only: never ingest MODEL/ENDPOINT vars.
+  for (const name of names) {
+    const prefixes = [`STUDY_AI_${name}_`, `VIGNAN_AI_${name}_`, `${name}_`];
+    const slots = new Set();
+    for (const key of Object.keys(env || {})) {
+      for (const prefix of prefixes) {
+        const suffix = key.startsWith(prefix) ? key.slice(prefix.length) : '';
+        if (/^[1-9]\d{0,2}$/.test(suffix)) slots.add(Number(suffix));
+      }
+    }
+    for (const slot of [...slots].sort((a,b) => a-b)) values.push(readEnv(env, `${name}_${slot}`));
+  }
+  return parseApiKeys(values.join("\n"));
 }
 
 function parseJsonEnv(value) {

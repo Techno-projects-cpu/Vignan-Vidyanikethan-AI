@@ -291,3 +291,21 @@ https://dwmzbrrnqxzdoxrxbrna.supabase.co/functions/v1/vignan-ai
 ```
 
 This can avoid Render cold starts for AI calls, but the Node server is still needed for accounts unless you also move those to Supabase Auth client-side.
+
+## Adding multiple Groq keys (server-only)
+
+In Render → service → Environment, use `STUDY_AI_GROQ_KEYS` with a comma-separated
+list of keys, or `STUDY_AI_GROQ_KEY` for a single key. After this release, individual
+slots `STUDY_AI_GROQ_KEY_1`, `STUDY_AI_GROQ_KEY_2`, etc. also work. Lists and slots
+are combined and deduplicated; numeric slots are read in numeric order. Existing
+prefix precedence is retained for each slot. Do not put real values into this
+tracked file, browser code, APK or chat. Save the environment and redeploy.
+
+The server rotates official first attempts for normal /api/ai calls and tries
+remaining eligible keys/providers on failure, skipping cooled-down keys. It does
+not send every question to all keys in parallel. Multiple keys from the same Groq
+project/account can share quotas; adding keys does not bypass provider limits.
+`STUDY_AI_FREE_ROUTER=false` or a restrictive `STUDY_AI_FREE_ROUTER_ORDER` can
+intentionally limit the pool: keep the router enabled and include groq in the order
+if you want Groq eligible alongside other configured providers. Model remains
+controlled separately by `STUDY_AI_GROQ_MODEL`.
