@@ -10,12 +10,38 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
 const judge = readFileSync(new URL("../judge.html", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+
+/**
+ * The count test below only checks the page against itself, which is how 914
+ * survived three releases after the suite had grown past it: every mention
+ * agreed, and every mention was wrong. A judge who re-runs the suite on a page
+ * that invites them to re-run it would find the first number they check is
+ * stale. Count the declarations the runner will actually execute.
+ */
+test("the test count is the number of tests the suite declares", () => {
+  const files = readdirSync(new URL("../tests/", import.meta.url))
+    .filter((name) => name.endsWith(".test.mjs"));
+  let declared = 0;
+  for (const name of files) {
+    const source = readFileSync(new URL(`../tests/${name}`, import.meta.url), "utf8");
+    declared += source.match(/^test\(/gm)?.length || 0;
+  }
+  const shown = Number(judge.match(/<strong>(\d+)<\/strong><span>automated tests<\/span>/)?.[1]);
+  assert.ok(declared > 0, "the suite declares tests");
+  assert.equal(
+    shown,
+    declared,
+    `the judge page says ${shown} tests; the suite declares ${declared}. ` +
+      "Update judge.html and welcome.html in the same commit as the test you added, " +
+      "including the sentence in section 05.",
+  );
+});
 
 test("the cached file count on the judge page is the real count", () => {
   const output = execFileSync("node", ["tools/offline-sim.mjs"], { cwd: root, encoding: "utf8" });
