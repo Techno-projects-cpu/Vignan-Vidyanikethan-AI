@@ -10,7 +10,7 @@ const browser=await puppeteer.launch({executablePath:await chromium.executablePa
 try{
 const p=await browser.newPage(); const errors=[];p.on('pageerror',e=>errors.push(e.message));
 for(const width of [390,768,1024,1366]){
- await p.setViewport({width,height:900});await p.goto(origin + "/presentation.html",{waitUntil:'networkidle0'});
+ await p.setViewport({width,height:900});await p.goto(origin + "/presentation",{waitUntil:'networkidle0'});
  const layout=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,slides:document.querySelectorAll('.slide').length,images:[...document.images].filter(i=>!i.complete||!i.naturalWidth).length}));assert.equal(layout.overflow,false);assert.equal(layout.slides,7);
  await p.click('#present-next');await new Promise(r=>setTimeout(r,900));assert.match(await p.$eval('#present-progress',e=>e.textContent),/^02/);
  

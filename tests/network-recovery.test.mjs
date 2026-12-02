@@ -97,7 +97,7 @@ test("Start links every study view and submits through the existing chat form", 
   for (const view of ["ask","library","quiz","exam","flashcards","code","progress","friends","chat","play","settings"]) {
     assert.ok(start.includes(`data-view="${view}"`), view);
   }
-  assert.match(start, /href="\.\/presentation\.html"/);
+  assert.match(start, /href="\.\/presentation"/);
   assert.match(app, /requestedView : "start"/);
   assert.match(app, /\$\("#ask-form"\)\.requestSubmit\(\)/);
   assert.match(app, /\.start-tools \[data-view\]/);

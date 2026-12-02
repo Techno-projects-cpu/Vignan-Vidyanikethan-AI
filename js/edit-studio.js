@@ -1,9 +1,9 @@
 /** Responsive result-edit studio. Everything is rendered and recorded locally. */
 
-import * as ui from "./ui.js?v=104";
-import { downloadBlob, truncate } from "./util.js?v=104";
-import { canCreateEditBeat, startEditBeat } from "./edit-audio.js?v=104";
-import { EDIT_DURATION, EDIT_STYLES, PROJECT_LINK, createPerformanceVideo, createPoster, drawPerformanceCard, scorePercent } from "./card.js?v=104";
+import * as ui from "./ui.js?v=105";
+import { downloadBlob, truncate } from "./util.js?v=105";
+import { canCreateEditBeat, startEditBeat } from "./edit-audio.js?v=105";
+import { EDIT_DURATION, EDIT_STYLES, PROJECT_LINK, createPerformanceVideo, createPoster, drawPerformanceCard, scorePercent } from "./card.js?v=105";
 
 /** Text is only copied/shared after a student explicitly chooses that action. */
 export function resultCaption(result = {}, share = {}, { includeLink = true, includeInvite = false } = {}) {
