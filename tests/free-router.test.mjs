@@ -295,3 +295,16 @@ test('server Gemini auto discovers models and retries quota-limited Pro with adv
  }});
  assert.deepEqual(models,['gemini-2.5-pro','gemini-2.5-flash']);assert.equal(result.model,'gemini-2.5-flash');assert.equal(result.content,'answer');
 });
+
+test('Groq combines base and numbered keys, deduplicates, sorts slots and preserves prefix precedence',()=>{
+ const upstreams=buildUpstreams({STUDY_AI_GROQ_KEY:'base',STUDY_AI_GROQ_KEYS:'shared,base',STUDY_AI_GROQ_KEY_10:'ten',STUDY_AI_GROQ_KEY_2:'two',STUDY_AI_GROQ_KEY_1:'shared',VIGNAN_AI_GROQ_KEY_2:'shadowed',GROQ_KEY_3:'three',STUDY_AI_GROQ_MODEL_4:'not-a-key',STUDY_AI_GROQ_KEY_bad:'not-a-key',STUDY_AI_GROQ_KEY_0:'not-a-key'});
+ assert.deepEqual(upstreams.map(u=>u.apiKey),['base','shared','two','three','ten']);
+ assert.ok(upstreams.every(u=>u.id==='groq' && u.keyCount===5));
+});
+
+test('Groq key pool falls through exhausted keys to a working key without returning credentials',async()=>{
+ const upstreams=buildUpstreams({STUDY_AI_GROQ_KEYS:'fixture-one,fixture-two,fixture-three'});let calls=0;
+ const result=await callFreeRouter({upstreams,messages:[{role:'user',content:'test'}],cooldowns:new KeyCooldowns(),fetchImpl:async()=>{calls++;return calls<3?response(false,429,{error:'quota exceeded'}):response(true,200,{choices:[{message:{content:'Success'}}]});}});
+ assert.equal(calls,3);assert.equal(result.content,'Success');assert.equal(result.keyCount,3);
+ assert.ok(!JSON.stringify(result).includes('fixture-'));
+});
