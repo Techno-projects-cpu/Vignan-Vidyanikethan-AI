@@ -1,3 +1,4 @@
+import { viewUrl } from "./shell.js?v=114";
 /**
  * Student accounts for Vignan Vidyanikethan AI.
  *
@@ -6,10 +7,10 @@
  * a purely static export) the app continues as a guest with local progress.
  */
 
-import * as ui from "./ui.js?v=113";
-import { blockInOfflineMode } from "./offline-mode.js?v=113";
-import { truncate } from "./util.js?v=113";
-import { newPasswordProblem } from "./password-policy.js?v=113";
+import * as ui from "./ui.js?v=114";
+import { blockInOfflineMode } from "./offline-mode.js?v=114";
+import { truncate } from "./util.js?v=114";
+import { newPasswordProblem } from "./password-policy.js?v=114";
 
 const API_BASE = new URL("../api/", import.meta.url);
 const REQUEST_TIMEOUT = 12000;
@@ -168,9 +169,8 @@ export function clearReferral() {
 export function inviteLink(refCode) {
   if (!refCode) return "";
   try {
-    const url = new URL(location.href);
+    const url = viewUrl(location.href, "progress");
     url.searchParams.set("ref", refCode);
-    url.searchParams.set("view", "progress");
     return url.toString();
   } catch {
     return "";

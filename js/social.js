@@ -6,8 +6,8 @@
  * sync and makes retries readable.
  */
 
-import { authApiUrl } from "./auth.js?v=113";
-import { blockInOfflineMode } from "./offline-mode.js?v=113";
+import { authApiUrl } from "./auth.js?v=114";
+import { blockInOfflineMode } from "./offline-mode.js?v=114";
 
 const REQUEST_TIMEOUT = 15000;
 const CSRF_COOKIE = "vignan_csrf";

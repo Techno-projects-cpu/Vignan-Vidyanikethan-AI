@@ -372,9 +372,25 @@ test("Start has a bare URL; old start links normalize without losing query/hash"
  assert.equal(viewUrl('https://study.test/?view=start','start').href,'https://study.test/');
  assert.equal(viewUrl('https://study.test/?view=ask','start').href,'https://study.test/');
  assert.equal(viewUrl('https://study.test/?ask=gravity&view=start#saved','start').href,'https://study.test/?ask=gravity#saved');
- assert.equal(viewUrl('https://study.test/','ask').href,'https://study.test/?view=ask');
+ assert.equal(viewUrl('https://study.test/','ask').href,'https://study.test/ai');
  const app=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
- assert.match(app,/!skipHistory \|\| \(view === "start"/,'legacy start links normalize during initial load too');
+ assert.ok(app.includes("const requestedView = viewFromUrl(location.href)"));
  const presentation=readFileSync(new URL('../presentation.html',import.meta.url),'utf8');
  assert.ok(!presentation.includes('?view=start'));
+});
+
+
+test("every screen round-trips through a clean path, including legacy query links",async()=>{
+ const {APP_ROUTES,viewUrl,viewFromUrl}=await import('../js/shell.js');
+ for(const [view,path] of Object.entries(APP_ROUTES)){
+  const clean=viewUrl(`https://study.test/?view=${view}&ref=friend#saved`,view);
+  assert.equal(clean.pathname,path);assert.equal(clean.searchParams.has('view'),false);
+  assert.equal(clean.searchParams.get('ref'),'friend');assert.equal(clean.hash,'#saved');
+  assert.equal(viewFromUrl(`https://study.test${path}`),view);
+  assert.equal(viewFromUrl(`https://study.test/?view=${view}`),view);
+ }
+ assert.equal(viewFromUrl('https://study.test/?ask=gravity'),'ask');
+ const app=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
+ const ids=[...app.matchAll(/^  (\w+): \{ kicker:/gm)].map(m=>m[1]);
+ assert.deepEqual(ids.sort(),Object.keys(APP_ROUTES).sort(),'no screen missed');
 });
