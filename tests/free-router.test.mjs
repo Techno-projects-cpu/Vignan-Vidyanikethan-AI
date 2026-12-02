@@ -308,3 +308,18 @@ test('Groq key pool falls through exhausted keys to a working key without return
  assert.equal(calls,3);assert.equal(result.content,'Success');assert.equal(result.keyCount,3);
  assert.ok(!JSON.stringify(result).includes('fixture-'));
 });
+
+test('stalled Groq attempt leaves time for OpenRouter fallback',async()=>{
+ const upstreams=buildUpstreams({STUDY_AI_GROQ_KEY:'slow-groq',STUDY_AI_OPENROUTER_KEY:'working-router'});let calls=0;
+ const result=await callFreeRouter({upstreams,messages:[{role:'user',content:'test'}],timeoutMs:1000,attemptTimeoutMs:20,cooldowns:new KeyCooldowns(),fetchImpl:async(_url,{signal})=>{
+ calls++;if(calls===1)await new Promise((_,reject)=>{signal.addEventListener('abort',()=>reject(new Error('attempt timeout')),{once:true});setTimeout(()=>reject(new Error('guard')),100);});
+ return response(true,200,{model:'resolved-free-model',choices:[{message:{content:'fallback answer'}}]});
+ }});
+ assert.equal(calls,2);assert.equal(result.provider,'openrouter');assert.equal(result.model,'resolved-free-model');assert.equal(result.fallbackUsed,true);
+});
+
+test('provider 503 respects numeric Retry-After cooldown without classifying it as exhausted credit',async()=>{
+ const upstreams=buildUpstreams({STUDY_AI_GROQ_KEY:'retry-fixture'}),cooldowns=new KeyCooldowns();
+ await assert.rejects(callFreeRouter({upstreams,messages:[{role:'user',content:'test'}],cooldowns,now:()=>1000,fetchImpl:async()=>({...response(false,503,{error:'temporarily unavailable'}),headers:new Headers({'retry-after':'120'})})}),e=>e.code==='AI_UNAVAILABLE');
+ assert.equal(cooldowns.status(1000)[0].retryInMs,120000);
+});
