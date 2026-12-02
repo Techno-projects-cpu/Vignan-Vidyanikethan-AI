@@ -396,7 +396,8 @@ export async function callFreeRouter({
     const label = upstream.keyId || upstream.id;
     // Keep a useful window for a different provider instead of letting the
     // first network stall consume the entire request. Tiny total budgets stay intact.
-    const requestSignal = AbortSignal.timeout(Math.max(1, Math.min(remaining, active.length>1 ? attemptTimeoutMs : remaining)));
+    const attemptBudget = Math.max(1, Math.min(remaining, active.length>1 ? attemptTimeoutMs : remaining));
+    const requestSignal = AbortSignal.timeout(attemptBudget);
     try {
       const selected = upstream.id === 'gemini' ? await discoverGeminiModel({...upstream,apiKey:upstream.apiKey||upstream.key},{fetchImpl,signal:requestSignal}) : upstream;
       const built = build(selected, messages, { temperature, maxTokens });
@@ -460,7 +461,7 @@ export async function callFreeRouter({
       }
       errors.push(`${label}: ${redactSecrets(message, secrets).slice(0, 200)}`);
       if(requestSignal.aborted && upstream.keyId)cooldowns.mark(upstream.keyId,Math.min(cooldownMs,15000),now());
-      if (performance.now() >= deadline) break;
+      if ((requestSignal.aborted && attemptBudget >= remaining) || performance.now() >= deadline) break;
     }
   }
 
