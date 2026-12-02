@@ -1,4 +1,4 @@
-import { viewUrl } from "./shell.js?v=123";
+import { viewUrl } from "./shell.js?v=124";
 /**
  * Student accounts for Vignan Vidyanikethan AI.
  *
@@ -7,10 +7,10 @@ import { viewUrl } from "./shell.js?v=123";
  * a purely static export) the app continues as a guest with local progress.
  */
 
-import * as ui from "./ui.js?v=123";
-import { blockInOfflineMode } from "./offline-mode.js?v=123";
-import { truncate } from "./util.js?v=123";
-import { newPasswordProblem } from "./password-policy.js?v=123";
+import * as ui from "./ui.js?v=124";
+import { blockInOfflineMode } from "./offline-mode.js?v=124";
+import { truncate } from "./util.js?v=124";
+import { newPasswordProblem } from "./password-policy.js?v=124";
 
 const API_BASE = new URL("../api/", import.meta.url);
 const REQUEST_TIMEOUT = 12000;
@@ -142,6 +142,11 @@ export async function syncProgress(result = {}) {
     xp: Number(result.xp) || 0,
     day: localDay(result.date ? new Date(result.date) : new Date()),
   };
+  // The id travels with the result so the account can tell a retry from a second
+  // quiz. Without it, a request that reached the server but whose reply was lost
+  // would count the same quiz twice on the next attempt.
+  const id = String(result.id || "").slice(0, 120);
+  if (id) payload.id = id;
   const data = await request("progress", { method: "POST", body: { result: payload } });
   return data.user || null;
 }

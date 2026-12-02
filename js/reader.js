@@ -1,8 +1,8 @@
 /** Page-level textbook reader used by every citation. */
 
-import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=123";
-import { t } from "./i18n.js?v=123";
-import { downloadBlob, safeUrl, truncate } from "./util.js?v=123";
+import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=124";
+import { t } from "./i18n.js?v=124";
+import { downloadBlob, safeUrl, truncate } from "./util.js?v=124";
 import {
   addNote,
   notesFor,
@@ -12,7 +12,7 @@ import {
   readNotes,
   removeNote,
   writeNotes,
-} from "./notes.js?v=123";
+} from "./notes.js?v=124";
 
 const LAST_PAGE_PREFIX = "vignan.reader.page.";
 

@@ -187,6 +187,9 @@ export function cleanProgressResult(result = {}) {
   const score = Math.min(total, Math.max(0, Number(result.score) || 0));
   const percent = total ? Math.round((score / total) * 100) : Math.round(Number(result.percent) || 0);
   return {
+    // A result id makes a retried request idempotent. It is optional: older
+    // clients and offline-queued results that never had one still record.
+    id: String(result.id || result.resultId || "").slice(0, 120),
     topic: String(result.topic || "Chapter quiz").slice(0, 80),
     percent: Math.min(100, Math.max(0, percent)),
     score,
@@ -200,6 +203,12 @@ export function cleanProgressResult(result = {}) {
 export function applyResultToAccount(account, rawResult) {
   const result = cleanProgressResult(rawResult);
   if (!result.total) return account;
+  // Same rule as the Supabase function: an id already in the history is a retry,
+  // not a second quiz. Both backends must agree, or a school switching from the
+  // JSON file to Supabase would see a different count for the same results.
+  if (result.id && (account.history || []).some((entry) => (entry.resultId || entry.id) === result.id)) {
+    return account;
+  }
   const difference = account.lastDay ? dayDifference(result.day, account.lastDay) : Infinity;
   let streak = account.streak || 0;
   if (!account.lastDay || difference <= 0) streak = Math.max(1, streak);
@@ -216,7 +225,20 @@ export function applyResultToAccount(account, rawResult) {
     bestStreak: Math.max(account.bestStreak || 0, account.streak || 0, streak),
     lastDay: account.lastDay && difference <= 0 ? account.lastDay : result.day,
     history: [
-      { topic: result.topic, percent: result.percent, day: result.day, date: new Date().toISOString() },
+      // The same fields the device keeps, so a device restored from this account
+      // can rebuild marks-correct and accuracy instead of showing "0 of 0". An
+      // entry written before this change simply lacks them, and the client reads
+      // a missing value as unknown rather than zero.
+      {
+        topic: result.topic,
+        percent: result.percent,
+        score: result.score,
+        total: result.total,
+        xp: result.xp,
+        day: result.day,
+        date: new Date().toISOString(),
+        ...(result.id ? { resultId: result.id } : {}),
+      },
       ...(account.history || []),
     ].slice(0, 30),
   };
