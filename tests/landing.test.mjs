@@ -176,7 +176,7 @@ test("the page is accessible before it is pretty", () => {
   assert.match(page, /<a class="wl-skip" href="#wl-main">Skip to the page<\/a>/, "a skip link comes first");
   assert.match(page, /<main id="wl-main">/);
   assert.match(page, /<html lang="en">/);
-  assert.match(page, /<img src="\.\/icons\/icon\.svg\?v=\d+" alt="" /, "the logo is decorative and says so");
+  assert.match(page, /<img src="\.\/icons\/icon-192\.png\?v=\d+" alt="" /, "the logo is decorative and says so");
   for (const section of [...page.matchAll(/<section\b([^>]*)>/g)]) {
     assert.ok(/aria-label(?:ledby)?="/.test(section[1]), `every section is named: ${section[1].trim()}`);
   }

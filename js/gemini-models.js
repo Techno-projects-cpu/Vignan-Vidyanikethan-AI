@@ -1,5 +1,5 @@
 /** Bounded, key-scoped Gemini text model discovery. Never persists credentials. */
-import { fingerprintKey } from './key-pool.js?v=106';
+import { fingerprintKey } from './key-pool.js?v=107';
 const cache=new Map();
 export function rankGeminiModels(models=[]){
  return models.filter(m=>/^models\/gemini-[\w.-]+$/.test(m?.name||'') && m.supportedGenerationMethods?.includes('generateContent') && !/embedding|image|tts|audio|robotics|computer-use|live|research|vision/i.test(m.name)).map(m=>m.name.slice(7)).sort((a,b)=>{

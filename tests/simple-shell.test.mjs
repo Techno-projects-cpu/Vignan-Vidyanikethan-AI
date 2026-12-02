@@ -39,7 +39,7 @@ const TAGS = new Set(("a abbr address area article aside audio b base bdi bdo bl
 
 test("the page opens on a chat, with a logo in the corner", () => {
   assert.match(html, /<button[^>]*class="home-logo"[^>]*id="home-logo"[^>]*aria-haspopup="dialog"[^>]*aria-controls="app-menu"/);
-  assert.match(html, /id="home-logo"[\s\S]{0,200}<img src="\.\/icons\/icon\.svg\?v=\d+"/);
+  assert.match(html, /id="home-logo"[\s\S]{0,200}<img src="\.\/icons\/icon-192\.png\?v=\d+"/);
   // The advanced chrome is folded away, not deleted: the sidebar and the tab
   // bar are still in the page for the menu and for screen readers.
   assert.match(html, /<aside class="sidebar">/);
