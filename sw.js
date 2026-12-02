@@ -70,6 +70,7 @@ const CORE = [
   "./js/exam-packs.js?v=114",
   "./js/external-answer.js?v=114",
   "./js/files.js?v=114",
+  "./js/docx.js?v=114",
   "./js/flashcards.js?v=114",
   "./js/free-apis.js?v=114",
   "./js/goal-cards.js?v=114",

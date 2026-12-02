@@ -175,10 +175,9 @@ export async function callRoutedModel({
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
       const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal });
-      // Explicit local selection retains its intentional first-download flow.
-      const result = providerId === "webllm" && providerId === primary
-        ? await run(signal)
-        : await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
+      // Local model loading/generation must be bounded too; a WebGPU worker
+      // that never answers must not hold the composer indefinitely.
+      const result = await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
       if (result.offline) continue;
       recordRouteSuccess(identity);
       if (recoveryEnabled) reportRecovery(providerId !== primary ? "recovered" : "primary-success", providerId);

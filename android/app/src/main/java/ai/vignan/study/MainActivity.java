@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);layout.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
   web=new WebView(this);web.setBackgroundColor(Color.rgb(250,250,248));layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(layout);
   web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
-  web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
+  web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(true);
   web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebViewClient(new WebViewClient(){
@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
    @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
     if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");
-    pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","text/*","application/json"});
+    pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/*","application/json"});
     pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
     try{startActivityForResult(pick,PICK_FILES);}catch(Exception e){chooser.onReceiveValue(null);chooser=null;Toast.makeText(MainActivity.this,"No file picker available",Toast.LENGTH_SHORT).show();}return true;
    }

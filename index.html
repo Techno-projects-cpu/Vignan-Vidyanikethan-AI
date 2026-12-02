@@ -550,6 +550,7 @@
               <button type="button" class="attach-button" id="ask-attach" aria-haspopup="dialog" aria-controls="attach-overlay" aria-expanded="false" aria-label="Add a textbook, fetch a website, or start a quiz" title="Add a textbook, fetch a website, or start a quiz"><svg aria-hidden="true"><use href="#i-plus"></use></svg></button>
               <textarea id="ask-input" rows="2" aria-label="Ask, paste a public link, or request a quiz" placeholder="Ask, paste a link, or say ‘quiz me on…’" data-i18n-placeholder="ask.placeholder" data-i18n-aria="ask.inputLabel"></textarea>
               <button type="button" class="send-button ask-mic" id="ask-mic" aria-label="Ask by speaking" title="Ask by speaking"><svg><use href="#i-mic"></use></svg></button>
+              <button type="button" class="button ghost" id="ask-stop" hidden>Stop</button>
               <button type="submit" class="send-button" id="ask-send" aria-label="Send question" data-i18n-aria="ask.send"><svg><use href="#i-send"></use></svg></button>
             </div>
             <details class="chat-options" id="chat-options">
@@ -615,8 +616,8 @@
               <h3 data-i18n="library.uploadTitle">Upload a book</h3>
               <div class="dropzone" id="dropzone" tabindex="0" role="button">
                 <svg><use href="#i-upload"></use></svg>
-                <strong data-i18n="library.dropzone">Drop a PDF or text file here, or click to choose</strong>
-                <span data-i18n="library.dropHint">PDF or readable UTF-8/UTF-16 text · no executables, scripts or archives</span>
+                <strong data-i18n="library.dropzone">Drop PDFs, DOCX or text files here, or click to choose</strong>
+                <span data-i18n="library.dropHint">PDF, DOCX or readable text · no executables, scripts or arbitrary archives</span>
                 <input type="file" id="file-input" multiple aria-describedby="upload-limits" hidden>
               </div>
               <p class="upload-limits" id="upload-limits">Up to 10 books · 50 MB total per upload · Files stay on this device</p>

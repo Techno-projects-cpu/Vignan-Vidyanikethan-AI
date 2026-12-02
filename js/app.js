@@ -165,7 +165,7 @@ import { LANGUAGE_CATALOGUE, languageGlyphFor, languageLabel, languageGroups, la
 import { CLASSIC_STYLE, DEFAULT_STYLE, STYLE_ERA, THEMES, isKnownStyle, isPaintedStyle, normalizeStyle, resolveStyle, switchLockedReason, themeById, themeSupportsSwitch } from "./themes.js?v=114";
 import { askFromUrl, cardIndex, goalCards } from "./goal-cards.js?v=114";
 import { viewFromUrl, viewUrl, badgeText, bindEdgeSwipe, chatStarters, edgeSwipeIntent, hasConversation, historyItems, viewportBox } from "./shell.js?v=114";
-import { clamp, downloadBlob, formatDate, localDay, safeUrl, truncate, uid } from "./util.js?v=114";
+import { withNetworkDeadline, clamp, downloadBlob, formatDate, localDay, safeUrl, truncate, uid } from "./util.js?v=114";
 import * as ui from "./ui.js?v=114";
 import {
   clearReferral,
@@ -2708,8 +2708,9 @@ function renderChat() {
 function showTyping(visible) {
   $("#typing").classList.toggle("hidden", !visible);
   const label = $("#typing-label");
-  if (label) label.textContent = state.settings.pro ? PRO_TYPING : "Reading your textbooks…";
+  if (label) label.textContent = state.settings.pro ? PRO_TYPING : "Contacting AI — you can stop this request.";
   $("#ask-send").disabled = visible;
+  $("#ask-stop").hidden = !visible;
   // A new question is a deliberate act, so following resumes: the student is
   // shown the last line of the conversation while the answer is written.
   if (visible) {
@@ -2997,6 +2998,7 @@ async function disengageProMode() {
   ui.showToast("Pro Mode off.", "info");
 }
 
+let askController = null;
 async function handleAsk(event) {
   event.preventDefault();
   if (state.askBusy) return;
@@ -3015,8 +3017,11 @@ async function handleAsk(event) {
   syncContextChip();
   state.askBusy = true;
   showTyping(true);
+  const controller = new AbortController();
+  askController = controller;
 
   try {
+    await withNetworkDeadline(async signal => {
     if (!state.settings.offlineMode && navigator.onLine !== false
       && ["offline", "webllm"].includes(state.settings.routing.answer)) {
       // Retry a cold-start/failed boot health probe when the student actually asks.
@@ -3024,6 +3029,7 @@ async function handleAsk(event) {
       const hosted = connectHostedDefaults(state.settings, state.serverHealth);
       if (hosted !== state.settings) { state.settings = hosted; await saveSettings(); }
     }
+    signal.throwIfAborted();
     const requestedLink = submittedLink;
     const previousAssistant = [...history].reverse().find((message) => message.role === "assistant" && !["Bolt · conversation", "Bolt · casual"].includes(message.meta));
     const recentLink = state.linkContext && previousAssistant?.webSources?.some((source) =>
@@ -3080,6 +3086,7 @@ async function handleAsk(event) {
     if (!safety && !asksAboutCreator(query) && !intent && !asksForStudySheet(query) && !requestedLink
       && !(recentLink && isFollowUp(query)) && !state.settings.offlineMode
       && navigator.onLine !== false && state.settings.routing.answer !== "offline") {
+      signal.throwIfAborted();
       primaryAttempted = true;
       try {
         const retrieved = retrievePreferBooks(query, state.indexes, {topK:5, bookIds:scopeIds("#ask-book-scope")});
@@ -3087,15 +3094,15 @@ async function handleAsk(event) {
         let outside = [];
         if (state.settings.webEnabled && requestsWebSearch(query)) {
           $("#typing-label").textContent = "Searching available web sources…";
-          const search = await searchWeb(searchTopic(query), state.settings, {natural:query});
+          const search = await searchWeb(searchTopic(query), state.settings, {natural:query,signal});
           outside = search.results || [];
           if (!outside.length) throw new Error("No live web sources available for this lookup.");
         }
         const model = outside.length
-          ? await answerOutsideWithModel({query,results:outside,history,settings:state.settings})
+          ? await answerOutsideWithModel({query,results:outside,history,settings:state.settings,signal})
           : relevant.length
-          ? await answerWithModel({query,hits:relevant,mode:requestMode,history,settings:state.settings,verify:false})
-          : await chatWithModel({query,history,settings:state.settings});
+          ? await answerWithModel({query,hits:relevant,mode:requestMode,history,settings:state.settings,verify:false,signal})
+          : await chatWithModel({query,history,settings:state.settings,signal});
         if (!model.offline && model.content) {
           hits = outside.length ? [] : relevant;
           modelFirst = {text:model.content,sources:sourcesFromHits(hits),webSources:outside,flashcards:[],
@@ -3119,6 +3126,7 @@ async function handleAsk(event) {
       };
     } else if (intent) {
       const action = await executeChatAction(intent, history);
+      signal.throwIfAborted();
       answer = { text: action.text, sources: action.sources || [], webSources: [], flashcards: [], grounded: Boolean(action.sources?.length), confidence: 0, meta: "Bolt · study action", verification: { enabled: false } };
       state.lastAnswer = answer;
       addMessage({ role: "assistant", content: answer.text, sources: answer.sources, meta: answer.meta });
@@ -3419,6 +3427,7 @@ async function handleAsk(event) {
       }
       }
     }
+    signal.throwIfAborted();
     if (state.settings.pro) answer.meta = proPersonaMeta(answer.meta);
     // The sources panel explains each page by the words it shares with the
     // question, so the question travels with the answer.
@@ -3442,9 +3451,12 @@ async function handleAsk(event) {
       const { saved } = await saveNewDeck({ cards: answer.flashcards, topic: query, bookIds: hits.map((hit) => hit.bookId) });
       if (saved) ui.showToast(state.storageMode === "memory" ? "Cited cards are ready for this session." : "A cited revision deck was saved in Flashcards.", "success");
     }
+    }, {signal:controller.signal, timeoutMs:45000});
   } catch (error) {
     // Never leave a submitted message unanswered, even for a blocked link.
-    const message = firstLink(query)
+    const message = error.name === "AbortError" ? "Answer stopped. You can ask another question."
+      : error.name === "TimeoutError" ? "The AI took too long to respond. Please retry. Your chat is ready for another question."
+      : firstLink(query)
       ? `I could not read that link. ${error.message || "Please use a public webpage, PDF or text file."}`
       : "I could not complete that answer. Please try again.";
     const answer = { text: message, sources: [], webSources: [], meta: "Bolt · request not completed", confidence: 0 };
@@ -3453,6 +3465,7 @@ async function handleAsk(event) {
     renderSources(answer);
     ui.showToast(message, "warning", 6500);
   } finally {
+    if (askController === controller) askController = null;
     state.askBusy = false;
     showTyping(false);
   }
@@ -3891,7 +3904,7 @@ async function handleUpload() {
         if (event.phase !== "notice") $("#upload-status").textContent = `Book ${position + 1} of ${files.length} · ${file.name} — ${$("#upload-status").textContent}`;
       };
       const inspected = await inspectFile(file);
-      const index = inspected.kind === "pdf" ? await ingestPdf(file, meta, progress) : ingestText(inspected.text, meta, progress);
+      const index = await withNetworkDeadline(async importSignal => inspected.kind === "pdf" ? ingestPdf(file, meta, event => { if (!importSignal.aborted) progress(event); }, importSignal) : ingestText(inspected.text, meta, progress), {timeoutMs:60000});
       if (!index.chunks.length) throw new Error("No readable text to index. Scanned PDFs need OCR first.");
       await db.saveBookIndex(index);
       return index.book.title;
@@ -7341,6 +7354,7 @@ function bindEvents() {
     handleFile(event.dataTransfer.files);
   });
   $("#file-input").addEventListener("change", (event) => handleFile(event.target.files));
+  $("#ask-stop").addEventListener("click", () => askController?.abort());
   $("#upload-submit").addEventListener("click", handleUpload);
   $("#library-search-form").addEventListener("submit", handleLibrarySearch);
   $("#library-url-explore").addEventListener("click", () => void handleLinkDiscovery());
