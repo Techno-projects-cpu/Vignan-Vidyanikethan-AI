@@ -142,3 +142,19 @@ test("notices disclose hosted defaults, server social messages and legal limits"
   assert.match(read('security.html'), /CSRF protection does not prevent/);
   assert.doesNotMatch(read('.well-known/security.txt'), /^Contact: .*\/issues$/m);
 });
+
+test("the legal documents name a release that actually exists", () => {
+  // Both pages used to say "release 2.46.2" while the app shipped 2.62.3 — sixteen
+  // releases of drift, in the two places a reader is told which version the policy
+  // belongs to. Nothing checked it, so nothing caught it. The truth is package.json.
+  const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  const pages = ["legal.html", "subprocessors.html"];
+  for (const page of pages) {
+    const html = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");
+    const claimed = [...html.matchAll(/release (\d+\.\d+\.\d+)/g)].map((match) => match[1]);
+    assert.ok(claimed.length > 0, `${page} says which release it belongs to`);
+    for (const claim of claimed) {
+      assert.equal(claim, version, `${page} claims release ${claim}, the app ships ${version}`);
+    }
+  }
+});

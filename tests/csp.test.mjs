@@ -15,6 +15,7 @@ import path from "node:path";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const serveSource = readFileSync(new URL("../serve.mjs", import.meta.url), "utf8");
+const policySource = readFileSync(new URL("../js/security-policy.mjs", import.meta.url), "utf8");
 
 /** Every inline <script> in the repository's own HTML, hashed the way a browser does. */
 function inlineHashes() {
@@ -127,9 +128,12 @@ test("every inline script in the repository is hashed into the policy", () => {
 test("the hash list is computed, not typed", () => {
   // A hand-written list silently rots the first time somebody edits a boot script;
   // a computed one cannot. The source must read the HTML, not carry base64.
-  assert.match(serveSource, /function inlineScriptHashes/);
-  assert.match(serveSource, /createHash\("sha256"\)\.update\(body/);
-  assert.doesNotMatch(serveSource, /'sha256-[A-Za-z0-9+/=]{20,}'/, "no hard-coded hashes");
+  assert.match(policySource, /export function inlineScriptHashes/);
+  assert.match(policySource, /createHash\("sha256"\)\.update\(body/);
+  assert.doesNotMatch(policySource, /'sha256-[A-Za-z0-9+/=]{20,}'/, "no hard-coded hashes");
+  // Both hosts must use the one builder rather than growing a second copy.
+  assert.match(serveSource, /contentSecurityPolicy\(/, "the server uses the shared policy");
+  assert.doesNotMatch(serveSource, /const BROWSER_CONNECT_SOURCES/, "the server keeps no second copy of the list");
 });
 
 test("the same policy is on every route that returns a document", async () => {
@@ -152,4 +156,50 @@ test("the policy is documented where an operator will look", () => {
   assert.match(threat, /Content-Security-Policy/);
   assert.match(threat, /frame-ancestors/, "the open framing is a decision, and it says so");
   assert.match(threat, /sha256/, "and it explains where the script hashes come from");
+});
+
+test("the static host publishes the same policy the server sends", () => {
+  // The Render deployment sends these headers from serve.mjs. The Vercel build
+  // serves files and would send nothing, while security.html promised readers a
+  // strict policy. Both now come from js/security-policy.mjs; this pins the copy
+  // that Vercel actually reads, because it is read before the build runs and so
+  // cannot be generated during it.
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const headers = (config.headers || []).flatMap((block) => block.headers || []);
+  const published = headers.find((header) => /^content-security-policy$/i.test(header.key));
+  assert.ok(published, "vercel.json carries a Content-Security-Policy");
+  assert.equal(published.value, policy, "the published policy is the served policy — run npm run headers");
+  const source = (config.headers || []).find((block) => (block.headers || []).includes(published));
+  assert.equal(source.source, "/(.*)", "the policy covers every path, not just the home page");
+  for (const key of ["X-Content-Type-Options", "Referrer-Policy"]) {
+    assert.ok(headers.some((header) => header.key.toLowerCase() === key.toLowerCase()), `${key} is published too`);
+  }
+});
+
+test("every page's scripts survive the policy", () => {
+  // A hash is computed from the script body. If a page gains an inline script
+  // whose hash is not in the published policy, that script is blocked in a real
+  // browser — the page loads and half of it never runs. This walks every HTML
+  // file in the deploy and checks each inline script against the published list.
+  const published = (JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")).headers || [])
+    .flatMap((block) => block.headers || [])
+    .find((header) => /^content-security-policy$/i.test(header.key)).value;
+  const scriptSrc = published.split(";").map((part) => part.trim()).find((part) => part.startsWith("script-src"));
+  const listed = new Set([...scriptSrc.matchAll(/'(sha256-[^']+)'/g)].map((match) => match[1]));
+  const missing = [];
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules" || entry.name === "vendor" || entry.name === "dist") continue;
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!entry.name.endsWith(".html")) continue;
+      for (const [, attributes, body] of readFileSync(full, "utf8").matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+        if (/\bsrc\s*=/.test(attributes) || !body.trim()) continue;
+        const hash = `sha256-${createHash("sha256").update(body, "utf8").digest("base64")}`;
+        if (!listed.has(hash)) missing.push(path.relative(ROOT, full));
+      }
+    }
+  };
+  walk(ROOT);
+  assert.deepEqual([...new Set(missing)], [], "these pages have an inline script the policy would block — run npm run headers");
 });
