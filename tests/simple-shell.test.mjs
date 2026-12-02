@@ -365,3 +365,16 @@ test('Start destination numbers follow their visual order without gaps',()=>{
  const nav=html.slice(html.indexOf('<nav class="start-tools"'),html.indexOf('</nav>',html.indexOf('<nav class="start-tools"')));
  assert.deepEqual([...nav.matchAll(/<span>(\d+)<\/span>/g)].map(m=>Number(m[1])),Array.from({length:13},(_,i)=>i+1));
 });
+
+
+test("Start has a bare URL; old start links normalize without losing query/hash", async()=>{
+ const {viewUrl}=await import('../js/shell.js');
+ assert.equal(viewUrl('https://study.test/?view=start','start').href,'https://study.test/');
+ assert.equal(viewUrl('https://study.test/?view=ask','start').href,'https://study.test/');
+ assert.equal(viewUrl('https://study.test/?ask=gravity&view=start#saved','start').href,'https://study.test/?ask=gravity#saved');
+ assert.equal(viewUrl('https://study.test/','ask').href,'https://study.test/?view=ask');
+ const app=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
+ assert.match(app,/!skipHistory \|\| \(view === "start"/,'legacy start links normalize during initial load too');
+ const presentation=readFileSync(new URL('../presentation.html',import.meta.url),'utf8');
+ assert.ok(!presentation.includes('?view=start'));
+});

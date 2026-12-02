@@ -200,3 +200,11 @@ export function viewportBox({ viewportHeight, viewportOffset, innerHeight } = {}
  * sits between the two with room on both sides.
  */
 export const KEYBOARD_MIN = 120;
+
+/** Start is the default document, not a query-string destination. */
+export function viewUrl(href, view) {
+  const url = new URL(href);
+  if (view === "start") url.searchParams.delete("view");
+  else url.searchParams.set("view", view);
+  return url;
+}
