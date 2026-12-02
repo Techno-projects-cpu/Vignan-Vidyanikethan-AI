@@ -233,3 +233,11 @@ findings and every deliberate deviation. Do not run `impeccable install` here.
 Anthropic's `frontend-design` skill (Apache-2.0) was read in the previous round
 and its direction is why the landing page is a set book; `docs/DESIGN.md` records
 what it indicted.
+
+## 2.60.1 finishing pass
+Re-read the four skill summaries above before changing UI. Applied bang-motion's
+restraint (no repeated reveal spectacle), huashu's style/palette lock (existing
+backgrounds and Glass preserved), drawing-skill's small consistent ink shapes,
+and vox-director's read-not-run boundary (no paid voice/video pipeline). This is
+not a claim that third-party skill scripts ran or that new illustrations were
+produced. Lucide adds real local SVG assets with full license, not a skill runtime.

@@ -28,3 +28,7 @@ Vendored `vendor/fflate/fflate.js` is the browser ES module from the npm package
 `fflate@0.8.2` by Arjun Barrett (https://github.com/101arrowz/fflate), MIT licensed.
 Full license: `vendor/fflate/LICENSE.txt`. Used only to extract explicitly allowed,
 bounded XML parts from local DOCX uploads; never executes embedded content.
+
+## Lucide study icons
+
+Fourteen icons in `assets/icons/study.svg` are vendored from Lucide commit `7541cdc742308767a270f9e3741d2f9d2a0661da` (https://github.com/lucide-icons/lucide). ISC license, with applicable Feather MIT notices, is preserved in `assets/icons/LICENSE.txt`. Only inert SVG shapes were copied; no Lucide JavaScript, runtime, build tool, remote CDN or third-party script is executed.
