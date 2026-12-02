@@ -1,6 +1,6 @@
 {
   "version": 122,
-  "generatedAt": "2026-12-02T10:08:51.416Z",
+  "generatedAt": "2026-12-02T10:24:39.213Z",
   "urls": [
     "./",
     "./index.html",
@@ -264,6 +264,7 @@
     "./manifest.webmanifest",
     "./presentation.html",
     "./privacy.html",
+    "./qr/index.html",
     "./qr/vignan-backend-poster.png",
     "./qr/vignan-backend.png",
     "./qr/vignan-backend.svg",

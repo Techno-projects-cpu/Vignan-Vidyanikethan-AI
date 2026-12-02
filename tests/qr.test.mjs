@@ -100,3 +100,33 @@ test("the poster text names the address it encodes", () => {
     assert.ok(svg.includes('role="img"'), "and announced as an image");
   }
 });
+
+test("the QR page exists, shows both posters and links every download", () => {
+  const page = read("qr/index.html").toString("utf8");
+  for (const target of TARGETS) {
+    // The page must show the poster and offer all three files, or a visitor
+    // arrives at a page that cannot print anything.
+    for (const suffix of [".svg", ".png", "-poster.png"]) {
+      assert.match(page, new RegExp(`href="\\./${target.slug}${suffix.replace(".", "\\.")}"`), `${target.slug}${suffix} is linked`);
+    }
+    assert.match(page, new RegExp(`src="\\./${target.slug}\\.svg"`), `${target.slug} poster is shown on the page`);
+    assert.ok(page.includes(target.url), `the page prints the address the ${target.slug} code encodes`);
+  }
+  // The page is reached at /qr/, so it must not claim the bare /qr address.
+  assert.match(page, /<link rel="canonical" href="[^"]*\/qr\/">/, "the canonical address matches where it is served");
+});
+
+test("the QR page is reachable from the legal index", () => {
+  const legal = read("legal.html").toString("utf8");
+  assert.match(legal, /href="\.\/qr\/"/, "the legal index links the QR page, so it is not an orphan");
+});
+
+test("the QR page and its images reach the published build", () => {
+  // The deploy copies what the precache manifest lists, so a file the cache does
+  // not know about is a file the website does not have.
+  const manifest = JSON.parse(read("precache.json").toString("utf8"));
+  const listed = new Set(Array.isArray(manifest) ? manifest : manifest.urls || []);
+  for (const path of ["qr/index.html", ...TARGETS.flatMap((target) => [".svg", ".png", "-poster.png"].map((suffix) => `qr/${target.slug}${suffix}`))]) {
+    assert.ok(listed.has(`./${path}`), `${path} is in the offline cache and the deploy`);
+  }
+});
