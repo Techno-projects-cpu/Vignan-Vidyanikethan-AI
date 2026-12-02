@@ -189,6 +189,7 @@ export function createSupabaseAccountStore({
         p_total: result.total,
         p_xp: result.xp,
         p_day: result.day,
+        p_result_id: result.id || null,
       },
     });
     if (!rpc.ok) throw new Error(safeMessage(rpc.data, `Could not save progress (${rpc.status})`));

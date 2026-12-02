@@ -1795,3 +1795,48 @@ Previous request for full-language UI remains unfinished: navigation translation
 and many hardcoded/dynamic strings still differ in coverage. Do not describe this
 availability hotfix as completing33languages or all crash/latency issues. The short
 chart bullets were supplied in chat separately.
+
+## 2.63.0 / cache v124 — progress actually syncs
+
+The complaint was "I did a quiz on Render and it didn't sync to Vercel". Both
+deployments write to the same Supabase project, so the data was never in two
+places: `record_vignan_result` had already stored the quiz. What was missing was
+the read. Progress was a **send-only** channel — `syncProgress()` posted every
+finished quiz and nothing ever fetched it back, so a second device signed into the
+same account opened an empty Progress screen while the server held the history.
+
+Four things changed.
+
+**The account is read, not just written.** `mergeServerProgress()` folds the
+account's history into the device's, and `reconcileProgress()` runs it on every
+session — page load, sign-in, and after each quiz. The merge rule is one line: an
+entry that exists only on the server is added; an entry that exists in both is
+counted once. Nothing already on the device is ever dropped, because a quiz taken
+offline is real and losing it to a sync would be worse than the bug.
+
+**Results are matched on two keys, not one.** The first version of the merge
+matched on the result id alone, and a local entry with an id beside a server entry
+without one double-counted the quiz. Both the id (exact, but only for results
+recorded after this change) and the content (topic + day + percent, which works
+for everything older) are now consulted, and either match is enough.
+
+**The history keeps what the Progress screen needs.** The stored entry was topic,
+percent, day and date — so a device restored from the account would have shown
+"20%" beside "0 / 0 marks". Score, total and xp are stored now. An entry recorded
+before this change has no such fields, and the client reads a missing value as
+**unknown, never as zero**, so accuracy is not computed from a hole.
+
+**A retry is not a second quiz.** Sync can fail after the server has committed —
+a lost reply looks like a failure. `p_result_id` makes `record_vignan_result`
+idempotent per account, and the local JSON store follows the same rule so a school
+switching backends does not get a different count for the same results.
+
+Migration: `supabase/migrations/20261202000000_progress_sync.sql`. It replaces the
+function and drops the seven-argument overload, so there is one implementation
+rather than two that can disagree. Applied to the project already.
+
+Not solved, and worth saying plainly: a session cookie is host-only, so
+`vignanvidyanikethanai.vercel.app` and the Render host hold **separate logins**.
+Signing in on both with the same username now shows the same progress, because the
+account is read — but it is still two sign-ins. One shared domain, or a redirect
+from one host to the other, is the real fix and is not done here.

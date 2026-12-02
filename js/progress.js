@@ -3,7 +3,7 @@
  * No accounts and no server: profiles are just names typed on this device.
  */
 
-import { localDay, truncate } from "./util.js?v=123";
+import { localDay, truncate } from "./util.js?v=124";
 
 const PROGRESS_KEY = "vignan-study-ai.progress.v1";
 
@@ -139,4 +139,129 @@ export function resetProgress(storage) {
   const fresh = defaultProgress();
   writeProgress(fresh, storage);
   return fresh;
+}
+
+/**
+ * Fold the account's server-side history into this device's progress.
+ *
+ * Before this existed, a finished quiz was sent to the account and nothing was
+ * ever read back. Two devices signed into one account therefore showed two
+ * unrelated Progress screens: the server knew about both, and neither device
+ * asked. The account is the only place that sees every device, so it is the
+ * source of truth for anything that happened elsewhere; the device is the source
+ * of truth for anything the server has not been told about yet.
+ *
+ * The rule, one line: an entry that exists only on the server is added to the
+ * device, and an entry that exists in both is counted once. Nothing the device
+ * already has is ever thrown away — a quiz you finished while offline is real,
+ * and losing it to a sync would be worse than the bug being fixed.
+ *
+ * `localHistory` entries and server entries are matched on what identifies a
+ * quiz: its id where both have one, otherwise topic + day + percent. The server
+ * history is capped at ten entries by the database, so a device that has more
+ * keeps them; the totals below are rebuilt from the union rather than taken from
+ * the account, which is why a capped server list cannot shrink a device's XP.
+ */
+export function mergeServerProgress(local = defaultProgress(), account = {}) {
+  const before = { ...defaultProgress(), ...local };
+  const localHistory = Array.isArray(before.history) ? before.history : [];
+  const serverHistory = Array.isArray(account?.history) ? account.history : [];
+  const asDay = (value) => String(value || "").slice(0, 10);
+
+  // An entry is known if EITHER key matches. The id is exact but only exists on
+  // results recorded after this change and only reaches the server if that call
+  // carried it; the content key works for everything else. Checking only the id
+  // double-counted a quiz written by an older build (a local entry with an id, a
+  // server entry without one), which is the exact failure this function exists
+  // to prevent — so both are consulted and either is enough.
+  const contentKey = (entry) =>
+    `t:${asDay(entry?.day)}|${String(entry?.topic || "").slice(0, 60)}|${Number(entry?.percent) || 0}`;
+  const keysOf = (entry) => {
+    const keys = [contentKey(entry)];
+    const id = entry?.id || entry?.resultId;
+    if (id) keys.push(`id:${id}`);
+    return keys;
+  };
+
+  const known = new Set(localHistory.flatMap(keysOf));
+  const added = [];
+  for (const entry of serverHistory) {
+    if (keysOf(entry).some((key) => known.has(key))) continue;
+    for (const key of keysOf(entry)) known.add(key);
+    added.push({
+      // A server entry has no device id; keeping it absent is honest, and it
+      // still fingerprints stably on topic + day + percent from now on.
+      id: entry.resultId || "",
+      day: asDay(entry.day),
+      date: entry.date || "",
+      topic: truncate(entry.topic || "Chapter quiz", 60),
+      percent: Number(entry.percent) || 0,
+      // Unknown stays unknown. An entry recorded before the server stored these
+      // reads as `null`, not 0, so a restored device shows a percentage without
+      // claiming "0 of 0 marks" — see mergeServerProgress's callers.
+      score: entry.score === undefined || entry.score === null ? null : Number(entry.score) || 0,
+      total: entry.total === undefined || entry.total === null ? null : Number(entry.total) || 0,
+      xp: entry.xp === undefined || entry.xp === null ? null : Number(entry.xp) || 0,
+      profile: String(account?.username || entry.profile || "Student").slice(0, 32),
+      fromAccount: true,
+    });
+  }
+
+  if (!added.length) return { changed: false, state: before, added: [] };
+
+  const history = [...localHistory, ...added]
+    .sort((left, right) => String(right.date || "").localeCompare(String(left.date || "")))
+    .slice(0, 60);
+
+  // Rebuild the counters from the union of what is known, rather than adding the
+  // server's totals to the device's: the two overlap, and adding them would
+  // double-count every quiz that was already on this device.
+  const knownScores = history.filter((entry) => Number.isFinite(entry.score));
+  const knownTotals = history.filter((entry) => Number.isFinite(entry.total));
+  const sum = (list, key) => list.reduce((total, entry) => total + Number(entry[key] || 0), 0);
+
+  return {
+    changed: true,
+    added,
+    state: {
+      ...before,
+      // Totals only ever grow from what the device already counted, so a partial
+      // server record can never reduce a number the student has already seen.
+      xp: Math.max(before.xp || 0, sum(history.filter((entry) => Number.isFinite(entry.xp)), "xp")),
+      totalQuizzes: Math.max(before.totalQuizzes || 0, history.length),
+      totalCorrect: Math.max(before.totalCorrect || 0, sum(knownScores, "score")),
+      totalQuestions: Math.max(before.totalQuestions || 0, sum(knownTotals, "total")),
+      // best is this device's best *day streak*, not the account's best quiz
+      // percentage. Copying best from the account would put a 20% quiz where a
+      // 3-day streak belongs.
+      best: Math.max(before.best || 0, currentStreak(before)),
+      history,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
+/**
+ * Which local results the account has never been told about.
+ *
+ * Sending only the difference is what makes turning sync on safe: the account
+ * already holds everything sent from this or any other device, and a blind
+ * re-send of every local result would inflate XP and quiz counts. Each result is
+ * matched by id against the ids the account history remembers, then by the same
+ * fingerprint used above for results that were recorded before ids were sent.
+ */
+export function unsyncedResults(localHistory = [], account = {}) {
+  const serverHistory = Array.isArray(account?.history) ? account.history : [];
+  const contentKey = (entry) =>
+    `t:${String(entry?.day || "").slice(0, 10)}|${String(entry?.topic || "").slice(0, 60)}|${Number(entry?.percent) || 0}`;
+  const keysOf = (entry) => {
+    const keys = [contentKey(entry)];
+    const id = entry?.id || entry?.resultId;
+    if (id) keys.push(`id:${id}`);
+    return keys;
+  };
+  const seen = new Set(serverHistory.flatMap(keysOf));
+  return (Array.isArray(localHistory) ? localHistory : []).filter(
+    (entry) => !keysOf(entry).some((key) => seen.has(key)),
+  );
 }

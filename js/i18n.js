@@ -14,9 +14,9 @@
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=123";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=123";
-import { UI_ESSENTIAL } from "./ui-essential.js?v=123";
+import { CORE_STRINGS } from "./translations-core.js?v=124";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=124";
+import { UI_ESSENTIAL } from "./ui-essential.js?v=124";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 

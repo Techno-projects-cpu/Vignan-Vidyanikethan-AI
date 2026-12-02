@@ -1,7 +1,7 @@
-import { t } from './i18n.js?v=123';
-import { makeSoloQuestions, soloSeed, localDateKey, checkSoloAnswer, recordSoloResult, chessBoardNeighbor, soloReviewText } from './solo-games.js?v=123';
-import { initialPosition, legalMoves, playMove, gameStatus, squareName, toFen } from './chess.js?v=123';
-import { chooseComputerMove } from './solo-chess.js?v=123';
+import { t } from './i18n.js?v=124';
+import { makeSoloQuestions, soloSeed, localDateKey, checkSoloAnswer, recordSoloResult, chessBoardNeighbor, soloReviewText } from './solo-games.js?v=124';
+import { initialPosition, legalMoves, playMove, gameStatus, squareName, toFen } from './chess.js?v=124';
+import { chooseComputerMove } from './solo-chess.js?v=124';
 const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const button=(text,fn)=>{const n=el('button',text);n.type='button';n.className='button ghost';n.addEventListener('click',fn);return n;};
 // Essential Play controls carry their translation key so switching the
@@ -97,7 +97,7 @@ export function initSoloPlay(){
   const apply=result=>{if(session!==s||id!==job||toFen(s.state)!==fen)return;clearTimeout(workerTimer);workerBusy=false;s.busy=false;if(result.error){status.textContent=result.error;renderChess();return;}if(result.move){if(hint){s.hint=`Try ${squareName(result.move.from)} to ${squareName(result.move.to)}. This is a local suggestion, not a guaranteed best move.`;renderChess();}else moveChess(result.move);}else renderChess();};
   const fallback=()=>{if(session!==s||id!==job)return;worker?.terminate();worker=null;workerBusy=false;status.textContent='Using a basic local move; the chess worker is unavailable.';apply(chooseComputerMove(s.state,{level:'easy',maxNodes:100,maxTimeMs:20}));};
   try{
-   worker??=new Worker(new URL('./solo-chess-worker.js?v=123',import.meta.url),{type:'module'});
+   worker??=new Worker(new URL('./solo-chess-worker.js?v=124',import.meta.url),{type:'module'});
    worker.onmessage=event=>{if(event.data.id===id)apply(event.data);};worker.onerror=fallback;workerBusy=true;
    workerTimer=setTimeout(()=>{if(id===job&&session===s)fallback();},1500);
    worker.postMessage({id,state:s.state,level:s.level});

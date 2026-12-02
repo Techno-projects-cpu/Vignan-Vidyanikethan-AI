@@ -151,3 +151,38 @@ test("Supabase opaque API keys are sent only as apikey; legacy JWT keys retain B
   assert.equal(legacy[0].headers.Authorization, "Bearer legacy-anon-jwt");
   assert.equal(legacy[1].headers.Authorization, "Bearer legacy-service-jwt");
 });
+
+test("the result id is sent to the database, so its function can ignore a retry", () => {
+  // The database function is idempotent per result id, but only if the id arrives.
+  // Dropping it here would silently re-enable double counting on the production
+  // backend while the local one stayed correct.
+  const calls = [];
+  const fakeFetch = async (url, options = {}) => {
+    calls.push({ url: String(url), body: options.body ? JSON.parse(options.body) : null });
+    if (String(url).includes("record_vignan_result")) {
+      return mockResponse(true, 200, [{ id: "00000000-0000-0000-0000-000000000001", username: "s", xp: 40, quizzes: 1, history: [] }]);
+    }
+    return mockResponse(true, 200, {});
+  };
+  const store = createSupabaseAccountStore({
+    url: "https://example.supabase.co",
+    anonKey: "anon",
+    serviceRoleKey: "service",
+    fetchImpl: fakeFetch,
+  });
+  return store.recordResult("00000000-0000-0000-0000-000000000001", {
+    id: "result-abc",
+    topic: "Cells",
+    percent: 80,
+    score: 8,
+    total: 10,
+    xp: 40,
+    day: "2026-12-02",
+  }).then(() => {
+    const rpc = calls.find((call) => call.url.includes("record_vignan_result"));
+    assert.ok(rpc, "the rpc was called");
+    assert.equal(rpc.body.p_result_id, "result-abc", "the id travels with the result");
+    assert.equal(rpc.body.p_score, 8, "and the marks, not only the percentage");
+    assert.equal(rpc.body.p_total, 10);
+  });
+});

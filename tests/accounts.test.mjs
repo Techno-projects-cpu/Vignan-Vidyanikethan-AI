@@ -208,3 +208,35 @@ test("local account storage reports write errors instead of silently succeeding"
   const store = createAccountStore(path.join(notADirectory, "accounts.json"));
   await assert.rejects(store.register({ username: "student", password: "long enough password", age: 14 }));
 });
+
+test("the same result id is recorded once, so a retried request cannot inflate a score", () => {
+  // A quiz that reaches the server but whose reply is lost looks like a failure to
+  // the client, which tries again. Without this, the retry counted as a second
+  // quiz: XP doubled, the leaderboard moved, and nothing anywhere looked wrong.
+  const account = { username: "s", xp: 0, quizzes: 0, best: 0, history: [], streak: 0 };
+  const once = applyResultToAccount(account, { id: "r1", topic: "Cells", percent: 80, score: 8, total: 10, xp: 40, day: "2026-12-02" });
+  const twice = applyResultToAccount(once, { id: "r1", topic: "Cells", percent: 80, score: 8, total: 10, xp: 40, day: "2026-12-02" });
+  assert.equal(once.quizzes, 1);
+  assert.equal(twice.quizzes, 1, "the retry is not a second quiz");
+  assert.equal(twice.xp, 40, "and does not add XP again");
+  assert.equal(twice.history.length, 1);
+});
+
+test("a result without an id still records, because old clients send none", () => {
+  const account = { username: "s", xp: 0, quizzes: 0, best: 0, history: [], streak: 0 };
+  const next = applyResultToAccount(account, { topic: "Cells", percent: 80, score: 8, total: 10, xp: 40, day: "2026-12-02" });
+  assert.equal(next.quizzes, 1);
+  assert.equal(next.history[0].score, 8, "and the marks are kept, not just the percentage");
+  assert.equal(next.history[0].total, 10);
+});
+
+test("the history keeps what the Progress screen needs to be rebuilt elsewhere", () => {
+  // The account used to store topic/percent/day/date only, so a device restored
+  // from it showed a percentage next to "0 / 0 marks".
+  const account = { username: "s", xp: 0, quizzes: 0, best: 0, history: [], streak: 0 };
+  const next = applyResultToAccount(account, { id: "r2", topic: "Cells", percent: 70, score: 7, total: 10, xp: 30, day: "2026-12-02" });
+  const entry = next.history[0];
+  for (const key of ["topic", "percent", "score", "total", "xp", "day", "resultId"]) {
+    assert.ok(key in entry, `history keeps ${key}`);
+  }
+});
