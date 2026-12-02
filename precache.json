@@ -1,6 +1,6 @@
 {
-  "version": 115,
-  "generatedAt": "2026-12-02T05:57:33.258Z",
+  "version": 116,
+  "generatedAt": "2026-12-02T06:23:15.457Z",
   "urls": [
     "./",
     "./index.html",
@@ -16,6 +16,8 @@
     "./assets/fonts/manrope-latin.woff2",
     "./assets/fonts/space-grotesk-LICENSE.txt",
     "./assets/fonts/space-grotesk-latin.woff2",
+    "./assets/icons/LICENSE.txt",
+    "./assets/icons/study.svg",
     "./assets/paint/aurora-teal-1280.avif",
     "./assets/paint/aurora-teal-640.avif",
     "./assets/paint/aurora-teal-640.webp",

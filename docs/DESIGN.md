@@ -1621,3 +1621,29 @@ an actual DOCX indexes into the library. The 45s browser timer was accelerated o
 the test (not production) to exercise timeout deterministically. Unit tests cover late
 result suppression, real DOCX extraction, malformed/short ZIPs, entities, macros and
 expansion-limit rejection. Native build is CI-verified, not emulator/device UI-tested.
+
+## 2.60.1 / cache v116 — local open-source visual finish
+
+User requested open-source polish, reviewed/tested before execution/deployment.
+Read docs/SKILLS.md and credits first; no third-party setup scripts, framework
+migration, CDN, new account integration or paid skill workflow. Fourteen Lucide
+SVG icons, pinned to the commit recorded in credits, bundled as a single local
+sprite with ISC/Feather MIT notices. Start's thirteen destinations retain labels,
+numbering and keyboard operation; icons are decorative. Refine card rhythm, input
+focus, balanced title, 44px+ controls and Stop affordance. Existing theme tokens
+supply background/panel/accent (60/30/10), and Glass retains translucent surfaces.
+Minimal/Legacy, all theme/background choices and reduced-motion behaviour remain.
+
+Found/fixed Start APK link still downloading 2.53 instead of published 2.60.
+Corrected old Wikipedia-only introduction/help copy to describe connected AI and
+available server search sources without pretending all indexes are configured.
+No API/model/key/Android binary changes; hosted APK WebView gets new visuals after
+Render deployment. Cache refresh includes sprite/license.
+
+Validation before merge: 878 automated tests + secrets/offline/syntax/diff checks.
+Chromium appearance gate passes all 17 themes, ten distinct paintings, thumbnail
+loading, independent artwork and Glass/Minimal persistence. New rendered gate
+check-start-polish.mjs verifies every SVG has real drawn geometry and Glass/Minimal
+Start has no horizontal overflow at 390/768/1366px, correct APK link, no page errors.
+Phone screenshot reviewed and nested input border corrected. No claim of exhaustive
+bug freedom, full 33-language copy or native physical-device UI testing.
