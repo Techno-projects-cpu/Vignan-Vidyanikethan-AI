@@ -14,10 +14,10 @@ import {
   setLocalAICapabilities,
   setLocalAIWorkerFactory,
   testLocalAI,
-} from "../js/local-ai.js?v=104";
+} from "../js/local-ai.js?v=105";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../js/settings.js";
 import { callProvider, callRoutedModel } from "../js/model-router.js";
-import { resetRecovery, recoverySnapshot } from "../js/recovery.js?v=104";
+import { resetRecovery, recoverySnapshot } from "../js/recovery.js?v=105";
 import {
   answerWithModel,
   generateFlashcardsWithModel,

@@ -210,3 +210,14 @@ test('HTML precache background requests retain their file cache key without a re
  const page=await fetch(base+'/index.html',{headers:{'Sec-Fetch-Dest':'empty'},redirect:'manual'});
  assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);
 });
+
+test('Presentation links use clean route, which serves slides and preserves legacy navigation',async t=>{
+ const {base}=await startServer(t);
+ const index=await(await fetch(base+'/')).text();
+ assert.ok(!index.includes('href="./presentation.html"'));
+ assert.match(index,/href="\.\/presentation"/);
+ const clean=await fetch(base+'/presentation');assert.equal(clean.status,200);
+ assert.match(await clean.text(),/id="present-next"/);
+ const legacy=await fetch(base+'/presentation.html?from=old',{redirect:'manual'});
+ assert.equal(legacy.status,308);assert.equal(legacy.headers.get('location'),'/presentation?from=old');
+});

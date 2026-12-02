@@ -1435,3 +1435,15 @@ at five tablet/phone/desktop sizes and judge steps at four widths. No page error
 by these gates. Live provider quality, multiplayer, physical Android, full-language
 translation and full-deployment load testing remain unverified or unfinished as before.
 No hosting migration or credential configuration change in this release.
+
+## 2.56.1 / v105 — direct clean Presentation links
+
+User still saw .html because Start/menu/login-footer anchors continued to target the
+physical filename, depending on online redirects that are not performed for cached
+legacy navigation. All three application entry links now directly target ./presentation.
+The HTML filename remains the offline cache/storage key; the existing worker maps clean
+navigation to it. Old online presentation.html links still redirect with query retention.
+Versioned module/cache bump v105 refreshes installed app HTML. Tests cover rendered HTML
+anchor targets, clean route slide content, legacy redirect/query preservation, and VM
+worker offline navigation resolving cached slides rather than app-home fallback. This
+pass does not rename files or migrate hosting.
