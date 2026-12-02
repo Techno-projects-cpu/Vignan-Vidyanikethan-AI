@@ -258,7 +258,7 @@ const EN = {
   "settings.export": "Export data (JSON)",
   "settings.deleteAll": "Delete all local data",
   "settings.language": "Interface language",
-  "settings.languageNote": "Core interface and chat commands support English, Telugu and Hindi. Offline Bolt quotes source text as written; it does not translate. Connected AI translation can be inaccurate.",
+  "settings.languageNote": "Interface labels, answers and web search follow this language across all 33 choices. Offline Bolt quotes source text as written and does not translate it. Connected AI translation can be inaccurate.",
   "settings.theme": "Theme",
   "settings.themeLight": "Light",
   "settings.themeDark": "Dark",
@@ -754,10 +754,14 @@ const FULL_DICTIONARIES = { en: EN, te: TE, hi: HI };
 // reader keys — otherwise a language without them shows "reader.notesTitle"
 // instead of a sentence.
 Object.assign(EN, EXTRA_STRINGS.en);
-// The essential main-UI strings are the fallback too: every language ships
-// them, so the Start screen, Play controls and Settings tabs never fall back
-// to English just because a language has no long-tail dictionary.
-Object.assign(EN, UI_ESSENTIAL.en);
+// The essential main-UI strings are the fallback too, but only where English
+// has no wording yet. A blanket Object.assign here used to overwrite 25
+// curated English strings with their shorter essential versions — losing the
+// past-paper explanation, the "not an exam prediction" caveat, and DOCX/PPTX
+// in the drop hint. Curated English always wins; essentials only fill gaps.
+for (const [key, value] of Object.entries(UI_ESSENTIAL.en)) {
+  if (!(key in EN)) EN[key] = value;
+}
 
 /** Every catalogue language, with its core strings merged over English. */
 export const LANGUAGES = Object.fromEntries(
@@ -767,12 +771,14 @@ export const LANGUAGES = Object.fromEntries(
     // The reader keys are merged for the three long-tail languages, and every
     // other language quietly keeps the English ones.
     const extra = EXTRA_STRINGS[code] || {};
-    // Essential main-UI strings sit above the core set so all 33 languages
-    // visibly translate the Start screen, Play controls and Settings tabs.
-    // The full EN/TE/HI dictionaries still win where they have a key, and
-    // standalone presentation/judge/legal pages are deliberately untouched.
+    // Essential main-UI strings sit under the curated dictionaries so all 33
+    // languages translate the Start screen, Play controls and Settings tabs.
+    // The full EN/TE/HI dictionaries win first, then the essential set fills
+    // in whatever they do not define; the core set is the last resort for
+    // keys the essential table does not carry at all. Standalone
+    // presentation/judge/legal pages are deliberately untouched.
     const essential = UI_ESSENTIAL[code] || {};
-    return [code, { ...core, ...essential, ...full, ...extra }];
+    return [code, { ...essential, ...core, ...full, ...extra }];
   }),
 );
 

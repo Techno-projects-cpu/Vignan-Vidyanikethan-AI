@@ -97,3 +97,32 @@ test("the main controls carry translation keys; standalone pages stay untranslat
     assert.doesNotMatch(source, /ui-essential/, `${page} stays standalone`);
   }
 });
+
+test("essential strings never overwrite curated English wording", async () => {
+  // A blanket Object.assign of UI_ESSENTIAL.en over the curated EN table once
+  // replaced 25 English strings with their shorter essential versions — the
+  // past-paper explanation, the "not an exam prediction" caveat and DOCX/PPTX
+  // support in the drop hint all disappeared. Curated English must win.
+  const source = read("js/i18n.js");
+  assert.doesNotMatch(
+    source,
+    /Object\.assign\(\s*EN\s*,\s*UI_ESSENTIAL\.en\s*\)/,
+    "essentials must not be assigned over the curated English table",
+  );
+  for (const key of ["paper.sources", "paper.help", "paper.disclaimer", "library.dropHint", "library.rights"]) {
+    const curated = source.match(new RegExp(`"${key.replaceAll(".", "\\.")}":\\s*"((?:[^"\\\\]|\\\\.)*)"`))?.[1];
+    assert.ok(curated, `${key} has curated English wording`);
+    assert.equal(LANGUAGES.en[key], curated, `${key} keeps its curated English wording`);
+    if (key in UI_ESSENTIAL.en) {
+      assert.notEqual(LANGUAGES.en[key], UI_ESSENTIAL.en[key], `${key} is not replaced by the shorter essential text`);
+    }
+  }
+});
+
+test("the language note tells the truth about how many languages work", () => {
+  // It said only English, Telugu and Hindi were supported, which stopped being
+  // true once the essential main UI shipped in every catalogue language.
+  const note = LANGUAGES.en["settings.languageNote"];
+  assert.match(note, /33/, "the note states the real number of languages");
+  assert.doesNotMatch(note, /support English, Telugu and Hindi/, "the old three-language claim is gone");
+});
