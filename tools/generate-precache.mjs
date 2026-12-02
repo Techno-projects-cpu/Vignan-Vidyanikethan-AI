@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(REPO, "precache.json");
-const EXCLUDED_DIRS = new Set([".git", ".arena", "node_modules", "android", "server", "supabase", "tools", "tests", "__pycache__", ".cache"]);
+const EXCLUDED_DIRS = new Set(["dist", ".vercel", ".git", ".arena", "node_modules", "android", "server", "supabase", "tools", "tests", "__pycache__", ".cache"]);
 const EXCLUDED_FILES = new Set(["vercel.json",
   "precache.json", ".env", ".env.local", ".env.example", ".gitignore",
   "render.yaml", "package.json", "package-lock.json", "LICENSE", "README.md", "serve.mjs",
@@ -20,7 +20,7 @@ async function walk(directory, prefix = "") {
   for (const entry of entries) {
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      if (EXCLUDED_DIRS.has(entry.name)) continue;
+      if (EXCLUDED_DIRS.has(entry.name) || (entry.name.startsWith(".") && entry.name !== ".well-known")) continue;
       files.push(...(await walk(path.join(directory, entry.name), relative)));
     } else if (entry.isFile()) {
       if (EXCLUDED_FILES.has(entry.name)) continue;

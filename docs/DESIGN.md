@@ -1762,3 +1762,36 @@ and slower devices can be higher. Avoid displaying a made-up latency badge.
 
 No native code/APK rebuild/dependency/schema change. Render redeploy from main is
 still user-controlled; screenshots reviewed locally, not live production proof.
+
+## 2.62.2 / cache v121 — Vercel deep-link availability hotfix
+
+Prioritize latest user report of Vercel page-not-found/crashes at /play and /ask.
+Existing stable domain is not replaced per turn. Connector confirms production
+project test2 still owns vignanvidyanikethanai.vercel.app and latest main deployment.
+Direct live HTTP fetch failed from this environment; READY is not an HTTP proof.
+
+- Explicit static buildCommand/outputDirectory (dist) removes implicit npm-start/
+  Node runtime detection ambiguity. Copy only public precache-manifest files plus
+  shell/worker/manifest. No backend, tests, env, hidden configuration or credentials.
+- Exact app-screen rewrites to clean root `/` rather than `/index.html` under
+  cleanUrls=true; API rewrite remains ahead and points to existing Render backend.
+  No catchall rewrite that hides missing JS/assets as HTML. Add /ask→/ai redirect
+  on Vercel/Node and recognize /ask in the client; /ai remains canonical.
+- Recover cached known-screen navigation on host404 as well as5xx. Unknown page404
+  remains404. Unit VM test proves this; not a claim to fix all crashes.
+- Exclude generated dist/.vercel and hidden directories from precache. Removed
+  previously included .impeccable/config.json (design metadata, not credentials).
+  .well-known/security.txt retained. Cache count now588. Generated dist is ignored.
+
+891tests + secrets/offline/syntax/diff pass. Build outputs473 public files (~17MB).
+New local built-output harness verifies all13 app paths return shell and real
+Chromium /play /ask /ai direct-load + refresh render without page errors; missing
+assets remain404. This harness applies explicit configuration locally and is not
+actual Vercel edge execution. No production liveHTTP/physicalphone/crash-memory
+profile verification. Render main redeploy still usercontrolled. No APK reinstall,
+book deletion, local storage clearing or account data migration required.
+
+Previous request for full-language UI remains unfinished: navigation translations
+and many hardcoded/dynamic strings still differ in coverage. Do not describe this
+availability hotfix as completing33languages or all crash/latency issues. The short
+chart bullets were supplied in chat separately.

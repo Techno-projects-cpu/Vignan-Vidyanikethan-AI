@@ -1,4 +1,4 @@
-import { withNetworkDeadline } from "./util.js?v=120";
+import { withNetworkDeadline } from "./util.js?v=121";
 /**
  * Optional, explicitly enabled web fallback.
  *
@@ -8,8 +8,8 @@ import { withNetworkDeadline } from "./util.js?v=120";
  * can turn it off; configured JSON search providers remain optional.
  */
 
-import { safeUrl, truncate } from "./util.js?v=120";
-import { LANGUAGE_CODES } from "./languages.js?v=120";
+import { safeUrl, truncate } from "./util.js?v=121";
+import { LANGUAGE_CODES } from "./languages.js?v=121";
 
 function firstArray(data) {
   if (Array.isArray(data)) return data;

@@ -1563,6 +1563,9 @@ async function serveStatic(request, response, pathname) {
   // that /blog and /writing work without the trailing slash.
   const requested = decoded.replace(/^\/+/, "");
   const appPath = "/" + requested.replace(/\/$/, "");
+  if (appPath === "/ask") {
+    response.writeHead(308, {Location:"/ai" + new URL(request.url,"http://local").search}).end();return;
+  }
   const isAppPath = Object.values(APP_ROUTES).includes(appPath) || requested === "index.html";
   const navigationUrl = new URL(request.url, "http://local");
   if (isAppPath && (navigationUrl.searchParams.has("view") || (requested.endsWith("/") && requested !== ""))) {

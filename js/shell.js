@@ -208,7 +208,8 @@ export function viewFromUrl(href) {
   const legacy = url.searchParams.get("view");
   if (Object.hasOwn(APP_ROUTES, legacy)) return legacy;
   if (url.searchParams.get("ask")) return "ask";
-  const path = url.pathname.replace(/\/$/, "") || "/";
+  const rawPath = url.pathname.replace(/\/$/, "") || "/";
+  const path = rawPath === "/ask" ? "/ai" : rawPath;
   return Object.keys(APP_ROUTES).find(view => APP_ROUTES[view] === path) || "start";
 }
 export function viewUrl(href, view) {
