@@ -157,7 +157,7 @@ import {
   topicMastery,
   writeProgress as writeStudyProgress,
 } from "./progress.js?v=112";
-import { externalSearchUrl, searchWeb } from "./web.js?v=112";
+import { requestsWebSearch, externalSearchUrl, searchWeb } from "./web.js?v=112";
 import { openEditStudio } from "./edit-studio.js?v=112";
 import { openReader } from "./reader.js?v=112";
 import { applyTranslations, languageName, setLanguage, t } from "./i18n.js?v=112";
@@ -3084,14 +3084,23 @@ async function handleAsk(event) {
       try {
         const retrieved = retrievePreferBooks(query, state.indexes, {topK:5, bookIds:scopeIds("#ask-book-scope")});
         const relevant = !greeting && !casual && retrieved.grounded ? retrieved.hits : [];
-        const model = relevant.length
+        let outside = [];
+        if (state.settings.webEnabled && requestsWebSearch(query)) {
+          $("#typing-label").textContent = "Searching available web sources…";
+          const search = await searchWeb(searchTopic(query), state.settings, {natural:query});
+          outside = search.results || [];
+          if (!outside.length) throw new Error("No live web sources available for this lookup.");
+        }
+        const model = outside.length
+          ? await answerOutsideWithModel({query,results:outside,history,settings:state.settings})
+          : relevant.length
           ? await answerWithModel({query,hits:relevant,mode:requestMode,history,settings:state.settings,verify:false})
           : await chatWithModel({query,history,settings:state.settings});
         if (!model.offline && model.content) {
-          hits = relevant;
-          modelFirst = {text:model.content,sources:sourcesFromHits(relevant),webSources:[],flashcards:[],
-            grounded:relevant.length > 0,confidence:relevant.length ? retrieved.confidence : 0,
-            meta:`${model.label || model.providerId} · ${model.model}${model.fallbackUsed ? " · fallback" : ""}${relevant.length ? " · library context" : " · general conversation (not source-verified)"}`,
+          hits = outside.length ? [] : relevant;
+          modelFirst = {text:model.content,sources:sourcesFromHits(hits),webSources:outside,flashcards:[],
+            grounded:hits.length > 0,confidence:hits.length ? retrieved.confidence : 0,
+            meta:`${model.label || model.providerId} · ${model.model}${model.fallbackUsed ? " · fallback" : ""}${outside.length ? " · web sources (check linked evidence)" : relevant.length ? " · library context" : " · general conversation (not source-verified)"}`,
             verification:{enabled:false}};
         }
       } catch (error) {

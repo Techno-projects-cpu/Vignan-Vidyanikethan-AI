@@ -1,0 +1,13 @@
+<resources>
+ <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#315A54</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:statusBarColor">#FAFAF8</item>
+  <item name="android:navigationBarColor">#FAFAF8</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:windowBackground">@color/vignan_background</item>
+  <item name="android:windowSplashScreenBackground">@color/vignan_background</item>
+  <item name="android:windowSplashScreenAnimatedIcon">@drawable/vignan_logo</item>
+ </style>
+</resources>

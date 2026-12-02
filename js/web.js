@@ -111,3 +111,9 @@ export function externalSearchUrl(query, provider = "duckduckgo") {
 export function searchWeb(query, settings = {}, options = {}) {
   return withNetworkDeadline(signal => searchWebInternal(query, settings, { ...options, signal }), { signal: options.signal, timeoutMs: 25000 });
 }
+
+
+/** Explicit online lookup/freshness requests; greetings never trigger a search. */
+export function requestsWebSearch(query = "") {
+ return /\b(?:search (?:the )?(?:web|internet)|(?:look|search) (?:it |this |that )?up online|search online|latest|today['’]?s|current (?:news|price|weather|events)|news (?:about|on))\b/i.test(String(query));
+}

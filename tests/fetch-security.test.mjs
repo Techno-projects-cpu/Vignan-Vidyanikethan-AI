@@ -36,7 +36,7 @@ test("public link endpoint enforces same-origin, SSRF checks, headers and rate l
   const base = await server(t);
   const health = await (await fetch(`${base}/api/health`)).json();
   assert.equal(health.search, true);
-  assert.equal(health.searchProvider, "Wikipedia + DuckDuckGo");
+  assert.equal(health.searchProvider, "Wikipedia + DuckDuckGo Instant Answers");
   assert.deepEqual(health.searchSources, ["Wikipedia", "DuckDuckGo"]);
   assert.ok(health.languages.includes("ur"));
   assert.equal(health.linkReading, true);
