@@ -1,4 +1,4 @@
-import { initSoloPlay } from "./solo-play-ui.js?v=119";
+import { initSoloPlay } from "./solo-play-ui.js?v=120";
 /**
  * Play: chess and three academic duels, with friends or a random classmate.
  *
@@ -7,10 +7,10 @@ import { initSoloPlay } from "./solo-play-ui.js?v=119";
  * the client for anything the server also checks.
  */
 
-import * as ui from "./ui.js?v=119";
-import { legalMoves } from "./chess.js?v=119";
-import { onSocialChange, setActiveGame, social, socialState, syncSocial } from "./social.js?v=119";
-import { relativeTime } from "./friends-ui.js?v=119";
+import * as ui from "./ui.js?v=120";
+import { legalMoves } from "./chess.js?v=120";
+import { onSocialChange, setActiveGame, social, socialState, syncSocial } from "./social.js?v=120";
+import { relativeTime } from "./friends-ui.js?v=120";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -188,6 +188,7 @@ export function renderPlay() {
   const panel = panelRoot();
   const arena = arenaRoot();
   if (!panel || !arena || !play.initialised) return;
+  if (!$("#play-online")?.open) return;
   const app = socialState();
 
   if (!app.signedIn) {
@@ -721,6 +722,10 @@ export function initPlayUI() {
   if (play.initialised) return;
   play.initialised = true;
   initSoloPlay();
+  $('#play-online')?.addEventListener('toggle',()=>{
+    if(!$('#play-online').open)return;
+    renderPlay();if(socialState().signedIn)refreshSocial();
+  });
   onSocialChange(() => {
     if (play.lobby) renderPlay();
   });
@@ -733,9 +738,10 @@ export function initPlayUI() {
   });
   window.addEventListener("vignan:open-game", (event) => {
     const id = event.detail?.gameId;
-    if (id) openGame(id);
+    if (id) { $("#play-online").open=true;openGame(id); }
   });
   window.addEventListener("vignan:play-invite", (event) => {
+    $("#play-online").open=true;
     const friendId = event.detail?.friendId;
     const friend = socialState().data?.friends?.find((row) => row.id === friendId);
     play.inviteFriend = friend ? { id: friend.id, username: friend.username } : null;

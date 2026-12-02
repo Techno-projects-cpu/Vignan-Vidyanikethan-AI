@@ -320,6 +320,12 @@ export function legalMoves(state, from = null) {
   });
 }
 
+/** Terminal checks can stop after the first legal move instead of filtering all. */
+export function hasLegalMove(state) {
+  const color=state.turn;
+  return pseudoMoves(state,color).some(move=>!inCheck(applyUnchecked(state,move),color));
+}
+
 export function allLegalMoves(state) {
   return legalMoves(state, null);
 }

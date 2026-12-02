@@ -77,3 +77,20 @@ test('empty mistake review exports a truthful zero score',()=>{
  assert.match(soloReviewText({review:true}),/mistake review\nScore: 0\/0/);
  assert.equal(chessBoardNeighbor(0,'Enter'),0);
 });
+
+test('early legal-move probe agrees with full generation through games and terminal positions',async()=>{
+ const {hasLegalMove,allLegalMoves}=await import('../js/chess.js');
+ let state=initialPosition();
+ for(let i=0;i<60;i++){
+  const moves=allLegalMoves(state);assert.equal(hasLegalMove(state),moves.length>0);
+  if(!moves.length)break;state=playMove(state,moves[(i*7)%moves.length]).state;
+ }
+ for(const fen of ['7k/6Q1/6K1/8/8/8/8/8 b - - 0 1','7k/5Q2/6K1/8/8/8/8/8 b - - 0 1']){
+  const position=fromFen(fen);assert.equal(hasLegalMove(position),false);assert.equal(chooseComputerMove(position).move,null);
+ }
+});
+
+test('a small chess time budget still returns a legal move',()=>{
+ const state=initialPosition();const {move}=chooseComputerMove(state,{level:'normal',maxTimeMs:1});
+ assert.ok(legalMoves(state).some(candidate=>candidate.from===move.from&&candidate.to===move.to));
+});

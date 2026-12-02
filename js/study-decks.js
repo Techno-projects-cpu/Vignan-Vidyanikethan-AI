@@ -1,7 +1,7 @@
 /** Saved, device-local revision decks. No accounts or network are required. */
 
-import { dueCards, reviewCard } from "./flashcards.js?v=119";
-import { localDay, truncate, uid } from "./util.js?v=119";
+import { dueCards, reviewCard } from "./flashcards.js?v=120";
+import { localDay, truncate, uid } from "./util.js?v=120";
 
 export const STUDY_DECKS_KEY = "study-decks-v1";
 

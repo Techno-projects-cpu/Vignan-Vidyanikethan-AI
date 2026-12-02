@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, resetRecovery, reportRecovery, recoverySnapshot, recoveryMessage, initRecoveryMonitoring } from '../js/recovery.js?v=119';
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, resetRecovery, reportRecovery, recoverySnapshot, recoveryMessage, initRecoveryMonitoring } from '../js/recovery.js?v=120';
 
 test('route circuit pauses after repeated failures, expires and resets after success', () => {
   resetRecovery();
@@ -92,13 +92,13 @@ async function workerHarness(overrides = {}) {
 test('updates delete only old app caches, not downloaded WebLLM models or unrelated data', async () => {
   const deleted = [];
   const harness = await workerHarness({ caches: {
-    keys: async () => ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1199', 'webllm/model', 'webllm/wasm', 'another-app'],
+    keys: async () => ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1209', 'webllm/model', 'webllm/wasm', 'another-app'],
     delete: async name => { deleted.push(name); },
   } });
   let activation;
   harness.handlers.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1199']);
+  assert.deepEqual(deleted, ['vignan-vidyanikethan-ai-v1', 'vignan-vidyanikethan-ai-v1209']);
 });
 
 test('blocked cache opening or matching does not break successful online pages or assets', async () => {
