@@ -3,10 +3,10 @@
  * a student logs in, registers, or chooses guest mode. Guest mode is available
  * even when the account server is asleep or the device is offline.
  */
-import { clearReferral, getSession, login, register } from "./auth.js?v=110";
-import { newPasswordProblem } from "./password-policy.js?v=110";
-import { setupStartup } from "./startup.js?v=110";
-import { showToast } from "./ui.js?v=110";
+import { clearReferral, getSession, login, register } from "./auth.js?v=111";
+import { newPasswordProblem } from "./password-policy.js?v=111";
+import { setupStartup } from "./startup.js?v=111";
+import { showToast } from "./ui.js?v=111";
 
 const GUEST_SESSION_KEY = "vignan_guest_session";
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
@@ -137,14 +137,14 @@ function removeAuthParameter() {
 }
 function loadApp() {
   if (!appModulePromise) {
-    appModulePromise = import("./app.js?v=110").catch((error) => {
+    appModulePromise = import("./app.js?v=111").catch((error) => {
       appModulePromise = null;
       throw error;
     });
   }
   return appModulePromise;
 }
-function showGate(mode = "login", { focus = true } = {}) {
+function showGate(mode = "register", { focus = true } = {}) {
   gateGeneration += 1;
   flowGeneration += 1;
   cancelPendingAuth();
@@ -179,7 +179,7 @@ async function unlock({ user = null, guest = false } = {}) {
     requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
   } catch (error) {
     console.error("[vignan-ai] Could not start the study workspace", error);
-    showGate("login", { focus: false });
+    showGate("register", { focus: false });
     setGlobalError("The study space couldn't start. Check your connection and try again.");
   } finally {
     gate.inert = previousInert;
@@ -336,7 +336,7 @@ async function boot() {
   }
   syncGuardian();
   const forceGate = params.has("auth") || Boolean(referral);
-  const requestedMode = params.get("auth") === "register" || referral ? "register" : "login";
+  const requestedMode = params.get("auth") === "login" && !referral ? "login" : "register";
   selectTab(requestedMode);
 
   if (!forceGate && guestChosen()) {
@@ -373,6 +373,6 @@ async function boot() {
 
 window.addEventListener("vignan:auth-required", (event) => {
   forgetGuest();
-  showGate(event.detail?.mode === "register" ? "register" : "login");
+  showGate(event.detail?.mode === "login" ? "login" : "register");
 });
 boot();
