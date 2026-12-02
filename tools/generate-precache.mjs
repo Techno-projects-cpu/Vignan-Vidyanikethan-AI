@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(REPO, "precache.json");
-const EXCLUDED_DIRS = new Set(["dist", ".vercel", ".git", ".arena", "node_modules", "android", "server", "supabase", "tools", "tests", "__pycache__", ".cache"]);
+// "docs" is contributor documentation and print artefacts. The worker never
+// serves it, so precaching it would only make every student download it once.
+// The markdown inside was already skipped by extension; this covers the images
+// and anything else that lands there later.
+const EXCLUDED_DIRS = new Set(["dist", ".vercel", ".git", ".arena", "node_modules", "android", "server", "supabase", "tools", "tests", "docs", "__pycache__", ".cache"]);
 const EXCLUDED_FILES = new Set(["vercel.json",
   "precache.json", ".env", ".env.local", ".env.example", ".gitignore",
   "render.yaml", "package.json", "package-lock.json", "LICENSE", "README.md", "serve.mjs",
