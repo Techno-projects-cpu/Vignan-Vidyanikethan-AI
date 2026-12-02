@@ -1,10 +1,9 @@
 {
-  "version": 120,
-  "generatedAt": "2026-12-02T08:51:19.986Z",
+  "version": 121,
+  "generatedAt": "2026-12-02T09:09:12.266Z",
   "urls": [
     "./",
     "./index.html",
-    "./.impeccable/config.json",
     "./.well-known/security.txt",
     "./LICENSES/glasswork.txt",
     "./acceptable-use.html",

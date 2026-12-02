@@ -6,8 +6,63 @@
       "destination": "https://vignan-vidyanikethan-ai-1.onrender.com/api/:path*"
     },
     {
-      "source": "/:screen(ai|library|quiz|exam|flashcards|code|progress|friends|hall|play|studio|settings)",
-      "destination": "/index.html"
+      "source": "/ai",
+      "destination": "/"
+    },
+    {
+      "source": "/library",
+      "destination": "/"
+    },
+    {
+      "source": "/quiz",
+      "destination": "/"
+    },
+    {
+      "source": "/exam",
+      "destination": "/"
+    },
+    {
+      "source": "/flashcards",
+      "destination": "/"
+    },
+    {
+      "source": "/code",
+      "destination": "/"
+    },
+    {
+      "source": "/progress",
+      "destination": "/"
+    },
+    {
+      "source": "/friends",
+      "destination": "/"
+    },
+    {
+      "source": "/hall",
+      "destination": "/"
+    },
+    {
+      "source": "/play",
+      "destination": "/"
+    },
+    {
+      "source": "/studio",
+      "destination": "/"
+    },
+    {
+      "source": "/settings",
+      "destination": "/"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "node tools/build-vercel.mjs",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/ask",
+      "destination": "/ai",
+      "permanent": true
     }
   ]
 }

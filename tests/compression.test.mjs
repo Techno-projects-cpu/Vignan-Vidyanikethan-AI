@@ -240,15 +240,14 @@ test('every public HTML page has a working clean route and no local HTML navigat
 test('all app routes load directly; legacy queries and trailing slashes canonicalise',async t=>{
  const {APP_ROUTES}=await import('../js/shell.js');const {base}=await startServer(t);
  const config=JSON.parse(readFileSync(path.join(root,'vercel.json'),'utf8'));
- const rule=config.rewrites.find(rule=>rule.destination==='/index.html');
- assert.ok(rule);
+ assert.equal(config.outputDirectory,'dist');
  for(const [view,route] of Object.entries(APP_ROUTES)){
   const response=await fetch(base+route);assert.equal(response.status,200,route);
   assert.match(await response.text(),/id="view-start"/);
   const legacy=await fetch(base+'/?view='+view+'&ref=friend',{redirect:'manual'});
   assert.equal(legacy.status,308);assert.equal(legacy.headers.get('location'),route+'?ref=friend');
   if(route!=='/'){
-   assert.ok(rule.source.includes(route.slice(1)),`Vercel rewrite includes ${route}`);
+   assert.ok(config.rewrites.some(rule=>rule.source===route&&rule.destination==='/'),`Vercel rewrite includes ${route}`);
    const slash=await fetch(base+route+'/',{redirect:'manual'});
    assert.equal(slash.status,308);assert.equal(slash.headers.get('location'),route);
   }

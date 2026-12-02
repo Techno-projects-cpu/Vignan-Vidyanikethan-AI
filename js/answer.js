@@ -7,12 +7,12 @@
  * labelled as being outside the textbooks.
  */
 
-import { salientSentences, splitSentences } from "./text.js?v=120";
-import { truncate } from "./util.js?v=120";
-import { missingTerms } from "./answer-quality.js?v=120";
-import { buildFlashcards } from "./flashcards.js?v=120";
-import { buildStudySheet } from "./study-sheet.js?v=120";
-import { t } from "./i18n.js?v=120";
+import { salientSentences, splitSentences } from "./text.js?v=121";
+import { truncate } from "./util.js?v=121";
+import { missingTerms } from "./answer-quality.js?v=121";
+import { buildFlashcards } from "./flashcards.js?v=121";
+import { buildStudySheet } from "./study-sheet.js?v=121";
+import { t } from "./i18n.js?v=121";
 
 export function sourcesFromHits(hits = []) {
   return hits.map((hit, index) => ({
