@@ -107,13 +107,21 @@ test("the QR page exists, shows both posters and links every download", () => {
     // The page must show the poster and offer all three files, or a visitor
     // arrives at a page that cannot print anything.
     for (const suffix of [".svg", ".png", "-poster.png"]) {
-      assert.match(page, new RegExp(`href="\\./${target.slug}${suffix.replace(".", "\\.")}"`), `${target.slug}${suffix} is linked`);
+      assert.match(page, new RegExp(`href="/qr/${target.slug}${suffix.replace(".", "\\.")}"`), `${target.slug}${suffix} is linked`);
     }
-    assert.match(page, new RegExp(`src="\\./${target.slug}\\.svg"`), `${target.slug} poster is shown on the page`);
+    assert.match(page, new RegExp(`src="/qr/${target.slug}\\.svg"`), `${target.slug} poster is shown on the page`);
     assert.ok(page.includes(target.url), `the page prints the address the ${target.slug} code encodes`);
   }
-  // The page is reached at /qr/, so it must not claim the bare /qr address.
-  assert.match(page, /<link rel="canonical" href="[^"]*\/qr\/">/, "the canonical address matches where it is served");
+  assert.match(page, /<link rel="canonical" href="[^"]*\/qr">/, "the canonical address matches where it is served");
+});
+
+test("the QR page uses root-absolute paths, because the address has no trailing slash", () => {
+  // This page is published at /qr, not /qr/, so a relative "./vignan-website.svg"
+  // resolves against / and asks for a file that does not exist. That is exactly
+  // what happened the first time: the page went live and every image 404ed.
+  const page = read("qr/index.html").toString("utf8");
+  const relative = [...page.matchAll(/(?:href|src)="(\.{1,2}\/[^"]*)"/g)].map((match) => match[1]);
+  assert.deepEqual(relative, [], "no relative link can drift with the trailing slash");
 });
 
 test("the QR page is reachable from the legal index", () => {
