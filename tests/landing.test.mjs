@@ -162,7 +162,7 @@ test("every link on the page goes somewhere real", () => {
   const missing = [];
   for (const link of new Set(links)) {
     const file = link === "./" ? "index.html" : link.replace(/^\.\//, "");
-    if (!existsSync(`${root}/${file}`)) missing.push(link);
+    if (!existsSync(`${root}/${file}`) && !existsSync(`${root}/${file}.html`)) missing.push(link);
   }
   assert.deepEqual(missing, [], `dead links: ${missing.join(", ")}`);
   // The two calls to action are the app and the judge page, in that order.
@@ -429,11 +429,11 @@ test("the stylesheet is well formed, and every rule earns its place", () => {
 });
 
 test("the app links to the page, and the page links back", () => {
-  assert.match(index, /<a class="app-menu-item" href="\.\/welcome\.html">/, "the drawer has a way in");
-  assert.match(index, /<a href="\.\/welcome\.html">About the project<\/a>/, "and the first screen's fine print does too");
-  const judgeLink = /<a href="\.\/judge\.html">Judge mode<\/a>/.test(page);
+  assert.match(index, /<a class="app-menu-item" href="\.\/welcome">/, "the drawer has a way in");
+  assert.match(index, /<a href="\.\/welcome">About the project<\/a>/, "and the first screen's fine print does too");
+  const judgeLink = /<a href="\.\/judge">Judge mode<\/a>/.test(page);
   assert.ok(judgeLink, "the page can be checked, not just admired");
-  assert.match(judge, /welcome\.html/, "and the judge page can reach the landing page");
+  assert.match(judge, /welcome/, "and the judge page can reach the landing page");
 });
 
 test("the page counts the looks and the paintings it actually ships", () => {

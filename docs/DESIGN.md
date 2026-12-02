@@ -1468,3 +1468,24 @@ Validation: 854 tests + secrets/offline checks PASS; added unequal-key provider 
 key interleaving, Groq stall -> OpenRouter resolved model fallback, and 503 Retry-After
 without exhausted-credit tests. Provider calls are fixtures; no live keys accessed or
 configured. No claim of quality/throughput benchmark or production load validation.
+
+## 2.56.2 / cache v106 — site-wide clean navigation
+
+User correctly reported Welcome still exposed .html after Presentation-only fixes.
+Audited all 25 root/blog public HTML pages and converted their internal navigation,
+canonical/share URLs and structured-data page URLs to extensionless addresses. Root
+index links resolve to ./ and blog index to /blog/ (trailing slash preserves relative
+article assets). Updated sitemap, RSS links/IDs and security contact policy URL. Files
+and offline cache keys intentionally remain .html; external organiser/document URLs
+are untouched. Existing server legacy redirects remain compatible. Added offline
+worker resolution for clean directory indexes, so /blog/ loads cached blog/index.html
+rather than app home. Versioned assets/SW cache v106 refresh installed HTML.
+
+Validation: 856 tests + secrets/offline PASS; integration test enumerates every root/
+blog HTML file, requests its real clean HTTP route, validates HTML 200, and rejects
+remaining same-site .html hrefs (including canonical URLs). Link/canonical/sitemap/feed
+and legal-page tests updated to resolve clean routes to physical files rather than
+mistaking clean links for missing files. VM worker regression checks clean /blog/
+offline index lookup; existing Presentation clean offline regression retained. No
+live-host deployment validation or claim of physical HTML file removal. No hosting
+migration, provider/model or key changes.

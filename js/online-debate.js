@@ -1,5 +1,5 @@
-import { debateApi } from './social.js?v=105';
-import { transcriptText } from './studio-core.js?v=105';
+import { debateApi } from './social.js?v=106';
+import { transcriptText } from './studio-core.js?v=106';
 
 const node = (tag, text = '') => { const n = document.createElement(tag); n.textContent = text; return n; };
 const button = (text, handler) => { const n = node('button', text); n.type = 'button'; n.className = 'button ghost'; n.addEventListener('click', handler); return n; };

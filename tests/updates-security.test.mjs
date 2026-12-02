@@ -131,8 +131,8 @@ test("the watcher keeps trying while an answer is being written", () => {
 
 test("the offline report counts what the worker really stored", () => {
   const ready = summarize({
-    expected: ["./index.html", "./js/app.js?v=105", "./styles.css"],
-    cached: ["./index.html", "./js/app.js?v=105", "./styles.css"],
+    expected: ["./index.html", "./js/app.js?v=106", "./styles.css"],
+    cached: ["./index.html", "./js/app.js?v=106", "./styles.css"],
     critical: ["./index.html"],
   });
   assert.equal(ready.total, 3);
@@ -140,7 +140,7 @@ test("the offline report counts what the worker really stored", () => {
   assert.match(ready.summary, /Ready offline: 3 of 3/);
 
   const broken = summarize({
-    expected: ["./index.html", "./js/app.js?v=105"],
+    expected: ["./index.html", "./js/app.js?v=106"],
     cached: [],
     critical: ["./index.html"],
   });
@@ -150,8 +150,8 @@ test("the offline report counts what the worker really stored", () => {
 
   // A release is not "ready" when a file every lesson needs is missing.
   const missingShell = summarize({
-    expected: ["./index.html", "./js/app.js?v=105"],
-    cached: ["./js/app.js?v=105"],
+    expected: ["./index.html", "./js/app.js?v=106"],
+    cached: ["./js/app.js?v=106"],
     critical: CRITICAL_FILES,
   });
   assert.equal(missingShell.ready, false);
@@ -162,8 +162,8 @@ test("the offline report counts what the worker really stored", () => {
   assert.match(nothing.summary, /Open the app once while online/);
 
   // Query strings and absolute URLs compare equal.
-  assert.equal(normalizeUrl("./js/app.js?v=105"), "js/app.js");
-  assert.equal(normalizeUrl("https://app.local/js/app.js?v=105"), "js/app.js");
+  assert.equal(normalizeUrl("./js/app.js?v=106"), "js/app.js");
+  assert.equal(normalizeUrl("https://app.local/js/app.js?v=106"), "js/app.js");
   assert.equal(pickCacheName(["other", "vignan-vidyanikethan-ai-v17", "vignan-vidyanikethan-ai-v33"], "18"), "vignan-vidyanikethan-ai-v33");
 });
 
@@ -203,8 +203,8 @@ test("the security and copyright pages are real, linked and cached", () => {
   assert.match(copyright, /Original starter material, not publisher textbooks/);
   assert.match(copyright, /NCERT or SCERT/);
   const index = read("/index.html");
-  assert.match(index, /href="\.\/security\.html"/);
-  assert.match(index, /href="\.\/copyright\.html"/);
+  assert.match(index, /href="\.\/security"/);
+  assert.match(index, /href="\.\/copyright"/);
 });
 
 test("the server hardens every response", () => {
@@ -229,7 +229,7 @@ test("the server hardens every response", () => {
   assert.match(server, /\.\.\.baseSecurityHeaders\(response\.__vignanRequest/);
   assert.match(read("/.well-known/security.txt"), /^Contact: /m);
   assert.match(read("/robots.txt"), /Disallow: \/api\//);
-  assert.match(read("/sitemap.xml"), /security\.html/);
+  assert.match(read("/sitemap.xml"), /security/);
 });
 
 test("versioned assets are cached hard, unversioned files are not", () => {
@@ -263,9 +263,9 @@ test("judge mode is a real page, linked from the app and the legal footers", () 
   assert.match(judge, /Honest limitations/);
   assert.match(judge, /rel="stylesheet" href="\.\/styles-judge\.css/);
   for (const page of ["/index.html", "/privacy.html", "/terms.html", "/security.html", "/copyright.html"]) {
-    assert.match(read(page), /judge\.html/, `${page} should link to judge mode`);
+    assert.match(read(page), /judge/, `${page} should link to judge mode`);
   }
-  assert.match(read("/sitemap.xml"), /judge\.html/);
+  assert.match(read("/sitemap.xml"), /judge/);
 });
 
 test("judge mode stays grayscale and does not overclaim", () => {
