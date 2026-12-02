@@ -1,6 +1,6 @@
 /** Small, bounded conversational helpers for Bolt's extractive engine. */
-import { tokenize } from "./text.js?v=107";
-import { LOCALE_REPLIES } from "./replies.js?v=107";
+import { tokenize } from "./text.js?v=108";
+import { LOCALE_REPLIES } from "./replies.js?v=108";
 
 export const CREATOR_ANSWER = "I was made by a student of Vignan Vidyanikethan English Medium High School for the INSPIRE-MANAK science fair. I use existing AI tools and textbook search; I am not a newly trained model.";
 
@@ -19,6 +19,10 @@ export function creatorAnswer(language = "en") {
 /** Handle a few everyday conversational turns locally instead of searching them. */
 export function conversationReply(query = "", language = "en") {
   const text = String(query).toLowerCase().trim().replace(/[!.?।]+$/g, "").trim();
+  if (/^(?:(?:hey|hi|hello)[, ]+)?(?:vignan(?: ai)?[, ]+)?(?:please )?help(?: me)?(?: please)?$/i.test(text)) {
+    const entry = localised(language, "greeting");
+    return entry?.greeting || "Hi! What subject, question or task would you like help with?";
+  }
   const greetingPattern = /^(?:hi+|hello+|hey+|good morning|good afternoon|good evening|नमस्ते|नमस्कार|हैलो|హాయ్|హలో|నమస్కారం|নমস্কার|নমস্কাৰ|ਸਤ ਸ੍ਰੀ ਅਕਾਲ|നമസ്കാരം|ನಮಸ್ಕಾರ|નમસ્તે|வணக்கம்|ନମସ୍କାର|नमस्ते|سلام|مرحبًا|مرحبا|bonjour|salut|hallo|hola|olá|ciao|hoi|cześć|привет|привіт|merhaba|你好|こんにちは|안녕하세요|halo|chào|สวัสดี|habari)$/iu;
   if (greetingPattern.test(text)) {
     const entry = localised(language, "greeting");

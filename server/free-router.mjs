@@ -142,7 +142,7 @@ export function buildUpstreams(env = process.env) {
       label: "Groq free tier",
       kind: "openai",
       endpoint: readEnv(env, "GROQ_ENDPOINT", "https://api.groq.com/openai/v1"),
-      model: readEnv(env, "GROQ_MODEL", "openai/gpt-oss-20b"),
+      model: readEnv(env, "GROQ_MODEL", "openai/gpt-oss-120b"),
     },
     readKeys(env, "GROQ_KEY", "GROQ_KEYS"),
   );

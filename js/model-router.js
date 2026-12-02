@@ -1,4 +1,4 @@
-import { languageName } from "./i18n.js?v=107";
+import { languageName } from "./i18n.js?v=108";
 /**
  * Task-based model router.
  *
@@ -13,13 +13,13 @@ import {
   extractJson,
   formatContext,
   VERIFY_SYSTEM_PROMPT,
-} from "./context.js?v=107";
-import { postModelRequest, resolveProvider } from "./providers.js?v=107";
-import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=107";
-import { providerKeyVariants } from "./key-pool.js?v=107";
-import { studentKeyPayload } from "./student-keys.js?v=107";
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=107";
-import { withNetworkDeadline, clamp, truncate } from "./util.js?v=107";
+} from "./context.js?v=108";
+import { postModelRequest, resolveProvider } from "./providers.js?v=108";
+import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=108";
+import { providerKeyVariants } from "./key-pool.js?v=108";
+import { studentKeyPayload } from "./student-keys.js?v=108";
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=108";
+import { withNetworkDeadline, clamp, truncate } from "./util.js?v=108";
 
 export const TASKS = [
   {
@@ -154,8 +154,8 @@ export async function callRoutedModel({
   const attempts = [primary];
   // Recovery uses only an ALREADY LOADED model: no surprise downloads or network
   // probes to model hosts, and no new cloud providers without saved consent.
-  if (recoveryEnabled && primary !== "webllm" && local.ready && local.webgpuReady) attempts.push("webllm");
-  if (fallback !== "offline" && !attempts.includes(fallback)) attempts.push(fallback);
+  if (fallback !== "offline" && fallback !== "webllm" && !attempts.includes(fallback)) attempts.push(fallback);
+  if (primary !== "webllm" && ((recoveryEnabled && local.ready && local.webgpuReady) || fallback === "webllm")) attempts.push("webllm");
   const deadline = Date.now() + 45000;
   let lastError = null;
   for (const providerId of attempts) {

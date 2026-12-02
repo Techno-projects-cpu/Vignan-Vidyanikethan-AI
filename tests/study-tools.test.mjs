@@ -118,7 +118,7 @@ test("the app wires both features into real screens, not just modules", async ()
 
   // Ask flow: a sheet is built before any model or web call can replace it.
   assert.match(app, /asksForStudySheet\(effectiveQuery\)/);
-  assert.ok(app.indexOf("buildStudySheet(hits") < app.indexOf("answerWithModel({"), "sheet is built before the model runs");
+  assert.match(app, /!asksForStudySheet\(query\)/, "explicit study sheets bypass conversational generation");
   assert.match(app, /if \(!answer && hits\.length && connected\)/);
   // Progress screen: the plan has a host, a total and a copy button.
   assert.match(app, /function renderRevisionPlan\(\)/);
@@ -135,8 +135,8 @@ test("the app wires both features into real screens, not just modules", async ()
   assert.match(app, /"Save sheet"/);
   assert.match(app, /studySheetMarkdown\(message\.studySheet\)/);
   // Both modules are available offline.
-  assert.match(sw, /\.\/js\/study-sheet\.js\?v=107/);
-  assert.match(sw, /\.\/js\/revision-plan\.js\?v=107/);
+  assert.match(sw, /\.\/js\/study-sheet\.js\?v=108/);
+  assert.match(sw, /\.\/js\/revision-plan\.js\?v=108/);
 });
 
 test("the sheet keeps the subject wording, not loose request words", () => {

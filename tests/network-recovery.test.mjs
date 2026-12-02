@@ -71,7 +71,7 @@ test("configured hosted keys replace untouched offline defaults without copying 
   assert.equal(routed.routing.quiz, "server");
   assert.equal(original.routing.answer, "offline", "no mutation");
   assert.equal(routed.providers.server.apiKey, "");
-  for (const settings of [normalizeSettings({offlineMode:true}), normalizeSettings({freeRouterDismissed:true}), normalizeSettings({routing:{answer:"webllm"}})]) {
+  for (const settings of [normalizeSettings({offlineMode:true})]) {
     assert.equal(connectHostedDefaults(settings, {ai:true}), settings, "respect explicit local/offline choices");
   }
   assert.equal(connectHostedDefaults(original, {ai:false}), original);
@@ -120,4 +120,35 @@ test("language wrappers share one three-column board instead of nested grids", (
   assert.match(css, /#language-grid \{\s*display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /#language-grid \.language-group,\s*body\.premium-ui #language-grid \.language-tiles \{ display: contents; \}/);
   assert.match(css, /@media \(max-width: 379px\) \{\s*body\.premium-ui #language-grid \{ grid-template-columns: repeat\(2,/);
+});
+
+
+test("hosted AI takes over stale local routes even after old router dismissal",async()=>{
+ const {normalizeSettings,connectHostedDefaults}=await import('../js/settings.js');
+ const settings=normalizeSettings({routing:{answer:'webllm',quiz:'groq'},freeRouterDismissed:true});
+ const result=connectHostedDefaults(settings,{ai:true});
+ assert.equal(result.routing.answer,'server');assert.equal(result.routing.quiz,'groq');
+ assert.equal(settings.routing.answer,'webllm');
+});
+
+test("vague branded help is conversational even when all APIs fail",async()=>{
+ const {conversationReply}=await import('../js/conversation.js');
+ for(const query of ['hey Vignan help me','hey Vignan help me!','help me','Vignan please help me']){
+  assert.ok(conversationReply(query),query);
+ }
+ assert.equal(conversationReply('help me solve quadratic equations'),'');
+});
+
+test("ordinary chat calls hosted API with history and clarification policy",async()=>{
+ const {chatWithModel}=await import('../js/llm.js');
+ const {normalizeSettings}=await import('../js/settings.js');
+ const previous=globalThis.fetch;let sent;
+ globalThis.fetch=async(url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({content:'Hi! What do you need help with?',model:'fixture-model'}),{headers:{'Content-Type':'application/json'}});};
+ try{
+  const result=await chatWithModel({query:'hey Vignan help me',history:[{role:'user',content:'I study physics'}],settings:normalizeSettings({routing:{answer:'server'}})});
+  assert.equal(result.offline,false);assert.match(result.content,/What/);
+  assert.ok(sent.messages.some(m=>/Never choose a random topic/.test(m.content)));
+  assert.ok(sent.messages.some(m=>m.content==='I study physics'));
+  assert.equal(sent.messages.at(-1).content,'hey Vignan help me');
+ }finally{globalThis.fetch=previous;}
 });
