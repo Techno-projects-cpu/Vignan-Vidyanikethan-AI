@@ -10,12 +10,25 @@
  * point at the original passage.
  */
 
-import { CORE_STRINGS } from "./translations-core.js?v=119";
-import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=119";
+import { CORE_STRINGS } from "./translations-core.js?v=120";
+import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=120";
 
 const LANGUAGE_KEY = "vignan-study-ai.language";
 
 const EN = {
+  "play.simple.title": "Pick a game. Start playing.",
+  "play.simple.local": "Solo games run on this device — no account, matchmaking or server wait.",
+  "play.simple.options": "Game options & local scores",
+  "play.simple.quiz": "Quick quiz",
+  "play.simple.quizHint": "Choose an answer · short quiz",
+  "play.simple.math": "Maths",
+  "play.simple.mathHint": "Type your answer · quick practice",
+  "play.simple.word": "Word scramble",
+  "play.simple.wordHint": "Unscramble letters · use a hint",
+  "play.simple.chess": "Chess",
+  "play.simple.chessHint": "Local computer or shared board",
+  "play.simple.online": "Play online with classmates",
+  "play.simple.onlineHint": "Account & internet needed",
   "workspace.continue": "Continue studying",
   "workspace.device": "Saved on this device · no account needed",
   "workspace.waiting": "Your next chapter is waiting.",
@@ -109,7 +122,7 @@ const EN = {
   "view.chat.subtitle": "The Study Hall for everyone, and private chats with friends.",
   "view.play.kicker": "PLAY & LEARN",
   "view.play.title": "Play",
-  "view.play.subtitle": "Play solo right away, or challenge classmates online. Solo games work on this device; multiplayer moves are checked by the server.",
+  "view.play.subtitle": "Pick a game and play now. Online games are optional.",
   "view.settings.kicker": "CONTROL",
   "view.settings.title": "Settings",
   "view.settings.subtitle": "Choose a local model, free keys, fallback and privacy options.",
@@ -254,6 +267,19 @@ const EN = {
 };
 
 const TE = {
+  "play.simple.title": "ఆటను ఎంచుకోండి. ఆడటం ప్రారంభించండి.",
+  "play.simple.local": "ఒంటరి ఆటలు ఈ పరికరంలోనే నడుస్తాయి — ఖాతా లేదా సర్వర్ కోసం వేచి ఉండనవసరం లేదు.",
+  "play.simple.options": "ఆట ఎంపికలు మరియు స్థానిక స్కోర్లు",
+  "play.simple.quiz": "త్వరిత క్విజ్",
+  "play.simple.quizHint": "సమాధానాన్ని ఎంచుకోండి · చిన్న క్విజ్",
+  "play.simple.math": "గణితం",
+  "play.simple.mathHint": "సమాధానం టైప్ చేయండి · త్వరిత సాధన",
+  "play.simple.word": "అక్షరాల ఆట",
+  "play.simple.wordHint": "అక్షరాలను క్రమంలో పెట్టండి · సూచన వాడండి",
+  "play.simple.chess": "చదరంగం",
+  "play.simple.chessHint": "స్థానిక కంప్యూటర్ లేదా ఒకే బోర్డు",
+  "play.simple.online": "సహపాఠులతో ఆన్‌లైన్‌లో ఆడండి",
+  "play.simple.onlineHint": "ఖాతా మరియు ఇంటర్నెట్ అవసరం",
   "workspace.continue": "చదువు కొనసాగించండి",
   "workspace.device": "ఈ పరికరంలో సేవ్ చేయబడింది · ఖాతా అవసరం లేదు",
   "workspace.waiting": "మీ తదుపరి పాఠం సిద్ధంగా ఉంది.",
@@ -304,7 +330,7 @@ const TE = {
   "view.chat.title": "చాట్",
   "view.chat.subtitle": "అందరికీ స్టడీ హాల్, స్నేహితులతో ప్రైవేట్ చాట్.",
   "view.play.title": "ఆటలు",
-  "view.play.subtitle": "ఒంటరిగా ఆడండి లేదా ఆన్‌లైన్‌లో సహవిద్యార్థులతో పోటీపడండి. సోలో ఆటలు ఈ పరికరంలోనే పనిచేస్తాయి.",
+  "view.play.subtitle": "ఆటను ఎంచుకుని ఇప్పుడే ఆడండి. ఆన్‌లైన్ ఆటలు ఐచ్ఛికం.",
   "app.tagline": "మీ పుస్తకాలు ఈ పరికరంలోనే ఉంటాయి.",
   "app.schoolSite": "హోమ్",
   "app.offlineReady": "ఆఫ్\u200cలైన్\u200cకు సిద్ధం",
@@ -457,6 +483,19 @@ const TE = {
 };
 
 const HI = {
+  "play.simple.title": "खेल चुनें। खेलना शुरू करें।",
+  "play.simple.local": "अकेले खेलने वाले खेल इसी डिवाइस पर चलते हैं — खाते, प्रतिद्वंद्वी या सर्वर का इंतज़ार नहीं।",
+  "play.simple.options": "खेल विकल्प और स्थानीय स्कोर",
+  "play.simple.quiz": "त्वरित क्विज़",
+  "play.simple.quizHint": "उत्तर चुनें · छोटी क्विज़",
+  "play.simple.math": "गणित",
+  "play.simple.mathHint": "उत्तर लिखें · त्वरित अभ्यास",
+  "play.simple.word": "अक्षरों का खेल",
+  "play.simple.wordHint": "अक्षरों को सही क्रम में रखें · संकेत लें",
+  "play.simple.chess": "शतरंज",
+  "play.simple.chessHint": "स्थानीय कंप्यूटर या साझा बोर्ड",
+  "play.simple.online": "सहपाठियों के साथ ऑनलाइन खेलें",
+  "play.simple.onlineHint": "खाता और इंटरनेट चाहिए",
   "workspace.continue": "पढ़ाई जारी रखें",
   "workspace.device": "इस डिवाइस पर सहेजा गया · खाते की ज़रूरत नहीं",
   "workspace.waiting": "आपका अगला अध्याय तैयार है।",
@@ -501,7 +540,7 @@ const HI = {
   "view.chat.title": "चैट",
   "view.chat.subtitle": "सबके लिए स्टडी हॉल और दोस्तों से निजी बातचीत।",
   "view.play.title": "खेल",
-  "view.play.subtitle": "अकेले खेलें या सहपाठियों के साथ ऑनलाइन खेलें। सोलो गेम इसी डिवाइस पर चलते हैं।",
+  "view.play.subtitle": "खेल चुनें और अभी खेलें। ऑनलाइन खेल वैकल्पिक हैं।",
   "app.tagline": "आपकी किताबें इसी उपकरण में रहती हैं।", "app.schoolSite": "मुख्य पृष्ठ",
   "app.offlineReady": "ऑफ़लाइन तैयार", "app.online": "ऑनलाइन", "app.offline": "ऑफ़लाइन", "app.private": "निजता पहले", "app.offlineMode": "ऑफ़लाइन मोड", "offline.toggle": "ऑफ़लाइन मोड — सिर्फ़ इस डिवाइस पर जो है वही इस्तेमाल करें", "offline.help": "जवाब सिर्फ़ इस डिवाइस के पन्नों से आते हैं। कोई वेब खोज, दोस्त या लीडरबोर्ड नहीं। पढ़ाई का सब कुछ चलता रहता है।",
   "common.cancel": "रद्द करें", "common.close": "बंद करें", "common.save": "सहेजें", "common.delete": "हटाएँ",

@@ -1713,3 +1713,52 @@ for phone shelf and focused reader. Existing appearance gate: all17themes/tenpai
 background independence and Minimal persistence pass. Actual PPTX and DOCX imports,
 chat timeout/Stop/retry fixture and ten-book/50MB batch regression pass. Mocked AI,
 no physical-device/live-provider proof. Render deployment remains user-controlled.
+
+## 2.62.1 / cache v120 — simple, local-first Play
+
+User reported excessive Play complexity and latency. No guarantee of universal
+few-ms latency: physical phones, browser scheduling/paint, first download, Render
+cold starts and online matchmaking are separate from synchronous local actions.
+
+- Four one-tap local choices: Quick quiz, Maths, Word scramble, Chess. Start with
+  five challenge rounds. Preserve subject/difficulty/length/daily/chess-side/shared
+  board settings, custom start and local records under a collapsed optional panel.
+  Preserve full reviews/hints/undo/export; no destructive loss of existing features.
+- Multiplayer explicitly optional inside its own disclosure. Delay lobby rendering
+  and automatic Play-entry social refresh while collapsed. Invitations/open-game
+  events expand it; existing online server validation is unchanged. No claim that
+  opening Play disables all account-wide social polling elsewhere in the app.
+- Cache terminal chess status for the same immutable board/history length instead
+  of recalculating on every piece selection/thinking repaint. Probe whether any
+  legal move exists using an early-return helper at evaluation leaves instead of
+  generating/filtering every legal move. Preserve mate/stalemate checks, validate
+  equivalence over legal play and terminal fixtures, not just a time-only test.
+- Reuse an idle chess worker across turns; cancel/terminate in-flight work when
+  leaving/undoing/restarting. Ignore stale results. Budget worker search at20ms easy/
+  80ms stronger (cooperative checks, not a hard realtime cap). A worker silent for
+  1.5s gets terminated and a basic legal fallback unlocks play. No artificial sleep.
+- Shorter introductory copy, collapsed online/advanced panels, accessible summaries,
+  44px+ controls, two-column phone choices; existing theme tokens and offline assets.
+  New chooser/summary strings EN/TE/HI with existing fallback for other languages;
+  older game prompts still have existing language coverage, not fully translated.
+
+### Reproducible checks and limits
+`npm run check`: 888tests, secrets, offline all pass. JS syntax/diff checks pass.
+New Chromium `tools/check-play-speed.mjs`: one-click local starts, no setup/online
+panel initially open, zero `/api/games/` requests, three screen widths, real repeated
+chess replies use one worker, silent-worker recovery, canceled work cannot replace
+a newly started quiz, optional guest multiplayer gate accessible. Existing full
+`check-solo-games.mjs`: four games/rules/reviews/daily/scoring/keyboard/progress/export/
+local records plus real cached OFFLINE worker reply and no gamesAPI requests pass.
+
+On this sandbox's Chromium, final sample synchronous handlers were 2.2–14.4ms;
+callbacks at next animation frame were4.8–19.2ms (not measured physical paint).
+Chess piece-selection through reply DOM update48.5ms cold,18.4ms then10.7ms warm.
+Separate run had a20.1ms word-start handler. These are small local samples, not
+p95 metrics, phone/network measurements, an SLA or a promise of fixed few-ms input.
+Node opening-position engine samples also improved: pre-change normal search about
+17–21ms warm vs roughly4–9ms after warmup, with cold/JIT variability. Cold workers
+and slower devices can be higher. Avoid displaying a made-up latency badge.
+
+No native code/APK rebuild/dependency/schema change. Render redeploy from main is
+still user-controlled; screenshots reviewed locally, not live production proof.

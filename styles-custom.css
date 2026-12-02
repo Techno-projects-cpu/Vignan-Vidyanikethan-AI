@@ -627,7 +627,7 @@ html[data-surface="solid"] body.premium-ui :is(.card, .panel, .sidebar, .compose
 body.premium-ui:has(#startup-screen:not([hidden])) #auth-gate { visibility: hidden !important; }
 html body.premium-ui .startup-screen {
   background-color: var(--p-bg, #fdf7f2) !important;
-  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=119')) !important;
+  background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), var(--appearance-wall, url('./assets/walls/study-afternoon-wide.webp?v=120')) !important;
   background-position: center !important; background-size: cover !important;
 }
 html:not([data-style="glass"]) body.premium-ui .startup-screen { background-image: none !important; }
@@ -635,7 +635,7 @@ html:not([data-style="glass"]) body.premium-ui .startup-screen { background-imag
 html[data-artwork] body.premium-ui::after { animation: none !important; will-change: auto !important; transform: none !important; }
 @media (max-width: 720px) {
   html[data-artwork="glass"] body.premium-ui .startup-screen {
-    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=119') !important;
+    background-image: linear-gradient(rgba(245,240,233,.25), rgba(245,240,233,.25)), url('./assets/walls/study-afternoon-tall.webp?v=120') !important;
   }
 }
 /* Low-resource devices retain real translucency with a cheaper, smaller blur. */
@@ -855,3 +855,17 @@ body.premium-ui .command-item:focus-visible { outline:2px solid currentColor; ou
 .reader-progress::-webkit-progress-value { background:var(--brand-ink,#315a54); }
 .reader-progress::-moz-progress-bar { background:var(--brand-ink,#315a54); }
 .reader-size-label { font-size:12px; min-width:4ch; align-self:center; text-align:center; }
+
+/* Play: four direct choices, no setup wall or matchmaking on the local path. */
+body.premium-ui .solo-quick-games { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0; }
+body.premium-ui .solo-quick-card { display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;min-height:104px;padding:20px;text-align:start;cursor:pointer;background:var(--p-surface-2,#f5f3ef);color:var(--p-ink,#221b28);border:1px solid var(--p-line,#c7bcb8);border-radius:4px; }
+body.premium-ui .solo-quick-card strong { font-size:19px;line-height:1.4; }
+body.premium-ui .solo-quick-card span { font-size:13px;line-height:1.6;color:var(--p-ink-2,#51454d); }
+body.premium-ui :is(.solo-settings,.play-online) { margin-top:18px;border:1px solid var(--p-line,#c7bcb8);padding:16px;background:var(--p-surface,#fffdfa); }
+body.premium-ui :is(.solo-settings,.play-online)>summary { cursor:pointer;min-height:44px;align-content:center;font-weight:650;line-height:1.6; }
+body.premium-ui .play-online>summary small { display:block;font-size:12px;font-weight:400;color:var(--p-ink-2,#51454d); }
+body.premium-ui .solo-config { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:16px; }
+body.premium-ui .solo-config select { min-height:44px; }
+body.premium-ui #solo-best { grid-column:1/-1;line-height:1.6;font-size:13px; }
+body.premium-ui :is(.solo-quick-card,.solo-settings>summary,.play-online>summary):focus-visible { outline:2px solid currentColor;outline-offset:3px; }
+@media(max-width:480px) { body.premium-ui .solo-quick-card { padding:16px;min-height:110px; } body.premium-ui .solo-config { grid-template-columns:1fr; } }
