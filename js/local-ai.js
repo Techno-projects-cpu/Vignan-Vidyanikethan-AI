@@ -242,7 +242,7 @@ function defaultWorkerFactory() {
   if (typeof globalThis.Worker === "undefined") {
     throw new Error("Local AI needs a browser with Web Worker support.");
   }
-  return new globalThis.Worker(new URL("./local-ai-worker.js?v=114", import.meta.url), {
+  return new globalThis.Worker(new URL("./local-ai-worker.js?v=115", import.meta.url), {
     type: "module",
     name: "vignan-local-ai",
   });

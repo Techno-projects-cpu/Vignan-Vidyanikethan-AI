@@ -152,3 +152,13 @@ test("ordinary chat calls hosted API with history and clarification policy",asyn
   assert.equal(sent.messages.at(-1).content,'hey Vignan help me');
  }finally{globalThis.fetch=previous;}
 });
+
+test('answer watchdog rejects stalled work and suppresses late completion through its abort signal',async()=>{
+ let complete;let applied=false;
+ const pending=withNetworkDeadline(async signal=>{
+  await new Promise(resolve=>{complete=resolve;});
+  signal.throwIfAborted();applied=true;
+ },{timeoutMs:10});
+ await assert.rejects(pending,{name:'TimeoutError'});complete();
+ await new Promise(resolve=>setTimeout(resolve,5));assert.equal(applied,false);
+});

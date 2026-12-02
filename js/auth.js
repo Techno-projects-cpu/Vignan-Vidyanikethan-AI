@@ -1,4 +1,4 @@
-import { viewUrl } from "./shell.js?v=114";
+import { viewUrl } from "./shell.js?v=115";
 /**
  * Student accounts for Vignan Vidyanikethan AI.
  *
@@ -7,10 +7,10 @@ import { viewUrl } from "./shell.js?v=114";
  * a purely static export) the app continues as a guest with local progress.
  */
 
-import * as ui from "./ui.js?v=114";
-import { blockInOfflineMode } from "./offline-mode.js?v=114";
-import { truncate } from "./util.js?v=114";
-import { newPasswordProblem } from "./password-policy.js?v=114";
+import * as ui from "./ui.js?v=115";
+import { blockInOfflineMode } from "./offline-mode.js?v=115";
+import { truncate } from "./util.js?v=115";
+import { newPasswordProblem } from "./password-policy.js?v=115";
 
 const API_BASE = new URL("../api/", import.meta.url);
 const REQUEST_TIMEOUT = 12000;

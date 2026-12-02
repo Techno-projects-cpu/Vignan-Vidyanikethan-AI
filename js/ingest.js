@@ -3,9 +3,9 @@
  * PDF text extraction uses a vendored copy of PDF.js so it also works offline.
  */
 
-import { buildBookIndex } from "./retrieval.js?v=114";
-import { cleanPageText, detectHeading } from "./text.js?v=114";
-import { uid } from "./util.js?v=114";
+import { buildBookIndex } from "./retrieval.js?v=115";
+import { cleanPageText, detectHeading } from "./text.js?v=115";
+import { uid } from "./util.js?v=115";
 
 const PDF_BASE = new URL("../vendor/pdfjs/", import.meta.url).href;
 const MAX_PDF_PAGES = 800;
@@ -61,9 +61,11 @@ export function pdfItemsToText(items, maxChars = MAX_PDF_TEXT_CHARS) {
   return lines.join("\n");
 }
 
-export async function extractPdfPages(file, onProgress = () => {}) {
+export async function extractPdfPages(file, onProgress = () => {}, signal) {
+  signal?.throwIfAborted();
   const library = await pdfLibrary();
   const data = new Uint8Array(await file.arrayBuffer());
+  signal?.throwIfAborted();
   const task = library.getDocument({
     data,
     cMapUrl: new URL("cmaps/", PDF_BASE).href,
@@ -75,9 +77,11 @@ export async function extractPdfPages(file, onProgress = () => {}) {
     isEvalSupported: false,
     enableXfa: false,
   });
+  const cancel = () => { task.destroy().catch(() => {}); };
+  signal?.addEventListener("abort", cancel, {once:true});
   let document;
-  try { document = await task.promise; }
-  catch (error) { await task.destroy().catch(() => {}); throw error; }
+  try { document = await task.promise; signal?.throwIfAborted(); }
+  catch (error) { signal?.removeEventListener("abort", cancel); await task.destroy().catch(() => {}); throw error; }
   const originalPageCount = document.numPages;
   const pageCount = Math.min(originalPageCount, MAX_PDF_PAGES);
   const pages = [];
@@ -85,6 +89,7 @@ export async function extractPdfPages(file, onProgress = () => {}) {
   try {
     let lastHeading = "Notes";
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      signal?.throwIfAborted();
       const page = await document.getPage(pageNumber);
       const content = await page.getTextContent();
       const text = cleanPageText(pdfItemsToText(content.items, MAX_PDF_TEXT_CHARS - totalCharacters));
@@ -99,6 +104,7 @@ export async function extractPdfPages(file, onProgress = () => {}) {
       if (pageNumber % 8 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
     }
   } finally {
+    signal?.removeEventListener("abort", cancel);
     await document.destroy();
   }
   if (totalCharacters < 80) {
@@ -127,9 +133,9 @@ function normalizeMeta(meta, fallbackTitle, type) {
   };
 }
 
-export async function ingestPdf(file, meta = {}, onProgress = () => {}) {
+export async function ingestPdf(file, meta = {}, onProgress = () => {}, signal) {
   const fallbackTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
-  const pages = await extractPdfPages(file, onProgress);
+  const pages = await extractPdfPages(file, onProgress, signal);
   onProgress({ phase: "indexing", current: 0, total: pages.length });
   const index = buildBookIndex(normalizeMeta(meta, fallbackTitle, "pdf"), pages);
   index.book.fileBlob = file.size <= MAX_STORED_PDF_BYTES ? file : null;

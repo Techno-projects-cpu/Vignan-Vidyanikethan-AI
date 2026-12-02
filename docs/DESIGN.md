@@ -1585,3 +1585,39 @@ tablet rendered test tools/check-clean-routes.mjs opens all 13 screens directly,
 verifies legacy ?view=ask -> /ai, real Library button navigation and /ai offline reload;
 no page errors. Query/hash/referral unit coverage retained. This is not a claim of
 live-host rollout or a new native APK build.
+
+## 2.60.0 / cache v115 — cancellable chat and real DOCX import
+
+User reported indefinite rotation for “what is a Laptop”, failing uploads and DOCX
+rejection. Live provider state was not accessible, so no claim of reproducing their
+exact provider outage. Found explicit WebLLM load/generation bypassed the existing
+route deadline; now it is bounded too. Added a 45s end-to-end Ask watchdog (including
+health/setup work), per-request abort signal, visible Stop control, timeout/cancel
+responses and finally-unlocked send/spinner. Signals reach primary API/local calls;
+late results hit an abort check before committing chat content. App action return is
+checked too. No API keys/models changed. This is not a promise every answer arrives.
+
+File reads have 15s race deadlines and PDF extraction a 60s deadline. PDF cancellation
+destroys its loading task/worker and removes listeners; late progress is ignored.
+Batch failures remain visible/retryable; 50,000,000 bytes / ten books unchanged.
+DOCX is no longer categorically rejected: local inspectFile lazily loads inert Word
+text extraction with vendored MIT fflate 0.8.2. Require actual DOCX package parts,
+reject macros/embedded objects, traversal, DTD/entities, >1024 entries, >8MiB relevant
+XML and suspicious expansion ratios. Only allowed XML text nodes are read; no links,
+images, relationships, HTML or external resources are fetched/executed. Old .doc,
+.docm, arbitrary ZIPs and image-only documents are not newly supported. Word page
+layout is not retained; imported text uses the text index's page segmentation.
+Precache includes extractor/vendor module for offline use.
+
+Android 2.60.0-preview (26000) adds DOCX picker MIME and allows content-provider access
+for explicitly selected system documents. No broad storage permission, file:// access,
+native bridge or TLS bypass added; Android URI grants remain required. New APK needed
+for these native changes. Build/lint/signature checks pass; physical-phone file-provider
+behaviour is still not asserted. Persistent production signing is still outstanding.
+
+877 tests + secrets/offline PASS. Chromium tablet failure fixtures verify stalled
+laptop request ends, controls unlock, Stop works, subsequent API fixture answers and
+an actual DOCX indexes into the library. The 45s browser timer was accelerated only in
+the test (not production) to exercise timeout deterministically. Unit tests cover late
+result suppression, real DOCX extraction, malformed/short ZIPs, entities, macros and
+expansion-limit rejection. Native build is CI-verified, not emulator/device UI-tested.

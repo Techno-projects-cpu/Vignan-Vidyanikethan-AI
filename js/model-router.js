@@ -1,4 +1,4 @@
-import { languageName } from "./i18n.js?v=114";
+import { languageName } from "./i18n.js?v=115";
 /**
  * Task-based model router.
  *
@@ -13,13 +13,13 @@ import {
   extractJson,
   formatContext,
   VERIFY_SYSTEM_PROMPT,
-} from "./context.js?v=114";
-import { postModelRequest, resolveProvider } from "./providers.js?v=114";
-import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=114";
-import { providerKeyVariants } from "./key-pool.js?v=114";
-import { studentKeyPayload } from "./student-keys.js?v=114";
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=114";
-import { withNetworkDeadline, clamp, truncate } from "./util.js?v=114";
+} from "./context.js?v=115";
+import { postModelRequest, resolveProvider } from "./providers.js?v=115";
+import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=115";
+import { providerKeyVariants } from "./key-pool.js?v=115";
+import { studentKeyPayload } from "./student-keys.js?v=115";
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=115";
+import { withNetworkDeadline, clamp, truncate } from "./util.js?v=115";
 
 export const TASKS = [
   {
@@ -175,10 +175,9 @@ export async function callRoutedModel({
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
       const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal });
-      // Explicit local selection retains its intentional first-download flow.
-      const result = providerId === "webllm" && providerId === primary
-        ? await run(signal)
-        : await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
+      // Local model loading/generation must be bounded too; a WebGPU worker
+      // that never answers must not hold the composer indefinitely.
+      const result = await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
       if (result.offline) continue;
       recordRouteSuccess(identity);
       if (recoveryEnabled) reportRecovery(providerId !== primary ? "recovered" : "primary-success", providerId);

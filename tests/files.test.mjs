@@ -131,3 +131,19 @@ test('Android native picker supports batches without bypassing web validation',a
  assert.match(manifest,/android:icon="@mipmap\/ic_launcher"/);
  assert.match(manifest,/android:label="Vignan Vidyanikethan AI"/);
 });
+
+test('DOCX imports inert Word text without opening links, images or embedded content',async()=>{
+ const {zipSync,strToU8}=await import('../vendor/fflate/fflate.js');
+ const {extractDocx}=await import('../js/docx.js');
+ const {inspectFile}=await import('../js/files.js');
+ const parts={'[Content_Types].xml':strToU8('<Types><Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),'word/document.xml':strToU8('<w:document><w:body><w:p><w:r><w:t>A laptop is a portable computer.</w:t></w:r></w:p><w:p><w:r><w:t>Plants use sunlight &amp; water to make food.</w:t></w:r></w:p></w:body></w:document>'),'word/_rels/document.xml.rels':strToU8('<Relationship Target="https://do-not-fetch.invalid"/>')};
+ const data=zipSync(parts);assert.match(extractDocx(data).text,/laptop is a portable computer/);
+ const file={name:'notes.docx',type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',size:data.length,arrayBuffer:async()=>data.buffer};
+ assert.equal((await inspectFile(file)).kind,'docx');
+ assert.match((await inspectFile(file)).text,/sunlight & water/);
+ assert.throws(()=>extractDocx(new Uint8Array([80,75])),/valid DOCX/);
+ assert.throws(()=>extractDocx(zipSync({'word/document.xml':strToU8('no types')})),/valid DOCX/);
+ assert.throws(()=>extractDocx(zipSync({...parts,'word/vbaProject.bin':new Uint8Array([0])})),/Macros/);
+ assert.throws(()=>extractDocx(zipSync({...parts,'word/document.xml':strToU8('<!DOCTYPE doc [<!ENTITY evil SYSTEM "https://invalid">]><w:t>&evil;</w:t>')})),/entities/);
+ assert.throws(()=>extractDocx(zipSync({...parts,'word/document.xml':strToU8('A'.repeat(9*1024*1024))})),/safe limits/);
+});
