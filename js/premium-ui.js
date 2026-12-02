@@ -6,8 +6,8 @@
  * wiring. Motion is limited to opacity/transform and respects reduced motion.
  */
 
-import { aiProfile } from "./ai-nicknames.js?v=111";
-import { pulseElement } from "./motion.js?v=111";
+import { aiProfile } from "./ai-nicknames.js?v=112";
+import { pulseElement } from "./motion.js?v=112";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

@@ -1489,3 +1489,41 @@ mistaking clean links for missing files. VM worker regression checks clean /blog
 offline index lookup; existing Presentation clean offline regression retained. No
 live-host deployment validation or claim of physical HTML file removal. No hosting
 migration, provider/model or key changes.
+
+## 2.58.0 / cache v112 — bounded batch uploads and finishing pass
+
+Local file selection/drop now accepts up to 10 books with a strict aggregate
+50,000,000-byte (decimal 50 MB) budget per batch, including the single-file case.
+No silent slicing to the first ten files: reject the entire invalid selection
+before reading, and revalidate immediately before processing. Readable text/HTML
+and PDF file caps match the batch byte cap; pasted notes retain their existing
+4 MiB guard. Remote website downloads retain the separate 12 MiB SSRF-safe streamed
+limit. This is local browser import, not a 50 MB POST through Vercel/Render.
+Executable/archive/signature checks remain in place.
+
+Process one book at a time. Report book/file/page status and individual failures;
+keep only failed files selected for retry, and remove successful files BEFORE UI
+refresh, avoiding duplicate insertion after a refresh failure. Shared subject,
+grade and board apply across the batch; filenames name individual books. Invalid
+replacement clears stale selection. Cancelling a picker retains it. Fix nested
+file-input click bubbling through dropzone; lock picker during import. Title is
+disabled only for multiple files, then restored. Existing PDF protections remain:
+800-page extraction cap, 4 MiB extracted-text guard, raw PDF retained only through
+20 MiB. A larger uploaded PDF is not a promise that every scanned/oversized-text
+page can be indexed, nor a guarantee of unlimited browser storage. No OCR added.
+Large readable-text indexes remain device/memory dependent.
+
+Cosmetics: preserve theme/glass/artwork, add a quieter dashed drop target, strong
+keyboard focus, readable size/count/privacy hint, wrapping scrollable file queue,
+and live status messages. Mobile 390px overflow check passes.
+
+Validation: 868 tests, secrets/offline and JavaScript syntax checks. Unit tests cover
+exact 50 MB and 10-book boundaries, one-byte/one-book over, aggregate overflow,
+invalid/empty sizes, blocked files, pre-read rejection and sequential partial failure.
+`tools/check-upload-batch.mjs` passes in Chromium at tablet/phone sizes with ten
+real local text indexes; confirms registration default, bare Start URL, count/size
+rejection and restored controls. `check-chat-api-first.mjs` passes with a clearly
+mocked hosted response (one API request, no search). Fixed that test's early guest
+entry race by waiting for auth unlock. Browser runtime libraries extracted from the
+Chromium npm bundle into /tmp only; no dependencies/binaries added to Git. No live
+provider quota, production account, physical phone or full 50 MB PDF parse claim.
