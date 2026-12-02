@@ -1,8 +1,8 @@
-import { withNetworkDeadline } from "./util.js?v=116";
+import { withNetworkDeadline } from "./util.js?v=117";
 /** Read public links through the bounded, same-origin server fetcher. */
-import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=116";
-import { extractPdfPages } from "./ingest.js?v=116";
-import { safeUrl } from "./util.js?v=116";
+import { inspectFileBytes, MAX_REMOTE_BYTES } from "./files.js?v=117";
+import { extractPdfPages } from "./ingest.js?v=117";
+import { safeUrl } from "./util.js?v=117";
 
 /** Accept ordinary pasted domains without weakening the server URL guard. */
 export function normalizePublicUrl(value=''){
@@ -105,14 +105,19 @@ async function downloadPublicLinkInternal(url, { signal, discover = false } = {}
   return { url: finalUrl, file, inspected };
 }
 
-export async function readPublicLink(url, { signal, onProgress } = {}) {
+async function readPublicLinkInternal(url, { signal, onProgress } = {}) {
   const result = await downloadPublicLink(url, { signal });
   const { inspected, file } = result;
   const pages = inspected.kind === "pdf"
-    ? await extractPdfPages(file, onProgress)
+    ? await extractPdfPages(file, onProgress, signal)
     : [{ page: 1, text: inspected.text, heading: inspected.title || "Online source" }];
   const title = inspected.title || inspected.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") || new URL(result.url).hostname;
   return { ...result, title: title.slice(0, 120), pages };
+}
+
+/** Bound PDF extraction too, not just the HTTP response. */
+export function readPublicLink(url, options = {}) {
+  return withNetworkDeadline(signal => readPublicLinkInternal(url, { ...options, signal }), { signal: options.signal, timeoutMs: 60000 });
 }
 
 export function downloadPublicLink(url, options = {}) {

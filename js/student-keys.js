@@ -7,8 +7,8 @@
  * server-side free-tier keys have been tried (or during an explicit test).
  */
 
-import { PROVIDERS } from "./providers.js?v=116";
-import { parseApiKeys } from "./key-pool.js?v=116";
+import { PROVIDERS } from "./providers.js?v=117";
+import { parseApiKeys } from "./key-pool.js?v=117";
 
 const STUDENT_KEY_PROVIDER_IDS = [
   "gemini",

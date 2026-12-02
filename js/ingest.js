@@ -3,9 +3,9 @@
  * PDF text extraction uses a vendored copy of PDF.js so it also works offline.
  */
 
-import { buildBookIndex } from "./retrieval.js?v=116";
-import { cleanPageText, detectHeading } from "./text.js?v=116";
-import { uid } from "./util.js?v=116";
+import { buildBookIndex } from "./retrieval.js?v=117";
+import { cleanPageText, detectHeading } from "./text.js?v=117";
+import { uid } from "./util.js?v=117";
 
 const PDF_BASE = new URL("../vendor/pdfjs/", import.meta.url).href;
 const MAX_PDF_PAGES = 800;
@@ -136,6 +136,7 @@ function normalizeMeta(meta, fallbackTitle, type) {
 export async function ingestPdf(file, meta = {}, onProgress = () => {}, signal) {
   const fallbackTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
   const pages = await extractPdfPages(file, onProgress, signal);
+  signal?.throwIfAborted();
   onProgress({ phase: "indexing", current: 0, total: pages.length });
   const index = buildBookIndex(normalizeMeta(meta, fallbackTitle, "pdf"), pages);
   index.book.fileBlob = file.size <= MAX_STORED_PDF_BYTES ? file : null;

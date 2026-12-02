@@ -61,13 +61,15 @@ export function pickEncoding(header = "") {
     return weights.get("*") ?? 0;
   };
   const brotliWanted = typeof zlib.brotliCompressSync === "function" ? weightOf("br") : 0;
-  const gzipWanted = Math.max(weightOf("gzip"), weightOf("x-gzip"));
-  // "deflate" is served as gzip, which every client that says deflate accepts.
-  const deflateWanted = weightOf("deflate");
-  // Highest weight wins. On a tie brotli wins, because it is the smaller file.
-  if (brotliWanted > 0 && brotliWanted >= gzipWanted && brotliWanted >= deflateWanted) return "br";
+  // gzip and x-gzip are aliases, not permission to override an explicit refusal
+  // via the wildcard. Never substitute gzip for deflate: their wire formats differ.
+  const gzipWanted = weights.has("gzip") ? weights.get("gzip")
+    : weights.has("x-gzip") ? weights.get("x-gzip") : weightOf("gzip");
+  const identityWanted = weights.get("identity") ?? 0;
+  // Highest supported weight wins; implicit identity must not defeat compression.
+  if (identityWanted > Math.max(brotliWanted, gzipWanted)) return "identity";
+  if (brotliWanted > 0 && brotliWanted >= gzipWanted) return "br";
   if (gzipWanted > 0) return "gzip";
-  if (deflateWanted > 0) return "gzip";
   return "identity";
 }
 
