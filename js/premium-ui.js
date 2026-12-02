@@ -6,8 +6,8 @@
  * wiring. Motion is limited to opacity/transform and respects reduced motion.
  */
 
-import { aiProfile } from "./ai-nicknames.js?v=118";
-import { pulseElement } from "./motion.js?v=118";
+import { aiProfile } from "./ai-nicknames.js?v=119";
+import { pulseElement } from "./motion.js?v=119";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -36,6 +36,9 @@ export function setPremiumAI(id = "offline") {
 
 export function setPremiumView(view = "ask") {
   const labels = {
+    start: "Start",
+    studio: "Speak & write",
+    code: "Code practice",
     ask: "Ask",
     library: "Library",
     quiz: "Quiz",
@@ -52,6 +55,8 @@ export function setPremiumView(view = "ask") {
   if (chip) chip.textContent = label;
   $$(".command-item[data-view]").forEach((item) => {
     item.classList.toggle("active", item.dataset.view === view);
+    if(item.dataset.view===view)item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
   });
 }
 
@@ -72,6 +77,7 @@ export function openCommandMenu() {
     // A quick close can happen before this animation frame runs.
     if (overlay.hidden || overlay.getAttribute("aria-hidden") === "true") return;
     overlay.classList.add("open");
+    filterCommands($("#command-search")?.value || "");
     $("#command-search")?.focus({ preventScroll: true });
   });
 }
@@ -117,18 +123,27 @@ export function toggleSources() {
   setSourcesOpen(!layout?.classList.contains("show-sources"));
 }
 
+export function commandMatches(query, text) {
+  const tokens=String(query||'').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const haystack=String(text||'').toLocaleLowerCase();
+  return tokens.every(token=>haystack.includes(token));
+}
+
 function filterCommands(query) {
   const q = String(query || "").trim().toLowerCase();
   const overlay = $("#command-overlay");
   if (!overlay) return;
   $$(".command-item, .ai-option", overlay).forEach((item) => {
     const haystack = `${item.dataset.keywords || ""} ${item.textContent || ""}`.toLowerCase();
-    item.hidden = Boolean(q) && !haystack.includes(q);
+    item.hidden = !commandMatches(q, haystack);
   });
   $$(".command-group", overlay).forEach((group) => {
     const visible = $$(".command-item, .ai-option", group).some((item) => !item.hidden);
     group.hidden = !visible;
   });
+  const count=$('#command-count');
+  const total=$$('.command-item:not([hidden]), .ai-option:not([hidden])',overlay).length;
+  if(count)count.textContent=`${total} ${total===1?'result':'results'} · ↑ ↓ to move · Enter to open · Esc to close`;
   const empty = $("#command-empty");
   if (empty) empty.hidden = $$(".command-group:not([hidden])", overlay).length > 0;
 }
@@ -159,6 +174,7 @@ function bind() {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented) return;
     const key = event.key.toLowerCase();
     if ((event.metaKey || event.ctrlKey) && key === "k") {
       event.preventDefault();
@@ -184,6 +200,9 @@ function bind() {
       return;
     }
     const commands = $$(".command-item:not([hidden])", overlay).filter((node) => node.getClientRects().length);
+    if (['Home','End'].includes(event.key) && document.activeElement?.classList.contains('command-item') && commands.length) {
+      event.preventDefault();commands[event.key==='Home'?0:commands.length-1].focus();return;
+    }
     if (["ArrowDown", "ArrowUp"].includes(event.key) && (document.activeElement === $("#command-search") || document.activeElement?.classList.contains("command-item"))) {
       const index = commands.indexOf(document.activeElement);
       const next = event.key === "ArrowDown" ? Math.min(index + 1, commands.length - 1) : index < 0 ? commands.length - 1 : Math.max(index - 1, 0);

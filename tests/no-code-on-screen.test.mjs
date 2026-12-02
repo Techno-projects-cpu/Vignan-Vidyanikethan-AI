@@ -160,8 +160,8 @@ test("no visible text is a fragment of markup", () => {
 
 test("index.html has one screen per navigation item, and balanced tags", () => {
   // The default screen carries "view active", so the class is matched loosely.
-  const views = [...html.matchAll(/<section class="view(?: active)?"[^>]*id="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(views.length, 12, "twelve screens (including learning studio): ask, library, quiz, exam, flashcards, code, friends, chat, play, progress, settings");
+  const views = [...html.matchAll(/<section class="view(?:\s+[^" ]+)*"[^>]*id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(views.length, 13, "thirteen screens including Start and learning studio");
   const navViews = [...html.matchAll(/data-view="([^"]+)"/g)].map((match) => match[1]);
   const uniqueNav = [...new Set(navViews)];
   for (const view of uniqueNav) {

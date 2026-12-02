@@ -1,12 +1,12 @@
 /** Settings defaults, migration and health checks for the model router. */
 
-import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=118";
-import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=118";
-import { parseApiKeys } from "./key-pool.js?v=118";
-import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=118";
-import { aiProfile } from "./ai-nicknames.js?v=118";
-import { LANGUAGE_CODES } from "./languages.js?v=118";
-import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=118";
+import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=119";
+import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=119";
+import { parseApiKeys } from "./key-pool.js?v=119";
+import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=119";
+import { aiProfile } from "./ai-nicknames.js?v=119";
+import { LANGUAGE_CODES } from "./languages.js?v=119";
+import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=119";
 
 export const ROUTING_TASKS = ["answer", "quiz", "flashcards", "grade", "verify"];
 

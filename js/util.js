@@ -74,6 +74,7 @@ export function truncate(value, max = 220) {
 }
 
 export function safeUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
   try {
     const url = new URL(value, globalThis.location?.href || "https://example.invalid");
     if (!["http:", "https:"].includes(url.protocol)) return null;

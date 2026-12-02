@@ -27,7 +27,7 @@ test("premium shell hides navigation in a command menu and foregrounds PDF + Bol
   // reads it, so it is asserted on the control that actually invokes Bolt.
   assert.match(html, /data-premium-action="instant-ai">Use Bolt</);
   assert.match(html, /Built-in super-fast cited answers/);
-  assert.match(html, /Upload a textbook PDF/);
+  assert.match(html, /Upload a PDF, DOCX, PPTX or text/);
   assert.match(html, /Advanced settings/);
   assert.match(html, /premium-settings-launcher/);
 });
@@ -85,4 +85,10 @@ test("motion and premium UI modules expose reduced-motion aware helpers", () => 
   assert.equal(typeof premiumUI.openCommandMenu, "function");
   assert.equal(typeof premiumUI.setPremiumAI, "function");
   assert.equal(typeof premiumUI.setPremiumView, "function");
+});
+
+test('command keyboard handler does not toggle twice after another handler consumes the shortcut',()=>{
+ const source=read('js/premium-ui.js');
+ assert.match(source,/addEventListener\("keydown", \(event\) => \{\s*if \(event.defaultPrevented\) return;/);
+ for(const view of ['start','studio','library','quiz','settings'])assert.match(html,new RegExp(`class="command-item" data-view="${view}"`));
 });

@@ -105,7 +105,7 @@ test("notes export as a page-ordered Markdown file", () => {
 test("the reader offers a note box on the page, not a separate screen", () => {
   assert.match(reader, /import \{[^}]*notesFor[^}]*\} from "\.\/notes\.js\?v=\d+"/);
   assert.match(reader, /const notesBlock = element\("section", "reader-notes"\)/);
-  assert.match(reader, /content\.append\(toolbar, searchWrap, pageText, sourceNote, notesBlock\)/);
+  assert.match(reader, /content\.append\(toolbar, readingProgress, searchWrap, pageText, sourceNote, notesBlock\)/);
   assert.match(reader, /const noteHint = element\("p", "reader-note-hint", t\("reader\.noteHint"\)\)/);
   assert.match(reader, /noteSave\.textContent = t\(existing \? "reader\.noteUpdate" : "reader\.noteSave"\)/);
   assert.match(reader, /event\.key === "Enter" && \(event\.metaKey \|\| event\.ctrlKey\)/, "Ctrl+Enter saves");

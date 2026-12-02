@@ -5,9 +5,9 @@
  * and tabs that scroll sideways instead of wrapping.
  */
 
-import * as ui from "./ui.js?v=118";
-import { onSocialChange, social, socialState, syncSocial } from "./social.js?v=118";
-import { AVATAR_PATTERNS, avatarSeed, decorateAvatar } from "./avatars.js?v=118";
+import * as ui from "./ui.js?v=119";
+import { onSocialChange, social, socialState, syncSocial } from "./social.js?v=119";
+import { AVATAR_PATTERNS, avatarSeed, decorateAvatar } from "./avatars.js?v=119";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

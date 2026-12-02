@@ -10,6 +10,7 @@ test("command menu can reopen while closing and ignores a stale opening frame", 
   const classes = new Set();
   const overlay = {
     hidden: true,
+    querySelectorAll: () => [],
     setAttribute: (name, value) => attrs.set(name, value),
     getAttribute: (name) => attrs.get(name),
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
@@ -75,4 +76,13 @@ test("command menu restores background inert states and the original focus", asy
     globalThis.document = oldDocument;
     globalThis.requestAnimationFrame = oldFrame;
   }
+});
+
+
+test('command search matches unordered words, not only an exact phrase', async()=>{
+ const {commandMatches}=await import('../js/premium-ui.js');
+ assert.equal(commandMatches('powerpoint upload','Upload a file pdf docx pptx powerpoint'),true);
+ assert.equal(commandMatches('  QUIZ   generate ','Generate a quiz from your chapter'),true);
+ assert.equal(commandMatches('missing book','Upload book'),false);
+ assert.equal(commandMatches('','Any command'),true);
 });
