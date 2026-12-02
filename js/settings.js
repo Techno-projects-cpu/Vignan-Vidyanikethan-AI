@@ -1,12 +1,12 @@
 /** Settings defaults, migration and health checks for the model router. */
 
-import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=107";
-import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=107";
-import { parseApiKeys } from "./key-pool.js?v=107";
-import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=107";
-import { aiProfile } from "./ai-nicknames.js?v=107";
-import { LANGUAGE_CODES } from "./languages.js?v=107";
-import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=107";
+import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=108";
+import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=108";
+import { parseApiKeys } from "./key-pool.js?v=108";
+import { cleanStudentKeyVault, defaultStudentKeyVault } from "./student-keys.js?v=108";
+import { aiProfile } from "./ai-nicknames.js?v=108";
+import { LANGUAGE_CODES } from "./languages.js?v=108";
+import { DEFAULT_STYLE, STYLE_ERA, THEMES, migrateStyleChoice } from "./themes.js?v=108";
 
 export const ROUTING_TASKS = ["answer", "quiz", "flashcards", "grade", "verify"];
 
@@ -211,9 +211,12 @@ export async function serverHealth({ timeout = 4000 } = {}) {
 
 /** Prefer hosted keys for untouched offline defaults; preserve deliberate choices. */
 export function connectHostedDefaults(settings, health) {
-  if (!health?.ai || settings.offlineMode || settings.freeRouterDismissed
-    || ROUTING_TASKS.some(task => settings.routing?.[task] !== "offline")) return settings;
-  return { ...settings, routing: Object.fromEntries(ROUTING_TASKS.map(task => [task, "server"])), activeProvider: "server", fallback: "offline" };
+  if (!health?.ai || settings.offlineMode) return settings;
+  const localRoutes = new Set(["offline", "webllm"]);
+  const routing = Object.fromEntries(ROUTING_TASKS.map(task => [task,
+    localRoutes.has(settings.routing?.[task] || "offline") ? "server" : settings.routing[task]]));
+  if (ROUTING_TASKS.every(task => routing[task] === settings.routing?.[task])) return settings;
+  return { ...settings, routing, activeProvider: routing.answer, fallback: settings.fallback || "offline" };
 }
 
 /** Pro activation explicitly requests a cloud route, but never overrides Offline

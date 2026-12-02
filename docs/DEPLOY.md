@@ -331,3 +331,24 @@ briefly cooled down; numeric Retry-After is respected within a five-minute ceili
 for eligible HTTP failures. Existing all-keys-cooling recovery still allows a recovery
 probe rather than guaranteeing no calls until reset. Rotation/cooldowns are process-local,
 not distributed and not provider quota bypass. Live account quotas still apply.
+
+### API-first chat (2.57.0 / cache 108)
+
+With a successful `/api/health` reporting `ai: true`, hosted keys now replace
+saved offline/WebLLM task routes, including old router-dismissed settings.
+Explicit Offline mode remains authoritative. Other configured API routes are
+preserved. A student submitting a question retries a failed/cold-start boot health
+probe before accepting a device-only route. Ordinary chat calls the model before
+built-in lessons/casual replies or snippet search; vague help requests ask for
+clarification. Grounded textbook matches still supply passages/citations; general
+conversation is labelled not source-verified. Explicit app commands, safety replies,
+creator attribution, study sheets and guarded public-link flows remain specialised.
+On failure, the existing study fallback remains available; configured API fallback
+precedes already-loaded WebLLM. WebLLM recovery never forces a model download.
+
+Groq's default is now `openai/gpt-oss-120b` (was 20b). Existing explicit environment
+values are deliberately not overwritten: to upgrade an installation pinned to 20b,
+set `STUDY_AI_GROQ_MODEL=openai/gpt-oss-120b` in Render. OpenRouter remains
+`openrouter/free`; availability/model selection is controlled by OpenRouter, not a
+quality guarantee. Key rotation and shared provider deadline are unchanged. A larger
+model may have different latency/quotas. No real keys were added or tested here.

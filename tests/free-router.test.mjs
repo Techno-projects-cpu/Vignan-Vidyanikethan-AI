@@ -29,7 +29,7 @@ test("free router builds providers only from configured keys", () => {
     ["gemini", "groq", "cloudflare", "openrouter", "mistral", "cohere", "bytez", "arena"],
   );
   assert.equal(upstreams[0].model, "auto");
-  assert.equal(upstreams[1].model, "openai/gpt-oss-20b");
+  assert.equal(upstreams[1].model, "openai/gpt-oss-120b");
   assert.match(upstreams[2].endpoint, /accounts\/abc123\/ai\/v1/);
   assert.equal(upstreams[3].model, "openrouter/free");
   assert.equal(upstreams[4].model, "open-mistral-nemo");
