@@ -6,10 +6,10 @@
  * with a light MMR pass so the model sees more than one page of context.
  */
 
-import { isStarterBookId } from "./starter-shelf.js?v=110";
-import { bigrams, chapterReference, chunkPages, parsePages, tokenize } from "./text.js?v=110";
-import { clamp } from "./util.js?v=110";
-import { computeStats, cosine, queryVector, vectorize } from "./vector.js?v=110";
+import { isStarterBookId } from "./starter-shelf.js?v=111";
+import { bigrams, chapterReference, chunkPages, parsePages, tokenize } from "./text.js?v=111";
+import { clamp } from "./util.js?v=111";
+import { computeStats, cosine, queryVector, vectorize } from "./vector.js?v=111";
 
 const K1 = 1.5;
 const B = 0.75;
