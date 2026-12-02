@@ -21,3 +21,10 @@ The command menu and prompt-first layout were also informed by [Arena.ai](https:
 - **Glass Morphism material** — [glasswork](https://github.com/kubai087/glasswork), copyright kubai087 and contributors, MIT. A small part of it is vendored: `js/glass-lens.js` is a port of its `lens.js` (the SVG displacement filter that bends what is behind a sheet, with red bent more than blue, and the `isLensSupported()`/`cornerExponent()`/`rimDisplacement()` helpers), and `styles-glass.css` follows its six-layer recipe — shadow, blur-and-lift, rim refraction, density tint, rim light, blended ink. **Deliberately not vendored:** the project's WebGL renderer and its fallback path for Safari and Firefox, and its Apple wallpaper photographs. The filter is built in JavaScript at runtime and needs no image, no network request and no shader; where the browser cannot run it (anything but Chromium), the sheet falls back to the CSS frost and looks like frosted glass rather than refracting it. The licence text is in `LICENSES/glasswork.txt`.
 - [PDF.js](https://github.com/mozilla/pdf.js) 4.2.67 and its CMaps/fonts are vendored in `vendor/pdfjs/` under Apache-2.0 and their respective included notices.
 - [WebLLM](https://github.com/mlc-ai/web-llm) is vendored in `vendor/webllm/` under its included Apache-2.0 license. Optional model weights are downloaded separately and have their own licenses.
+
+## fflate 0.8.2
+
+Vendored `vendor/fflate/fflate.js` is the browser ES module from the npm package
+`fflate@0.8.2` by Arjun Barrett (https://github.com/101arrowz/fflate), MIT licensed.
+Full license: `vendor/fflate/LICENSE.txt`. Used only to extract explicitly allowed,
+bounded XML parts from local DOCX uploads; never executes embedded content.

@@ -37,3 +37,10 @@ this change. Render must run the matching main revision.
 Preview publishing requires an explicit manual publish input or a trusted push whose
 commit message includes `[publish-android-preview]`. This builds/verifies the exact
 revision and creates the new immutable prerelease; it never replaces older assets.
+
+## 2.60.0 DOCX and selected-document access
+Install the 2.60 preview for DOCX MIME support in the native picker. WebView content
+access is enabled for system-selected content URIs; Android permission grants still
+apply, no broad storage permission is requested, and file:// access remains disabled.
+Hosted code validates package content/size, never executes documents, and adds bounded
+chat/file waits. Redeploy Render too. No physical-device verification is claimed.

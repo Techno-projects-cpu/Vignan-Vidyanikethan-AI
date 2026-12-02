@@ -1,27 +1,22 @@
-# Vignan Vidyanikethan AI — Android 2.59.0 preview
+# Vignan Vidyanikethan AI — Android 2.60.0 preview
 
-## Android-specific changes
-- Original Vignan logo on the launcher, adaptive icon, Android 12+ splash and native toolbar.
-- Original app name; softer porcelain toolbar, loading progress and clear offline/retry labels.
-- Native multi-document picker: 1–10 PDF/text books, up to 50 MB total. No silent truncation.
-  Known document sizes checked natively; the web importer validates the complete batch too.
-- Restore online WebView navigation after activity recreation; cancel pending picker cleanly.
-- Isolated offline notes page polished; still a keyword excerpt finder, NOT a bundled LLM.
+- DOCX is now offered in the native system document picker alongside PDF/text.
+- Selected content-provider documents can be read by the WebView importer; no
+  broad storage permission or file:// access is added. Native/web batch caps remain
+  ten books and 50 MB total. Native file-provider behaviour needs physical testing.
+- Hosted chat now has Stop and a 45-second end-to-end watchdog; stalled requests
+  release the send button and spinner instead of trapping the conversation.
+- Safe local DOCX text extraction supports standard, non-macro Word documents,
+  not old .doc files, arbitrary ZIPs, image-only text or full Word page layout.
+- Retains 2.59 launcher, splash and toolbar logos, progress indicator and isolated
+  offline notes. Offline notes are not a bundled neural LLM.
 
-Online opens the existing Render deployment with server-side Groq/OpenRouter routing.
-New server search adapters support Brave, Tavily and Serper (Google-backed) when
-separate server-owned search credentials are configured. Wikipedia and DuckDuckGo
-Instant Answers remain limited keyless fallback sources. Redeploy Render for these
-server changes; installing an APK does not deploy or configure the server.
+Install this APK AND redeploy Render from main for the hosted chat/import changes.
+Groq/OpenRouter and optional search keys stay on the Render server, never in the APK.
 
-## Validation and distribution limits
-Debug-signed preview APK, not a production-signed store release. CI compilation and
-Android lint must pass before publishing. Physical Android devices, native file
-provider URI behaviour, Android WebView model support, microphone and downloads
-are not verified by compilation. No native bridge, cleartext, TLS bypass or bundled
-provider credentials. Keep using a browser for unsupported WebView features.
-
-CI debug signing keys can differ from previous previews: updating may require an
-uninstall, which erases local app books/chats. EXPORT FIRST. Browser/PWA storage is
-separate from WebView storage. A persistent private signing key and device testing
-are still required for a durable production release.
+CI compiles, runs Android lint and verifies the APK signature. Browser regression
+uses mocked API failure/success responses and real local DOCX extraction, not live
+model keys or physical Android hardware. This remains a DEBUG-SIGNED PREVIEW, not a
+production/store release. CI signing keys may differ: export existing books/chats
+before uninstalling an older preview. Browser/PWA and WebView storage are separate.
+No TLS bypass, cleartext, native JavaScript bridge or bundled provider credentials.

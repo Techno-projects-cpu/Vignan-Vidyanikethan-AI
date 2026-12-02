@@ -1,4 +1,4 @@
-import { languageName } from "./i18n.js?v=114";
+import { languageName } from "./i18n.js?v=115";
 /**
  * Task-based model router.
  *
@@ -13,13 +13,13 @@ import {
   extractJson,
   formatContext,
   VERIFY_SYSTEM_PROMPT,
-} from "./context.js?v=114";
-import { postModelRequest, resolveProvider } from "./providers.js?v=114";
-import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=114";
-import { providerKeyVariants } from "./key-pool.js?v=114";
-import { studentKeyPayload } from "./student-keys.js?v=114";
-import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=114";
-import { withNetworkDeadline, clamp, truncate } from "./util.js?v=114";
+} from "./context.js?v=115";
+import { postModelRequest, resolveProvider } from "./providers.js?v=115";
+import { generateWithLocalAI, getLocalAIState } from "./local-ai.js?v=115";
+import { providerKeyVariants } from "./key-pool.js?v=115";
+import { studentKeyPayload } from "./student-keys.js?v=115";
+import { classifyFailure, routeIdentity, routeCooling, recordRouteFailure, recordRouteSuccess, reportRecovery } from "./recovery.js?v=115";
+import { withNetworkDeadline, clamp, truncate } from "./util.js?v=115";
 
 export const TASKS = [
   {
