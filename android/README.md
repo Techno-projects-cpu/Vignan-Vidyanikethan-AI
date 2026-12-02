@@ -33,3 +33,7 @@ Broader search is a SERVER feature, shared by Android and browsers. Optional env
 `STUDY_AI_SERPER_API_KEY` enable supported web indexes. These are separate accounts
 from Groq/OpenRouter and may have quotas or charges. No keys were configured by
 this change. Render must run the matching main revision.
+
+Preview publishing requires an explicit manual publish input or a trusted push whose
+commit message includes `[publish-android-preview]`. This builds/verifies the exact
+revision and creates the new immutable prerelease; it never replaces older assets.
