@@ -514,3 +514,172 @@ body.pro-mode.pro-booting {
 .pro-overlay .pro-subtitle { opacity: 1; transform: none; }
 .pro-overlay .pro-line { opacity: 1; }
 .pro-overlay .pro-skip:hover { color: #254f43; }
+
+/* ------------------------------------------------------------------
+   Focus session — the screen lock.
+
+   Sits above everything the app can show (the toast layer is 2000, the
+   skip link 10000) so no drawer, card or menu can appear over it. The
+   colour is deliberately quieter than the rest of the app: a session
+   screen should not compete for attention with itself.
+   ------------------------------------------------------------------ */
+
+.focus-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  background: var(--bg, #0b0c0e);
+  color: var(--ink, #f4f1e9);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.focus-lock[hidden] { display: none; }
+
+/* While a session runs, the page underneath must not scroll or accept taps. */
+body.focus-locked { overflow: hidden; touch-action: none; }
+body.focus-locked #app-menu,
+body.focus-locked .toast { display: none !important; }
+
+.focus-lock-inner {
+  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.focus-lock-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--muted, #8b8e93);
+}
+
+.focus-lock-ring {
+  position: relative;
+  width: min(240px, 62vw);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.focus-lock-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.focus-lock-track,
+.focus-lock-fill {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.focus-lock-track { stroke: var(--line, #292d33); }
+.focus-lock-fill {
+  stroke: var(--brand, #7fb0ff);
+  transition: stroke-dashoffset .28s linear;
+}
+
+.focus-lock-time {
+  position: absolute;
+  margin: 0;
+  font-size: clamp(38px, 13vw, 58px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+
+.focus-lock-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted, #8b8e93);
+}
+
+.focus-lock-left {
+  margin: 0;
+  min-height: 2.6em;
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2, #d0cec8);
+}
+
+.focus-lock-actions { width: 100%; display: grid; place-items: center; }
+
+/* Hold-to-stop: the fill grows under the finger for two seconds. */
+.focus-lock-stop {
+  position: relative;
+  overflow: hidden;
+  min-width: 200px;
+  min-height: 46px;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.focus-lock-stop-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--coral, #ff6b5e);
+  opacity: .28;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.focus-lock-stop-label { position: relative; }
+
+.focus-lock-limit {
+  margin: 6px 0 0;
+  max-width: 40ch;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted, #8b8e93);
+  opacity: .85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-lock-fill { transition: none; }
+}
+
+/* Focus setup card in Settings */
+.focus-setup { display: grid; gap: 12px; margin: 4px 0 10px; }
+
+.focus-length {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-2, #d0cec8);
+}
+
+.focus-length input {
+  width: 92px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #292d33);
+  border-radius: 10px;
+  background: var(--surface-2, #0e1013);
+  color: var(--ink, #f4f1e9);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-length input:focus-visible {
+  outline: 2px solid var(--brand, #7fb0ff);
+  outline-offset: 2px;
+}
+
+.focus-quick .button { min-width: 52px; }
+.focus-limit-note { opacity: .8; font-size: 11.5px; }

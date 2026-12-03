@@ -65,6 +65,8 @@ import {
   networkAllowed,
   setOfflineMode,
 } from "./offline-mode.js?v=124";
+import { clampMinutes, readHistory as readFocusHistory, totalFocusMinutes } from "./focus-mode.js?v=124";
+import { endFocus, startFocus } from "./focus-lock.js?v=124";
 import { DEFAULT_DEPTH, citationAudit, citationSummary, citationWarning, followUpsFor, looksUncited, matchedTerms, normalizeDepth, ungroundedNumbers } from "./answer-quality.js?v=124";
 import { avatarInitials, decorateAvatar, renderAvatarSwatches } from "./avatars.js?v=124";
 import { knowledgeFactAnswer, knowledgeTopicAnswer } from "./knowledge.js?v=124";
@@ -281,6 +283,48 @@ initRecoveryMonitoring();
 subscribeRecovery(renderRecoveryStatus);
 
 /* ------------------------------------------------------------------ init */
+
+
+/**
+ * Focus session: read the number the student typed, then block the app.
+ *
+ * The short buttons fill the field rather than starting straight away, so a
+ * student always sees the length before it begins and can correct it.
+ */
+function wireFocusSession() {
+  const field = $("#focus-minutes");
+  const start = $("#focus-start");
+  const note = $("#focus-note");
+  if (!field || !start) return;
+
+  document.querySelectorAll("[data-focus-minutes]").forEach((button) => {
+    button.addEventListener("click", () => {
+      field.value = button.dataset.focusMinutes;
+      field.focus();
+    });
+  });
+
+  field.addEventListener("blur", () => { field.value = String(clampMinutes(field.value)); });
+
+  start.addEventListener("click", () => {
+    const minutes = clampMinutes(field.value);
+    field.value = String(minutes);
+    startFocus(minutes, {
+      done: (result) => {
+        if (!note) return;
+        if (!result) return;
+        const left = result.minutes < result.planned;
+        note.textContent = `${result.minutes} of ${result.planned} min${left ? " (ended early)" : ""} · ${focusInterruptions(result)} · saved to Progress.`;
+      },
+    });
+  });
+}
+
+function focusInterruptions(result) {
+  const count = Number(result?.interruptions) || 0;
+  if (!count) return "no interruptions";
+  return count === 1 ? "1 interruption" : `${count} interruptions`;
+}
 
 async function init({ initialUser = null, guest = false, sessionKnown = false } = {}) {
   try {
@@ -6146,6 +6190,22 @@ async function openSavedQuizResult(result) {
   setView("quiz");
 }
 
+
+/** The focus card, shown only once a session has been finished. */
+function focusCard() {
+  const minutes = totalFocusMinutes();
+  const history = readFocusHistory();
+  if (!minutes) {
+    return { label: "Focus", value: "—", sub: "Finish a focus session to count time here" };
+  }
+  const count = history.length;
+  return {
+    label: "Focus",
+    value: `${minutes} min`,
+    sub: `${count} ${count === 1 ? "session" : "sessions"} · ${history[0]?.interruptions || 0} interruptions last time`,
+  };
+}
+
 function renderProgress() {
   renderStudyNext();
   const grid = $("#stat-grid");
@@ -6156,6 +6216,7 @@ function renderProgress() {
     { label: t("progress.xp"), value: String(state.studyProgress.xp || 0), sub: `${state.studyProgress.best || 0} day best streak` },
     { label: t("progress.quizzes"), value: String(state.studyProgress.totalQuizzes || 0), sub: `${state.results.length} saved results` },
     { label: t("progress.accuracy"), value: `${accuracy(state.studyProgress)}%`, sub: `${state.studyProgress.totalCorrect || 0} / ${state.studyProgress.totalQuestions || 0} marks` },
+    focusCard(),
   ];
   for (const item of cards) {
     const card = ui.element("div", "card stat-card");
@@ -7368,6 +7429,7 @@ function bindEvents() {
     renderRecoveryStatus();
     try { await saveSettings(); } catch { ui.showToast("Recovery preference applies to this session only.", "warning"); }
   });
+  wireFocusSession();
   $("#offline-mode")?.addEventListener("change", (event) => void setOfflineModeOn(event.target.checked));
   $("#run-offline-check")?.addEventListener("click", () => { void checkOfflineReadiness(); });
 

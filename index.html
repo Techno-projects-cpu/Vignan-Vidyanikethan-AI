@@ -1091,6 +1091,26 @@
               <p class="legal-links"><a href="./privacy" target="_blank" rel="noopener">Privacy policy ↗</a><a href="./terms" target="_blank" rel="noopener">Terms of use ↗</a><a href="./security" target="_blank" rel="noopener">Security ↗</a><a href="./copyright" target="_blank" rel="noopener">Copyright ↗</a><a href="./judge" target="_blank" rel="noopener">Verification notes ↗</a></p>
             </section>
 
+            <section data-settings-group="ai" class="card settings-card" id="focus-card">
+              <h2 data-i18n="focus.title">Focus session</h2>
+              <p class="hint minimal-hide">Pick any length. The app goes full screen and closes every other screen until the timer ends.</p>
+              <div class="focus-setup">
+                <label class="focus-length" for="focus-minutes">
+                  <span>Minutes</span>
+                  <input type="number" id="focus-minutes" min="1" max="180" step="1" value="25" inputmode="numeric" autocomplete="off">
+                </label>
+                <div class="button-row wrap focus-quick">
+                  <button type="button" class="button ghost" data-focus-minutes="15">15</button>
+                  <button type="button" class="button ghost" data-focus-minutes="25">25</button>
+                  <button type="button" class="button ghost" data-focus-minutes="45">45</button>
+                  <button type="button" class="button ghost" data-focus-minutes="60">60</button>
+                </div>
+                <button type="button" class="button" id="focus-start">Start focus session</button>
+              </div>
+              <p class="hint" id="focus-note" aria-live="polite">Sessions you finish are counted in Progress.</p>
+              <p class="hint focus-limit-note">This locks the app, not the phone. Opening another app is still possible — that is the browser's limit, not a missing feature.</p>
+            </section>
+
             <section data-settings-group="privacy" class="card settings-card" id="app-updates-card">
               <h2>App &amp; offline</h2>
               <p class="hint minimal-hide">The app keeps a copy of itself on this device so it works without a connection. A new release is picked up automatically — there is nothing to press, and no button to postpone it.</p>
