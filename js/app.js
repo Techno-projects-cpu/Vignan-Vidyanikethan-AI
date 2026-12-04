@@ -216,7 +216,7 @@ const VIEW_META = {
   friends: { kicker: "view.friends.kicker", title: "view.friends.title", subtitle: "view.friends.subtitle" },
   chat: { kicker: "view.chat.kicker", title: "view.chat.title", subtitle: "view.chat.subtitle" },
   play: { kicker: "view.play.kicker", title: "view.play.title", subtitle: "view.play.subtitle" },
-  studio: { kicker: "SPEAK & WRITE", title: "Learning studio", subtitle: "Practise an essay, a debate or a science presentation." },
+  studio: { kicker: "SPEAK & WRITE", title: "Learning studio", subtitle: "Practise an essay, a debate or a science talk." },
   settings: { kicker: "view.settings.kicker", title: "view.settings.title", subtitle: "view.settings.subtitle" },
 };
 
