@@ -467,7 +467,7 @@
             <button type="button" data-view="chat"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#messages-square"></use></svg><span>09</span></span><strong data-i18n="start.hall">Study Hall</strong><small>A place to learn together</small></button>
             <button type="button" data-view="play"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#gamepad-2"></use></svg><span>10</span></span><strong data-i18n="view.play.title">Play</strong><small>A thinking break</small></button>
             <button type="button" data-view="settings"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#sliders-horizontal"></use></svg><span>11</span></span><strong data-i18n="start.custom">Make it yours</strong><small>Language, appearance and study options</small></button>
-            <button type="button" data-view="studio"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#notebook-pen"></use></svg><span>12</span></span><strong data-i18n="start.studio">Speak & write</strong><small>Essays, team debates and science events</small></button>
+            <button type="button" data-view="studio"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#notebook-pen"></use></svg><span>12</span></span><strong data-i18n="start.studio">Speak & write</strong><small>Essay, debate and science talk practice</small></button>
             <a href="./presentation"><span class="start-tool-mark" aria-hidden="true"><svg class="study-icon"><use href="/assets/icons/study.svg#presentation"></use></svg><span>13</span></span><strong data-i18n="start.presentation">Presentation</strong><small>A guided introduction for judges ↗</small></a>
           </nav>
         </section>
@@ -1089,6 +1089,26 @@
               <div class="button-row wrap"><button type="button" class="button ghost" id="export-data" data-i18n="settings.export">Export data (JSON)</button><button type="button" class="button ghost" id="clear-chat-data" data-i18n="ask.clear">Clear chat</button><button type="button" class="button ghost danger" id="delete-all" data-i18n="settings.deleteAll">Delete all local data</button></div>
               <p class="hint">The JSON export includes decks, history and book details, but not textbook pages or PDF files. API keys are excluded.</p>
               <p class="legal-links"><a href="./privacy" target="_blank" rel="noopener">Privacy policy ↗</a><a href="./terms" target="_blank" rel="noopener">Terms of use ↗</a><a href="./security" target="_blank" rel="noopener">Security ↗</a><a href="./copyright" target="_blank" rel="noopener">Copyright ↗</a><a href="./judge" target="_blank" rel="noopener">Verification notes ↗</a></p>
+            </section>
+
+            <section data-settings-group="ai" class="card settings-card" id="focus-card">
+              <h2 data-i18n="focus.title">Focus session</h2>
+              <p class="hint minimal-hide">Pick any length. The app goes full screen and closes every other screen until the timer ends.</p>
+              <div class="focus-setup">
+                <label class="focus-length" for="focus-minutes">
+                  <span>Minutes</span>
+                  <input type="number" id="focus-minutes" min="1" max="180" step="1" value="25" inputmode="numeric" autocomplete="off">
+                </label>
+                <div class="button-row wrap focus-quick">
+                  <button type="button" class="button ghost" data-focus-minutes="15">15</button>
+                  <button type="button" class="button ghost" data-focus-minutes="25">25</button>
+                  <button type="button" class="button ghost" data-focus-minutes="45">45</button>
+                  <button type="button" class="button ghost" data-focus-minutes="60">60</button>
+                </div>
+                <button type="button" class="button" id="focus-start">Start focus session</button>
+              </div>
+              <p class="hint" id="focus-note" aria-live="polite">Sessions you finish are counted in Progress.</p>
+              <p class="hint focus-limit-note">This locks the app, not the phone. Opening another app is still possible — that is the browser's limit, not a missing feature.</p>
             </section>
 
             <section data-settings-group="privacy" class="card settings-card" id="app-updates-card">

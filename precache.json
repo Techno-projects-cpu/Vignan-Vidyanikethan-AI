@@ -1,6 +1,6 @@
 {
   "version": 124,
-  "generatedAt": "2026-12-02T12:48:08.929Z",
+  "generatedAt": "2026-12-04T04:04:01.814Z",
   "urls": [
     "./",
     "./index.html",
@@ -191,6 +191,8 @@
     "./js/external-answer.js",
     "./js/files.js",
     "./js/flashcards.js",
+    "./js/focus-lock.js",
+    "./js/focus-mode.js",
     "./js/free-apis.js",
     "./js/friends-ui.js",
     "./js/gemini-models.js",
