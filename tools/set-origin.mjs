@@ -29,6 +29,33 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Files that carry an absolute address, or record one. Kept explicit so the
 // tool can never wander into a vendored bundle and rewrite somebody else's URL.
 const EXTS = new Set([".html", ".xml", ".txt", ".md", ".mjs", ".json", ".webmanifest"]);
+
+/**
+ * Files that mention the host for operational reasons, not as the public
+ * address. They must never be rewritten, because the host in them is not a
+ * thing a visitor clicks.
+ *
+ *   vercel.json   the /api rewrite points static Vercel at the Render backend.
+ *                 Vercel serves files only, so "/api -> the public address"
+ *                 would forward a request to itself: an infinite redirect that
+ *                 takes the whole API down, AI included.
+ *   serve.mjs     the cross-host allow-list. Rewritten, it would stop
+ *                 recognising the backend it is actually proxied to.
+ *   qr/index.html documents the website AND the backend on purpose, so a
+ *                 rewrite relabels the backend code as the website code.
+ *   tests/        the routing and origin contracts. A test that agrees with
+ *                 whatever the tool just wrote proves nothing.
+ */
+const SKIP_FILES = new Set([
+  "vercel.json",
+  "serve.mjs",
+  "tests/vercel-routing.test.mjs",
+  "tests/origin.test.mjs",
+  "tools/set-origin.mjs",
+  "tools/make-qr.mjs",
+  "tools/check-deployed.mjs",
+  "qr/index.html",
+]);
 const SKIP_DIRS = new Set([".git", "node_modules", "server", "supabase", "vendor", ".cache", "__pycache__"]);
 
 const PROJECT_HOST = /https:\/\/vignan[a-z0-9-]*\.onrender\.com/gi;
@@ -103,6 +130,7 @@ async function main() {
   const changed = [];
   let total = 0;
   for (const file of files) {
+    if (SKIP_FILES.has(file)) continue;
     const absolute = path.join(REPO, file);
     const before = readFileSync(absolute, "utf8");
     const { text, count } = rewrite(before, target);

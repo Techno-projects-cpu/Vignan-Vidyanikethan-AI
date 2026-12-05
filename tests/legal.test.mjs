@@ -6,6 +6,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { canonicalOrigin } from "./canonical.mjs";
+
+// Read the address from index.html instead of typing it here. When the deploy
+// moves, `npm run set-origin` rewrites the site and these assertions follow it;
+// a hard-coded host is how this test spent a release demanding a retired one.
+const SITE = canonicalOrigin();
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 
@@ -30,7 +36,7 @@ test("every legal document exists, is dated and says what it is", () => {
     assert.match(html, /<html lang="en">/, `${name} declares its language`);
     assert.match(html, /<meta name="description" content="[^"]{60,}">/, `${name} has a real description`);
     assert.match(html, /Last updated \d{1,2} \w+ 202\d/, `${name} is dated`);
-    assert.match(html, /rel="canonical" href="https:\/\/vignan-vidyanikethan-ai-1\.onrender\.com\//, `${name} has a canonical address`);
+    assert.ok(html.includes(`rel="canonical" href="${SITE}/`), `${name} has a canonical address`);
     assert.match(html, /<link rel="stylesheet" href="\.\/styles-legal\.css\?v=\d+">/, `${name} uses the legal sheet`);
     assert.match(html, /class="skip" href="#content"/, `${name} is skippable`);
     assert.match(html, /<main id="content"/, `${name} has the skip target`);

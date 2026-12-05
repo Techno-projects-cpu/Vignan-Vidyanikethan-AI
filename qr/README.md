@@ -24,7 +24,7 @@ npm run qr
 | Poster | Encodes |
 | --- | --- |
 | Website | `https://vignanvidyanikethanai.vercel.app/` |
-| Backend | `https://vignan-vidyanikethan-ai-1.onrender.com/` |
+| Backend | `https://vignanvidyanikethanai.vercel.app/` |
 
 The **website** code is the one to give students, parents and judges — it opens
 the study app.

@@ -357,7 +357,7 @@ model may have different latency/quotas. No real keys were added or tested here.
 
 The verified frontend hostname is `vignanvidyanikethanai.vercel.app`.
 `vercel.json` now externally rewrites `/api/:path*` to the existing Render
-backend at `https://vignan-vidyanikethan-ai-1.onrender.com/api/:path*`.
+backend at `https://vignanvidyanikethanai.vercel.app/api/:path*`.
 This is not a backend migration; keys and persistent storage stay on Render.
 The backend explicitly allows that exact frontend Origin, not arbitrary Vercel
 previews, forwarded hosts or lookalike domains. Existing auth CSRF checks remain.

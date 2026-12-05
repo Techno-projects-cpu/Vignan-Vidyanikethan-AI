@@ -4,4 +4,4 @@ Disallow: /setup
 Allow: /
 Disallow: /api/
 
-Sitemap: https://vignan-vidyanikethan-ai-1.onrender.com/sitemap.xml
+Sitemap: https://vignanvidyanikethanai.vercel.app/sitemap.xml

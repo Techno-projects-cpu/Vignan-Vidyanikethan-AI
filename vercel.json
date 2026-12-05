@@ -71,7 +71,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-1r/3FjvfJyFaL3CkNN4ZrXaWCMUwHovqpukMyr9Cr88=' 'sha256-2CwrDfzEM2rdBARJLPVe9tqRDIOvB+kzHE7PZgusgGo=' 'sha256-35K3gojCkBX6ebI0rNRHpcONNhlv9SqdMfbTJmsEXOA=' 'sha256-9KXLokMnGsfYJaNdUpmN6j5rpqRqYjZ52l2rSaDTL7U=' 'sha256-GCnT665b1+hls8kPuYsN1edFS6jjEV7Yh4EXMXnP9jU=' 'sha256-KEv3zJGJFWEi/nO0PkAI9+pNtCfbC6ESlDzvxrrKG1k=' 'sha256-Mm587HEu4TzpKfoTmLuGZfL7jTftQG7Re9QxodWHpjw=' 'sha256-NxNt31F8f12TJZaQtmRvgxIf9ISRpzzBXkimsYrJmqo=' 'sha256-boHC3ZLvry+wjA97BBCy8RGvnzECGq92Go/1jFfILZI=' 'sha256-cjGqZdAQJv4szMD9lhxM8C+Iz5ZDV0wzSU46E2e5Vfg=' 'sha256-dnVztF01nfJrsU2VkYrr6dzpdjQW9wQoJavBa85adYc=' 'sha256-ey004HqLO/1nwEJ2ulpvnvuz1Av2oWASQ5J4RbCFZ+s=' 'sha256-jSE2zvR/dguN1RRpx6tU8nSe/2ODDwwOywu9qvMVaQc=' 'sha256-lRhe+GSfemOkJ/Em2mtiT3YYL1cXNmEuPugeQeVF/7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://api.anthropic.com https://api.groq.com https://api.mistral.ai https://api.cohere.ai https://api.deepseek.com https://api.together.xyz https://openrouter.ai https://generativelanguage.googleapis.com https://api.cloudflare.com https://api.arena.ai http://localhost:11434 http://127.0.0.1:11434 http://localhost:1234 http://127.0.0.1:1234 https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com https://en.wikipedia.org https://*.wikipedia.org https://api.duckduckgo.com; worker-src 'self' blob:; media-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/ogGoyBaJHdXZiJcXHJP1u/xRk9SEXN2GdAXz9HXbLM=' 'sha256-3GpMbZR28LzlU5q4ludZcojEQg8N67SojOHW7egXGQc=' 'sha256-3NLSYGTi1zgntNuWaI5PcKzZ5BJVU3+QERccjdQuY6o=' 'sha256-4hqbKCTVrsSBiesMUzWJAz4iqapilwXEb3g9GAn3ReE=' 'sha256-8JDiYHpxfeP8lpshONwI9WGuhu1Ko0XTKBN3cmpWK20=' 'sha256-NxNt31F8f12TJZaQtmRvgxIf9ISRpzzBXkimsYrJmqo=' 'sha256-UIckLg4WP9b0OhH4VeULWsqUqzpqwUuu006/ancAwgc=' 'sha256-Xti1BrG2Y3IjQWCT+YD3RFqPZOiW0W/KjE/HxAnMsXw=' 'sha256-cjGqZdAQJv4szMD9lhxM8C+Iz5ZDV0wzSU46E2e5Vfg=' 'sha256-cqEs8UeGooc/i+hBjWPx1pBgpVXfEJwWxmxX4KA6HQc=' 'sha256-drtBHPAeD9VNYziPrafJVBhu80S0nbakjlhrpG4UWvY=' 'sha256-kWZiSQNlUG1ijYyDkVR4wNFr8ZLbG4bcNKxZhQQcz3A=' 'sha256-lRhe+GSfemOkJ/Em2mtiT3YYL1cXNmEuPugeQeVF/7U=' 'sha256-ufkgLvNFR3njRXfL2xULGnRWQAzGiWUpzUu2PZ7ecLM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://api.anthropic.com https://api.groq.com https://api.mistral.ai https://api.cohere.ai https://api.deepseek.com https://api.together.xyz https://openrouter.ai https://generativelanguage.googleapis.com https://api.cloudflare.com https://api.arena.ai http://localhost:11434 http://127.0.0.1:11434 http://localhost:1234 http://127.0.0.1:1234 https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com https://en.wikipedia.org https://*.wikipedia.org https://api.duckduckgo.com; worker-src 'self' blob:; media-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
         },
         {
           "key": "X-Content-Type-Options",
@@ -80,6 +80,14 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=()"
         }
       ]
     }
