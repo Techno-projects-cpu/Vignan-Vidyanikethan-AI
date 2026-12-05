@@ -1310,6 +1310,31 @@ async function readForm(request, limit = 8_192) {
   return output;
 }
 
+/**
+ * The 404 page.
+ *
+ * Every miss used to answer in plain text, so a mistyped or stale link ended
+ * in a blank white page reading "Not found" with no way back — the worst thing
+ * to show a visitor who followed a link from somewhere else. The page itself
+ * is a static file so it works on Vercel too; if it is missing, the plain-text
+ * answer is still correct, just less kind.
+ */
+let notFoundPage = null;
+async function sendNotFound(response, request) {
+  if (notFoundPage === null) {
+    try {
+      notFoundPage = await fs.readFile(path.join(ROOT, "404.html"), "utf8");
+    } catch {
+      notFoundPage = "";
+    }
+  }
+  if (!notFoundPage) {
+    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+    return;
+  }
+  sendHtml(request, response, 404, notFoundPage);
+}
+
 function sendHtml(request, response, status, html, extraHeaders = {}) {
   const body = Buffer.from(html, "utf8");
   response.writeHead(status, {
@@ -1528,7 +1553,7 @@ async function serveStatic(request, response, pathname) {
   try {
     stat = await fs.stat(target);
   } catch {
-    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+    await sendNotFound(response, request);
     return;
   }
   if (stat.isDirectory()) {
@@ -1536,7 +1561,7 @@ async function serveStatic(request, response, pathname) {
     try {
       stat = await fs.stat(target);
     } catch {
-      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+      await sendNotFound(response, request);
       return;
     }
   }

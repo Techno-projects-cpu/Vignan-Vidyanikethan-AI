@@ -1039,7 +1039,7 @@ Other notes:
 
 The supplied AI mark has been redrawn as the reusable transparent SVG at `assets/brand/vignan-ai-mark.svg`. Browser favicons and separate mask-safe installed-app icons are in `icons/` (with a legacy `favicon.ico` at the root). All are served locally.
 
-`robots.txt`, `sitemap.xml`, canonical links and social-preview metadata point to the current Render site. To request indexing, verify `https://vignan-vidyanikethan-ai-1.onrender.com/` in Google Search Console and submit `https://vignan-vidyanikethan-ai-1.onrender.com/sitemap.xml`. Search engines decide whether and when to index pages or refresh a favicon; submission is not a guarantee.
+`robots.txt`, `sitemap.xml`, canonical links and social-preview metadata point to the current Render site. To request indexing, verify `https://vignanvidyanikethanai.vercel.app/` in Google Search Console and submit `https://vignanvidyanikethanai.vercel.app/sitemap.xml`. Search engines decide whether and when to index pages or refresh a favicon; submission is not a guarantee.
 
 **Moving to a new address is one command.** Every absolute URL in the repository — canonical links, `og:url`, preview images, the sitemap, the feed, `robots.txt`, `security.txt`, the structured data, the README and the deploy checker — names one host, and that host is read from the canonical link in `index.html`. To move:
 

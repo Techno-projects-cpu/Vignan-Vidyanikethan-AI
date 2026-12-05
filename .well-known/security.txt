@@ -2,8 +2,8 @@
 # Reporting instructions only: no monitored private mailbox is configured.
 # Never send sensitive reports to public issues or probe other people's accounts.
 
-Contact: https://vignan-vidyanikethan-ai-1.onrender.com/security#reporting
-Policy: https://vignan-vidyanikethan-ai-1.onrender.com/security
+Contact: https://vignanvidyanikethanai.vercel.app/security#reporting
+Policy: https://vignanvidyanikethanai.vercel.app/security
 Preferred-Languages: en, te, hi
-Canonical: https://vignan-vidyanikethan-ai-1.onrender.com/.well-known/security.txt
+Canonical: https://vignanvidyanikethanai.vercel.app/.well-known/security.txt
 Expires: 2027-10-29T00:00:00.000Z

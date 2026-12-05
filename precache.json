@@ -1,10 +1,11 @@
 {
   "version": 124,
-  "generatedAt": "2026-12-05T01:49:19.481Z",
+  "generatedAt": "2026-12-05T02:30:06.888Z",
   "urls": [
     "./",
     "./index.html",
     "./.well-known/security.txt",
+    "./404.html",
     "./LICENSES/glasswork.txt",
     "./acceptable-use.html",
     "./accessibility.html",
