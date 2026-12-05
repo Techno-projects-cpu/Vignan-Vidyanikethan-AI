@@ -37,14 +37,30 @@ test("the Android version code only ever goes up", () => {
   assert.equal(code, major * 10000 + minor * 100 + patch, `versionCode ${code} should track ${version}`);
 });
 
-test("the download button points at the release this tree builds", () => {
+test("the home page never offers a download that does not exist", () => {
+  // This test used to assert the opposite: that the Start page linked to
+  // releases/download/android-preview-v<package.json version>. But the tag only
+  // appears when somebody publishes that release, and the workflow was pinned
+  // to an older one — so for a whole release the button was a 404 that opened
+  // GitHub's error page. A test that demands a URL exist cannot know that it
+  // does. Until publishing is automatic, the button must send people to the
+  // build instructions instead of to an asset that may not be there.
   const link = /id="start-apk"[^>]*href="([^"]+)"/.exec(home)?.[1];
-  assert.ok(link, "the home page offers the APK");
-  const tag = /\/releases\/download\/([^/]+)\/([^"]+)$/.exec(link);
-  assert.ok(tag, "the link is a release download");
-  assert.equal(tag[1], `android-preview-v${version}`, `the link names ${tag[1]}, the app ships ${version}`);
-  assert.equal(tag[2], "vignan-study-preview.apk", "the asset name matches what the workflow uploads");
-  assert.match(link, /^https:\/\/github\.com\//, "the download is HTTPS and on GitHub");
+  assert.ok(link, "the home page still explains the Android app");
+  assert.doesNotMatch(link, /\/releases\/download\//, "no link to an asset that may not have been published");
+  assert.match(link, /^https:\/\/github\.com\//, "the link is HTTPS and on GitHub");
+  assert.match(link, /PACKAGING\.md$/, "the link goes to the build instructions");
+  assert.match(home, /has to be built once with Android Studio/, "and the page says so plainly");
+});
+
+test("the workflow publishes the tag the download names", () => {
+  // The root cause of the 404: the tag was typed into the workflow as a
+  // literal and left behind when package.json moved on. It must be derived.
+  const workflow = read(".github/workflows/android-apk.yml");
+  assert.doesNotMatch(workflow, /android-preview-v\d+\.\d+\.\d+/, "no hard-coded release tag");
+  assert.match(workflow, /require\('\.\/package\.json'\)\.version|require\("\.\/package\.json"\)\.version/, "the tag comes from package.json");
+  assert.match(workflow, /TAG="android-preview-v\$\{VERSION\}"/, "the tag is built from that version");
+  assert.match(workflow, /gh release upload "\$TAG"/, "the upload uses the derived tag");
 });
 
 test("the workflow still verifies the APK before it can be published", () => {

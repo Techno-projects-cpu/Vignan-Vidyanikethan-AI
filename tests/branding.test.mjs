@@ -80,9 +80,10 @@ test('Start icons are locally bundled and Android download targets the current p
  assert.equal((html.match(/class="start-tool-mark"/g)||[]).length,13);
  // Read the release from the build file rather than typing it here: a hard-coded
  // tag is how the home page came to offer a 2.61.0 APK from a 2.62.3 tree.
- const apkVersion=JSON.parse(read('package.json')).version;
- const apkTag='android-preview-v'+apkVersion+'/vignan-study-preview.apk';
- assert.ok(html.includes(apkTag),`the download names ${apkTag}`);
+ // The Start page used to name a release tag built from package.json, which
+ // produced a 404 whenever that release had not been published. It now sends
+ // people to the build instructions, so this checks the safer thing: no tag.
+ assert.doesNotMatch(html,/releases\/download\/android-preview-v/, 'no link to an unpublished release');
  const sprite=read('assets/icons/study.svg');
  for(const [,id] of html.matchAll(/\/assets\/icons\/study\.svg#([a-z0-9-]+)/g))assert.ok(sprite.includes(`id="${id}"`),id);
  assert.doesNotMatch(sprite,/<script|<image|(?:href|src)=|onload=/i);
