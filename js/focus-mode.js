@@ -1,30 +1,20 @@
 /**
- * Focus session — a screen lock for the app.
+ * Focus session rules: length, remaining time, breaks, and what is recorded.
  *
- * What this is: the student picks any length in minutes, the app goes full
- * screen, every way of leaving the current screen is closed, and nothing opens
- * again until the timer runs out. The only permitted exit is holding the stop
- * button for two seconds, and that exit is written down.
+ * Locks the app, not the phone: a web page cannot stop another app opening.
+ * That limit is shown in the interface (FOCUS_LIMIT).
  *
- * What this is not: a phone lock. A web page cannot stop the student opening
- * another app, and Android actively blocks apps that try. That limit is stated
- * in the interface rather than hidden (FOCUS_LIMIT), because a feature that
- * pretends to lock more than it can would be the one dishonest thing here.
- *
- * The rules are pure and live in one place so they can be tested without a
- * browser: what a valid length is, how much time is left, what counts as a
- * break, and what is written down when it finishes.
+ * Pure functions, no DOM, so they are testable.
  */
-
 export const FOCUS_KEY = "vignan.focus-session.v1";
 export const FOCUS_HISTORY_KEY = "vignan.focus-history.v1";
 
-/** A session must be long enough to mean something and short enough to matter. */
+/** Session bounds, in minutes. */
 export const FOCUS_MIN_MINUTES = 1;
 export const FOCUS_MAX_MINUTES = 180;
 export const FOCUS_DEFAULT_MINUTES = 25;
 
-/** How long the stop button must be held. Long enough that a stray tap does nothing. */
+/** How long the stop button must be held, so a stray tap does nothing. */
 export const FOCUS_HOLD_MS = 2000;
 
 export const FOCUS_LIMIT =
@@ -105,10 +95,7 @@ export function hasEnded(session, at = Date.now()) {
   return Boolean(session?.running) && remainingMs(session, at) === 0;
 }
 
-/**
- * "4:25 pm" — when the session will end, so a student can decide before
- * starting whether the length suits the time they have.
- */
+/** "4:25 pm" — when the session will end. */
 export function formatEnds(endsAt) {
   const ms = Number(endsAt);
   // A missing or unreadable time must print nothing. Falling back to 0 would
@@ -119,38 +106,26 @@ export function formatEnds(endsAt) {
   return when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-/** 0 to 1, for a progress ring. A zero-length session reads as finished. */
+/** 0 to 1, for a progress ring. */
 export function fractionDone(session, at = Date.now()) {
   const total = (Number(session?.minutes) || 0) * 60_000;
   if (!total) return 1;
   return Math.min(1, Math.max(0, (total - remainingMs(session, at)) / total));
 }
 
-/**
- * The student left the tab.
- *
- * Counted once per departure, not once per hidden second: a student who
- * glances away for two seconds and one who answers a phone call both left
- * once, and inflating the second number would make the report a lie.
- */
+/** The student left the tab. Counted once per departure, not per hidden second. */
 export function markAway(session) {
   if (!session?.running) return session;
   return { ...session, interruptions: (session.interruptions || 0) + 1 };
 }
 
-/** The student came back. Coming back is not a break; leaving was. */
+/** The student came back. */
 export function markBack(session, at = Date.now()) {
   if (!session?.running) return session;
   return { ...session, lastReturnAt: at };
 }
 
-/**
- * Close the session and produce what will be written down.
- *
- * `minutes` is measured, not assumed: a student who ended after four minutes
- * has not studied for twenty-five. A session that ran its full length is
- * capped at what was planned rather than at the clock drift afterwards.
- */
+/** Close the session. Minutes are measured, capped at what was planned. */
 export function finishSession(session, at = Date.now()) {
   const started = Number(session?.startedAt) || at;
   const planned = Number(session?.minutes) || 0;
@@ -165,7 +140,7 @@ export function finishSession(session, at = Date.now()) {
   };
 }
 
-/** "25 min · 2 interruptions" — one line, honest, no score invented. */
+/** "25 min · 2 interruptions" */
 export function summaryLine(result) {
   if (!result) return "";
   const minutes = Number(result.minutes) || 0;
@@ -175,7 +150,7 @@ export function summaryLine(result) {
   return count ? `${minutes} min · ${interruption}` : `${minutes} min · no interruptions`;
 }
 
-/** A sentence about the session that is true and still useful. */
+/** A one-line reading of the session. */
 export function verdict(result) {
   if (!result) return "";
   const count = Number(result.interruptions) || 0;
@@ -184,7 +159,7 @@ export function verdict(result) {
   return `${count} interruptions. Try putting the phone face down next time.`;
 }
 
-/** Persist the finished session, and keep the running total for Progress. */
+/** Persist a finished session; keeps the total for Progress. */
 export function saveResult(result, storage) {
   const history = readHistory(storage);
   const next = [result, ...history].slice(0, 30);
@@ -201,7 +176,7 @@ export function readHistory(storage) {
   }
 }
 
-/** Total focused minutes on this device, for the Progress screen. */
+/** Total focused minutes on this device. */
 export function totalFocusMinutes(storage) {
   return readHistory(storage).reduce((sum, row) => sum + (Number(row.minutes) || 0), 0);
 }

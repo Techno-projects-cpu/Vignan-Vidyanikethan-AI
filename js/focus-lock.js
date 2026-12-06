@@ -1,22 +1,12 @@
 /**
  * The focus lock overlay.
  *
- * Draws the full-screen block and keeps it on screen until the session ends.
- * The rules about lengths and time live in focus-mode.js; this file only
- * decides what is on the screen and when to show it.
+ * Draws the full-screen block and keeps it until the session ends. Rules about
+ * lengths and time live in focus-mode.js; this file owns the screen.
  *
- * Three things keep the block honest:
- *   - the overlay is the last child of <body> and covers everything, so the
- *     drawer, the navigation and the page behind it are all unreachable;
- *   - Escape and the browser Back gesture do not close it;
- *   - the stop button must be held for FOCUS_HOLD_MS, so a stray tap on a
- *     phone in a pocket cannot end a session.
- *
- * And one thing keeps it honest in the other direction: the limit is printed
- * on the screen. A web page cannot lock the phone, and saying so is better
- * than letting a student believe it does.
+ * The overlay is the last child of <body>, Escape and Back do not close it, and
+ * Stop must be held for FOCUS_HOLD_MS.
  */
-
 import {
   FOCUS_HOLD_MS,
   FOCUS_LIMIT,
@@ -137,8 +127,7 @@ function render() {
   const fill = root.querySelector(".focus-lock-fill");
   const left = root.querySelector("#focus-lock-left");
   const meta = root.querySelector("#focus-lock-meta");
-  // The overlay must never throw: a crash here would leave the student behind
-  // a block with no working way out. Every write is optional.
+  // Never throw: a crash here would leave no working way out. Every write is optional.
   if (fill) {
     const circumference = 2 * Math.PI * 54;
     fill.style.strokeDasharray = String(circumference);
@@ -205,10 +194,7 @@ function releaseWake() {
   wakeLock = null;
 }
 
-/**
- * Start a session and cover the app.
- * `done` is called with the finished result once the block is lifted.
- */
+/** Start a session and cover the app. `done` receives the finished result. */
 export function startFocus(minutes, { done } = {}) {
   const node = ensure();
   session = startSession(minutes);

@@ -701,14 +701,9 @@ async function handleAi(request, response) {
     return;
   }
 
-  // The evidence rule, enforced here rather than only in the browser.
-  //
-  // Until this existed, /api/ai forwarded any messages it was handed, so a
-  // direct caller got a general-purpose assistant — somebody pulled a pancake
-  // recipe out of this endpoint and reasonably concluded the citation promise
-  // was decoration. The rule now lives on the server: a request must carry the
-  // numbered passages retrieval writes, or declare itself a writing workshop.
-  // Checked before a key is selected, so a refused request spends nothing.
+  // The evidence rule. A request must carry the numbered passages retrieval
+  // writes, or declare itself a writing workshop. Checked before a key is
+  // selected, so a refused request spends nothing.
   const evidence = checkEvidence({ messages, kind: body.kind });
   if (!evidence.ok) {
     sendError(response, 400, evidence.message, {}, { code: evidence.code });
