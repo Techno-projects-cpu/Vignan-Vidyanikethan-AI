@@ -17,10 +17,7 @@
   <link rel="manifest" href="./manifest.webmanifest?v=124">
   <link rel="preload" href="./assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- The wall behind the glass: one illustrated classroom, two framings. A phone
-       gets the portrait file, a desktop the landscape one, and the media queries
-       here mean only one of them is ever downloaded. It is the first paint on the
-       app screen, so it is preloaded with the fonts. -->
+
   <link rel="preload" href="./assets/walls/study-afternoon-wide.avif" as="image" type="image/avif" media="(min-width: 721px)">
   <link rel="preload" href="./assets/walls/study-afternoon-tall.avif" as="image" type="image/avif" media="(max-width: 720px)">
   <link rel="icon" href="./icons/icon-48.png?v=124" type="image/png" sizes="48x48">
@@ -34,13 +31,9 @@
   <link rel="stylesheet" href="./styles-social.css?v=124">
   <link rel="stylesheet" href="./styles-pro.css?v=124">
   <link rel="stylesheet" href="./styles-custom.css?v=124">
-  <!-- Glass Morphism: the default appearance, and the only hand-written theme.
-       Its room is one of the project's own paintings (11.7 KB, preloaded and in
-       the offline cache), washed with the theme's four pastel fields; every panel
-       is a sheet of glass in front of it. `plain` in the room control drops the
-       painting and keeps the fields. -->
+
   <link rel="stylesheet" href="./styles-glass.css?v=124">
-  <!-- Generated from js/theme-paint.js: the painted themes and their glass. -->
+
   <link rel="stylesheet" href="./styles-painted.css?v=124">
   <link rel="stylesheet" href="./styles-next.css?v=124">
   <script>
@@ -261,19 +254,13 @@
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
-  <!-- How far through a long screen you are, and the way back up. Both are
-       driven by one scroll listener in js/app.js and drawn in styles-next.css. -->
+
   <div class="read-progress" id="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
   <button type="button" class="to-top" id="to-top" hidden>
     <svg aria-hidden="true"><use href="#i-arrow-up"></use></svg>
     <span class="to-top-label">Top</span>
   </button>
-  <!-- THE SIMPLE SHELL.
 
-       The app opens as one chat box, the way every other AI looks. Everything
-       that is not the chat lives behind the logo in the bottom-left corner:
-       account, history, library, friends, games, settings. Nothing is removed —
-       it is folded away, one tap from where a student is looking. -->
   <button type="button" class="home-logo" id="home-logo" aria-haspopup="dialog" aria-controls="app-menu" aria-expanded="false" aria-label="Menu — account, history, library, friends, games and settings">
     <img src="./icons/icon-192.png?v=124" alt="" width="26" height="26">
   </button>
@@ -348,11 +335,6 @@
     </div>
   </div>
 
-  <!-- THE WALL. A real image, not a CSS background: art direction needs <picture>,
-       so a phone fetches the 1080x1920 portrait painting and a desktop the
-       1920x1080 one. `cover` on the landscape file alone would crop a tall screen
-       to its middle third. Decorative by definition — the room is not content —
-       so it is hidden from assistive technology and never intercepts a tap. -->
   <picture class="wall-art" aria-hidden="true">
     <source media="(max-width: 720px)" type="image/avif" srcset="./assets/walls/study-afternoon-tall.avif?v=124">
     <source media="(max-width: 720px)" type="image/webp" srcset="./assets/walls/study-afternoon-tall.webp?v=124">
@@ -433,8 +415,6 @@
         </nav>
       </header>
 
-      <!-- The screen's own name, in the flow of the document: a numbered
-           section label, the title, and one sentence about what it is for. -->
       <div class="premium-view-meta page-head" aria-live="polite">
         <span class="page-head-index" id="view-index" aria-hidden="true">01</span>
         <span id="view-kicker" data-i18n="view.ask.kicker">GROUND ANSWERS</span>
@@ -443,7 +423,7 @@
       </div>
 
       <main id="main" class="main" tabindex="-1">
-        <!-- ASK -->
+        <span class="section-anchor" id="view-ask-anchor" hidden></span>
         <section class="view active start-screen" id="view-start" data-panel="start" aria-labelledby="start-title">
           <div class="section-toolbar start-intro"><span class="eyebrow">VIGNAN VIDYANIKETHAN AI</span><h2 id="start-title" data-i18n="start.title">What will you learn today?</h2><p data-i18n="start.subtitle">Your questions. Your books. A little more confidence.</p></div>
           <form id="start-question-form" class="start-question-form"><label class="sr-only" for="start-question">Your study question</label><svg class="study-icon start-search-icon" aria-hidden="true"><use href="/assets/icons/study.svg#search"></use></svg><input id="start-question" data-i18n-placeholder="ask.placeholder" autocomplete="off" placeholder="Ask a question or explore a topic…" maxlength="4000"><button type="submit" aria-label="Ask your question">Ask →</button></form>
@@ -472,10 +452,7 @@
           </nav>
         </section>
         <section class="view" id="view-ask" data-panel="ask">
-          <!-- The room, painted. A strip of the library sits behind the opening
-               lines and fades into the app's own surface, so the first screen
-               opens like a book rather than like a dashboard. Decorative only:
-               no text lives on it, so nothing has to be legible against it. -->
+
           <div class="ask-paint" aria-hidden="true"></div>
           <section class="premium-hero" id="premium-hero" data-reveal>
             <h2>Ask your books<span class="hero-period">.</span></h2>
@@ -496,12 +473,7 @@
               <button type="button" id="premium-sources-button" data-premium-action="sources" aria-expanded="false">Sources</button>
             </div>
           </section>
-          <!-- GLASS KIT — the glass theme's own control surface, not a repaint of
-               the minimal one. A segmented control whose selection is a lit lens
-               (and which really navigates: it calls the same setView the sidebar
-               does), and a rail of the three facts that matter when the Wi-Fi is
-               gone. `styles-glass.css` is the only sheet that shows any of it, so
-               Minimal and Legacy are untouched. -->
+
           <div class="gg-kit" data-glass-kit>
             <div class="gg-seg" role="group" aria-label="Jump to a screen">
               <button type="button" class="gg-seg-item active" data-view="ask"><svg aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg><span data-i18n="nav.ask">Ask</span></button>
@@ -587,7 +559,7 @@
 
         <section class="view" id="view-studio" data-panel="studio"><div id="learning-studio"></div></section>
 
-        <!-- LIBRARY -->
+        <span class="section-anchor" id="view-library-anchor" hidden></span>
         <section class="view" id="view-library" data-panel="library">
           <div class="section-toolbar">
             <svg class="study-icon workspace-section-icon" aria-hidden="true"><use href="/assets/icons/study.svg#book-open"></use></svg><div class="section-copy"><span class="eyebrow" data-i18n="view.library.kicker">YOUR LIBRARY</span><h2 data-i18n="view.library.title">Add your class books</h2><p data-i18n="view.library.subtitle">PDFs, readable text, public links or pasted notes. Indexed and kept locally.</p></div>
@@ -682,7 +654,7 @@
           <div class="card info-card minimal-hide"><svg><use href="#i-spark"></use></svg><div><strong>How grounding works</strong><p>Each page is split into short passages and cached with a local search vector. Your AI provider receives only the most relevant passages — never the whole internet and never a newly trained model.</p></div></div>
         </section>
 
-        <!-- QUIZ -->
+        <span class="section-anchor" id="view-quiz-anchor" hidden></span>
         <section class="view" id="view-quiz" data-panel="quiz">
           <div class="section-toolbar">
             <svg class="study-icon workspace-section-icon" aria-hidden="true"><use href="/assets/icons/study.svg#clipboard-check"></use></svg><div class="section-copy"><span class="eyebrow" data-i18n="view.quiz.kicker">PRACTICE</span><h2 data-i18n="view.quiz.title">Quiz yourself</h2><p data-i18n="view.quiz.subtitle">Custom questions from your chapters, graded with a revise list.</p></div>
@@ -710,7 +682,7 @@
           <div id="quiz-results" class="quiz-results hidden"></div>
         </section>
 
-        <!-- EXAMS -->
+        <span class="section-anchor" id="view-exam-anchor" hidden></span>
         <section class="view" id="view-exam" data-panel="exam">
           <div class="section-toolbar">
             <div class="section-copy">
@@ -723,7 +695,7 @@
           <div id="exam-panel" class="exam-panel"></div>
         </section>
 
-        <!-- FLASHCARDS -->
+        <span class="section-anchor" id="view-flashcards-anchor" hidden></span>
         <section class="view" id="view-flashcards" data-panel="flashcards">
           <div class="section-toolbar">
             <div class="section-copy"><span class="eyebrow" data-i18n="view.flashcards.kicker">RECALL</span><h2 data-i18n="view.flashcards.title">Flashcards</h2><p data-i18n="view.flashcards.subtitle">Review with spaced repetition, one card at a time.</p></div>
@@ -753,8 +725,7 @@
           <div id="flashcard-area" class="flashcard-area"></div>
         </section>
 
-
-        <!-- FRIENDS -->
+        <span class="section-anchor" id="view-friends-anchor" hidden></span>
         <section class="view" id="view-friends" data-panel="friends">
           <div class="section-toolbar">
             <div class="section-copy">
@@ -766,7 +737,7 @@
           <div id="friends-panel" class="friends-panel"></div>
         </section>
 
-        <!-- CHAT -->
+        <span class="section-anchor" id="view-hall-anchor" hidden></span>
         <section class="view" id="view-chat" data-panel="chat">
           <div class="section-toolbar chat-toolbar">
             <div class="section-copy">
@@ -798,7 +769,7 @@
           </div>
         </section>
 
-        <!-- PLAY -->
+        <span class="section-anchor" id="view-play-anchor" hidden></span>
         <section class="view" id="view-play" data-panel="play">
           <div class="section-toolbar">
             <div class="section-copy">
@@ -814,7 +785,7 @@
           </details>
         </section>
 
-        <!-- PROGRESS -->
+        <span class="section-anchor" id="view-progress-anchor" hidden></span>
         <section class="view" id="view-progress" data-panel="progress">
           <div class="section-toolbar">
             <div class="section-copy"><span class="eyebrow" data-i18n="view.progress.kicker">MOMENTUM</span><h2 data-i18n="view.progress.title">Your progress</h2><p data-i18n="view.progress.subtitle">Streaks, topic mastery and a local class leaderboard.</p></div>
@@ -845,7 +816,7 @@
           <section class="card profile-card"><label><span data-i18n="progress.profileName">Your name on this device</span><input type="text" id="profile-name" maxlength="32"></label><button type="button" class="button ghost" id="save-profile">Save name</button><button type="button" class="button ghost danger" id="reset-progress">Reset progress</button></section>
         </section>
 
-        <!-- CODE -->
+        <span class="section-anchor" id="view-code-anchor" hidden></span>
         <section class="view" id="view-code" data-panel="code">
           <div class="section-toolbar code-toolbar">
             <div class="section-copy">
@@ -910,7 +881,7 @@
           <p class="code-foot">These lessons are written for this project, not copied from a textbook. They are marked as ours wherever they appear.</p>
         </section>
 
-        <!-- SETTINGS -->
+        <span class="section-anchor" id="view-settings-anchor" hidden></span>
         <section class="view" id="view-settings" data-panel="settings">
           <div class="section-toolbar premium-settings-toolbar">
             <svg class="study-icon workspace-section-icon" aria-hidden="true"><use href="/assets/icons/study.svg#sliders-horizontal"></use></svg><div class="section-copy"><span class="eyebrow" data-i18n="view.settings.kicker">CONTROL</span><h2 data-i18n="view.settings.title">Settings</h2><p data-i18n="view.settings.subtitle">Choose a local model, free keys, fallback and privacy options.</p></div>
@@ -1171,9 +1142,6 @@
     </nav>
   </div>
 
-  <!-- The keys that work, listed once. The list is generated from
-       SHORTCUTS in js/viewport.js so the sheet cannot claim a key that does
-       nothing. -->
   <div class="shortcuts-overlay" id="shortcuts-overlay" hidden aria-hidden="true">
     <div class="shortcuts-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
       <div class="shortcuts-head">

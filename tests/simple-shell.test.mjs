@@ -168,7 +168,7 @@ test("the question box sits on the bottom edge, in the middle, like a messaging 
   const index = read("/index.html");
   // The form is a direct child of the Ask section: after the closing tag of the
   // layout that holds the conversation and the sources panel.
-  const section = index.slice(index.indexOf('id="view-ask"'), index.indexOf('<!-- LIBRARY -->'));
+  const section = index.slice(index.indexOf('id="view-ask"'), index.indexOf('id="view-library"'));
   assert.match(section, /<\/div>\s*<form class="composer" id="ask-form">[\s\S]*?<\/form>\s*<\/section>/, "the form is a sibling of the conversation, not a child of it");
   assert.ok(section.indexOf('<form class="composer"') > section.indexOf("</aside>"), "and after the sources panel that closes the layout");
   assert.match(css, /body\.premium-ui \.composer \{[^}]*padding: var\(--vn-space-2\) 0 calc\(var\(--vn-space-4\) \+ env\(safe-area-inset-bottom\)\)/);

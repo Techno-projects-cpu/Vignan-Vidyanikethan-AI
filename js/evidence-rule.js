@@ -1,29 +1,15 @@
 /**
- * The evidence rule, enforced on the server.
+ * The evidence rule.
  *
- * The app's promise is that an answer comes from a page the student owns and
- * names it. That promise lived only in the browser: `js/context.js` builds the
- * grounded prompt, and `/api/ai` forwarded whatever messages it was given. So
- * anybody could POST a bare conversation — `curl` with one question — and get a
- * general-purpose assistant answer back. Somebody did exactly that and posted a
- * pancake recipe from this project's endpoint.
+ * A request may reach a model only if it carries the numbered passage labels
+ * that formatContext() writes, or declares itself a writing workshop with its
+ * workshop instructions. Refusing is the default.
  *
- * The app was honest; the endpoint was not. This module closes that gap.
+ * The studio writes essays and debates from no passages, so it declares
+ * kind: "writing". Every other caller stays grounded.
  *
- * What it does NOT do is pretend every caller is a textbook question. The
- * learning studio writes essays and debate speeches, and asking it for cited
- * textbook pages would be wrong. So a request declares its intent:
- *
- *   kind: "grounded"  answers must be built from numbered library passages.
- *   kind: "writing"   an explicitly non-cited workshop (essay, debate, grading).
- *
- * A request that declares nothing gets the safest reading: it must carry
- * evidence. An endpoint that refuses by default cannot be mistaken for a free
- * general-purpose AI, which is exactly the confusion this fixes.
- *
- * Pure functions, no request objects, so the rule is testable without a server.
+ * Pure functions, so the rule is testable without a server.
  */
-
 /** What the standard grounded prompt starts with. */
 export const GROUNDED_MARK = "You are Vignan Vidyanikethan AI, a careful study assistant";
 
@@ -82,9 +68,7 @@ export function checkRequest({ messages = [], kind } = {}) {
   const declared = normalizeKind(kind);
 
   if (declared === "writing") {
-    // An explicit workshop. It is still a study client, not a general chatbot,
-    // so it must at least carry the workshop instructions rather than a lone
-    // "write me a pancake recipe".
+    // A workshop must still carry its instructions, not a bare question.
     const instructive = messages.some((message) => {
       const text = messageText(message);
       return /^\s*(?:You are|OUTPUT LANGUAGE)/i.test(text) || text.includes('"task"');

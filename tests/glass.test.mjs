@@ -656,7 +656,7 @@ test("the chat stretches and secondary settings do not consume its viewport", ()
   assert.match(next, /#view-ask\.active \.chat-log > \.message \{ flex-shrink: 0; \}/);
   assert.doesNotMatch(next, /--vn-tabbar: calc\(60px/, "the mobile nav is hidden; do not reserve space for it");
   assert.match(html, /<details class="chat-options" id="chat-options">/);
-  const panel = html.slice(html.indexOf('class="chat-options"'), html.indexOf('<!-- LIBRARY -->'));
+  const panel = html.slice(html.indexOf('class="chat-options"'), html.indexOf('id="view-library"'));
   for (const id of ["ask-web-fallback", "ask-book-scope", "mode-row", "depth-row", "ask-sources-toggle", "clear-chat"]) {
     assert.ok(panel.includes(`id="${id}"`), `${id} stays accessible in options`);
   }
