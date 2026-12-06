@@ -1,32 +1,3 @@
-#!/usr/bin/env node
-/**
- * Measure what the glass theme's backdrop costs the type that sits on it.
- *
- *   node tools/backdrop-report.mjs            # measure every plate and write the JSON
- *   node tools/backdrop-report.mjs --check    # fail if a committed report is stale
- *
- * The glass theme no longer floats over four soft radial fields: it floats over a
- * **full-screen painting** (`assets/walls/<room>-wide.webp`), with a warm veil and
- * four pastel fields washed over it, and a sheet of glass on top of that. Which
- * means the worst case for a label is no longer "the strongest field" — it is the
- * darkest pixel of an illustration seen through everything else.
- *
- * So this tool composites the real stack, pixel by pixel, and takes the *minimum*
- * contrast over the sampled painting:
- *
- *   painting pixel
- *     → each of the four pastel fields at its declared alpha (worst one wins)
- *     → the veil at its declared alpha
- *     → the sheet at its declared alpha
- *     → ink / muted / accent measured against that
- *
- * It also measures the raw painting (no sheet) for the type that sits straight on
- * the page, which is why the hero and the page head are sheets in the stylesheet.
- *
- * ImageMagick decodes the WebP, the same way `palette-report.mjs` does. That is a
- * development tool, not a dependency of the site: the JSON is committed and the
- * test suite reads it, so CI never needs ImageMagick.
- */
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -39,17 +10,12 @@ import { GLASS_THEME, auroraHex8, tintHex8 } from "../js/theme-glass.js";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WALLS = path.join(REPO, "assets", "walls");
 
-/** The veil and the fields, as declared in `styles-glass.css` §2. */
 export const STACK = {
-  /** `--tg-veil`: the warm wash that turns a photograph into a room. */
   veil: { hex: GLASS_THEME.bg, alpha: GLASS_THEME.wall.veil },
-  /** The four pastel fields, washed over the wall at this alpha. */
   fieldAlpha: GLASS_THEME.wall.fieldAlpha,
-  /** The sheet (`--tg-tint`), which is the value the theme already exports. */
   sheetAlpha: GLASS_THEME.glass,
 };
 
-/** Decode a plate to a small raw RGB buffer. */
 function sample(file, width = 96, height = 54) {
   const raw = execFileSync("convert", [file, "-resize", `${width}x${height}!`, "-depth", "8", "rgb:-"], {
     maxBuffer: 32 * 1024 * 1024,
@@ -62,17 +28,14 @@ function sample(file, width = 96, height = 54) {
 const alpha8 = (alpha) => Math.round(alpha * 255).toString(16).padStart(2, "0");
 const veilHex = `${STACK.veil.hex.replace("#", "")}${alpha8(STACK.veil.alpha)}`;
 
-/** The four fields, as painted by `styles-glass.css` §2. */
 const FIELD_HEXES = GLASS_THEME.aurora.map((field) => `${field.hex}${alpha8(STACK.fieldAlpha)}`);
 
-/** The three inks the theme promises, and the floor each one has to clear. */
 const INKS = [
   ["ink", GLASS_THEME.ink, 7],
   ["muted", GLASS_THEME.muted, 4.5],
   ["accent", GLASS_THEME.accent, 4.5],
 ];
 
-/** The worst a painting pixel can be, once every translucent layer is over it. */
 function worstOver(pixels, under) {
   let worst = Infinity;
   for (const pixel of pixels) {
@@ -82,12 +45,10 @@ function worstOver(pixels, under) {
   return worst;
 }
 
-/** Paint the stack, then measure each ink against the result. */
 function measure(pixels) {
   const measured = { withSheet: {}, raw: {}, field: {} };
   const fields = FIELD_HEXES;
   for (const [name, ink] of INKS) {
-    // (1) through the sheet: the way a card, a panel or the drawer is read.
     measured.withSheet[name] = worstOver(pixels, (pixel) => {
       const worstField = fields
         .map((field) => composite(field, pixel))
@@ -95,9 +56,7 @@ function measure(pixels) {
       const veil = composite(veilHex, worstField);
       return contrast(ink, composite(tintHex8(), veil));
     });
-    // (2) straight on the page: the number that decided the hero is a sheet.
     measured.raw[name] = worstOver(pixels, (pixel) => contrast(ink, pixel));
-    // (3) and over the fields with no sheet, for the caption under a picture.
     measured.field[name] = worstOver(pixels, (pixel) => {
       const worstField = fields
         .map((field) => composite(field, pixel))
@@ -108,7 +67,6 @@ function measure(pixels) {
   return measured;
 }
 
-/** The wall, from the theme itself, so the tool cannot measure a stale file. */
 const ROOMS = [GLASS_THEME.wall.room];
 
 function run() {

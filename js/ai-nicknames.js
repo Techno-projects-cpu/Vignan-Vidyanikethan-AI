@@ -1,10 +1,3 @@
-/**
- * Friendly, non-branded nicknames for Vignan's AI routes.
- *
- * The public chooser never shows the underlying provider name. Real IDs stay
- * in `data-provider` / select values so routing, server proxies and tests keep
- * working. Specialties are short enough to sit under a nickname in a menu.
- */
 
 export const AI_NICKNAMES = {
   offline: { nickname: "Bolt", specialty: "Instant offline textbook lookup" },
@@ -26,7 +19,6 @@ export const AI_NICKNAMES = {
   custom: { nickname: "Any", specialty: "Your own endpoint" },
 };
 
-/** Shown first in the compact chooser; the rest live in the command menu. */
 export const FEATURED_AI_IDS = [
   "offline",
   "webllm",

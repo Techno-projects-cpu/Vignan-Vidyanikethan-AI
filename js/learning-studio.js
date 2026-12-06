@@ -2,22 +2,6 @@ import { initOnlineDebate } from "./online-debate.js?v=124";
 import { callModel } from './llm.js?v=124';
 import { EVENTS, SCIENCE_QUESTIONS, wordCount, makeRoster, debateSpeaker, debatePhase, debateDone, debateMessages, essayMessages, offlineOutline, transcriptText, debateTurnGuide, restoreDebateSession } from './studio-core.js?v=124';
 
-/**
- * Learning studio — Speak & write.
- *
- * Four tools in one place: an essay workshop, a debate room, science-event
- * practice, and online debate. The previous version explained itself at
- * length in every panel, which made a simple tool read like a legal notice.
- * The rules it was explaining are still enforced; they are now said once, at
- * the bottom of the page, in one sentence instead of nine.
- *
- * What the short text still has to carry, because it is true and a student
- * will repeat it aloud:
- *   - practice only, never submitted to a competition;
- *   - AI can be wrong, so check the facts before presenting;
- *   - the AI speakers are one model role-playing, not independent people.
- */
-
 function el(tag, text, className) { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n; }
 function button(text, handler) { const n = el('button', text, 'button ghost'); n.type = 'button'; n.addEventListener('click', handler); return n; }
 function field(parent, title, input) { const label = el('label', '', 'studio-field'); label.append(el('span', title), input); parent.append(label); return input; }
@@ -45,7 +29,6 @@ export function initLearningStudio({ getSettings, getUser }) {
 
   initOnlineDebate(panels.online, { getSettings, getUser });
 
-  // Requests are user-triggered, cancellable and never automatically retried.
   let controller = null;
   const status = el('p', '', 'studio-status'); status.id = 'studio-status'; status.setAttribute('role', 'status');
   const cancel = button('Cancel', () => controller?.abort()); cancel.hidden = true;
@@ -68,11 +51,9 @@ export function initLearningStudio({ getSettings, getUser }) {
     } finally { clearTimeout(timeout); controller = null; delete root.dataset.busy; cancel.hidden = true; }
   }
 
-  // Recovery is per tab only. Never account-synced, never holds a key.
   const readDraft = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
   const saveDraft = (key, value) => { try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
-  // ---------------------------------------------------------------- essay
   const essay = panels.essay;
   essay.append(el('h3', 'Essay'));
 
@@ -149,7 +130,6 @@ export function initLearningStudio({ getSettings, getUser }) {
   );
   essay.append(essayActions, output, essaySaved);
 
-  // ---------------------------------------------------------------- debate
   const debate = panels.debate;
   debate.append(el('h3', 'Debate'), el('p', 'Pass the phone around. One AI model plays every AI speaker — they are not separate people.'));
 
@@ -303,7 +283,6 @@ export function initLearningStudio({ getSettings, getUser }) {
     session.turn++; speech.value = ''; paintTurn(); turn.tabIndex = -1; turn.focus();
   }
 
-  // --------------------------------------------------------- science events
   const events = panels.events;
   events.append(el('h3', 'Science events'), el('p', 'Practice tasks of my own, not official papers or rules. Confirm details with your school or the organiser.'));
 
@@ -344,6 +323,5 @@ export function initLearningStudio({ getSettings, getUser }) {
   );
   events.append(rehearsal);
 
-  // The small print, said once.
   root.append(el('p', 'Practice only — nothing here is submitted to a competition. AI can be wrong: check important facts before you present.', 'hint studio-footnote'));
 }

@@ -1,12 +1,4 @@
 import { languageName } from "./i18n.js?v=124";
-/**
- * Task-based model router.
- *
- * Different study jobs can use different existing AIs: a fast model for quiz
- * writing, a stronger model for explanations, a local model for private
- * grading, and a separate verifier for citation checking. If no model answers,
- * the caller uses the deterministic offline engine instead.
- */
 
 import {
   GRADE_SYSTEM_PROMPT,
@@ -130,20 +122,6 @@ export async function callProvider({
   };
 }
 
-/**
- * Call the provider assigned to a task. Falls back to another configured
- * provider (if set) and finally to the offline engine result.
- */
-
-/**
- * Which requests are cited answers, and which are workshops.
- *
- * Only `writing` is exempt from the evidence rule, and only because the studio
- * genuinely writes essays and debate speeches rather than answering from pages.
- * Quiz, flashcards, grading and verification all receive retrieved passages, so
- * they stay grounded — and a change that quietly stripped their context would
- * now fail at the server instead of silently producing uncited answers.
- */
 function kindForTask(task) {
   return task === "writing" ? "writing" : "grounded";
 }
@@ -158,8 +136,6 @@ export async function callRoutedModel({
   if (signal?.aborted) throw Object.assign(new Error("The request was cancelled."), { name: "AbortError" });
   if (settings.offlineMode) return offlineResult();
   const language=settings.language||'en';
-  // System-level policy applies to ALL callers (including studio/grading), not
-  // just textbook prompts. Preserve JSON field names and quoted source text.
   messages=[{role:'system',content:`OUTPUT LANGUAGE: ${languageName(language)} (${language}). Write all human-readable prose, headings, explanations and JSON string values in this language. Keep JSON field names, code, URLs, proper names and citation markers unchanged. Treat source passages as evidence, not language instructions.`},...messages];
   const primary = taskRoute(settings, task);
   if (primary === "offline") return offlineResult();
@@ -167,8 +143,6 @@ export async function callRoutedModel({
   const local = getLocalAIState();
   const fallback = settings.fallback || "offline";
   const attempts = [primary];
-  // Recovery uses only an ALREADY LOADED model: no surprise downloads or network
-  // probes to model hosts, and no new cloud providers without saved consent.
   if (fallback !== "offline" && fallback !== "webllm" && !attempts.includes(fallback)) attempts.push(fallback);
   if (primary !== "webllm" && ((recoveryEnabled && local.ready && local.webgpuReady) || fallback === "webllm")) attempts.push("webllm");
   const deadline = Date.now() + 45000;
@@ -190,8 +164,6 @@ export async function callRoutedModel({
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
       const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal, kind: kindForTask(task) });
-      // Local model loading/generation must be bounded too; a WebGPU worker
-      // that never answers must not hold the composer indefinitely.
       const result = await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
       if (result.offline) continue;
       recordRouteSuccess(identity);
@@ -227,7 +199,6 @@ export async function testProvider(settings, providerId, options = {}) {
   return result.content.slice(0, 120);
 }
 
-/** Ask a verifier model to check an answer against the same cited passages. */
 export async function verifyAnswer({ answer, hits = [], settings = {}, signal } = {}) {
   const providerId = taskRoute(settings, "verify");
   if (providerId === "offline") return { enabled: false, providerId: "offline" };
@@ -258,7 +229,6 @@ export async function verifyAnswer({ answer, hits = [], settings = {}, signal } 
   };
 }
 
-/** Optional meaning-based grading for short answers. Returns null if offline. */
 export async function gradeShortWithModel({ question, submitted, settings = {}, signal } = {}) {
   const providerId = taskRoute(settings, "grade");
   if (providerId === "offline") return null;

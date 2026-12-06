@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-/** Regenerate precache.json for the root-level Vignan Vidyanikethan AI PWA. */
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -7,10 +5,6 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(REPO, "precache.json");
-// "docs" is contributor documentation and print artefacts. The worker never
-// serves it, so precaching it would only make every student download it once.
-// The markdown inside was already skipped by extension; this covers the images
-// and anything else that lands there later.
 const EXCLUDED_DIRS = new Set(["dist", ".vercel", ".git", ".arena", "node_modules", "android", "server", "supabase", "tools", "tests", "docs", "__pycache__", ".cache"]);
 const EXCLUDED_FILES = new Set(["vercel.json",
   "precache.json", ".env", ".env.local", ".env.example", ".gitignore",
@@ -36,9 +30,6 @@ async function walk(directory, prefix = "") {
   return files;
 }
 
-// The release number is read from the worker itself. It used to be typed here
-// as well, and the two drifted apart on every version bump until a test caught
-// it. One source of truth: whatever the worker will cache under is the version.
 const swSource = await fs.readFile(path.join(REPO, "sw.js"), "utf8");
 const version = Number((swSource.match(/CACHE_NAME = "vignan-vidyanikethan-ai-v(\d+)"/) || [])[1] || 0);
 if (!version) throw new Error("Could not read the release version from sw.js");

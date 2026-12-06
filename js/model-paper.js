@@ -1,7 +1,3 @@
-/**
- * Local model-paper assembler. It analyses readable past-paper pages and
- * reuses identifiable questions; it does not predict an exam or infer keys.
- */
 import { normalizeAnswer, truncate } from "./util.js?v=124";
 import { tokenize } from "./text.js?v=124";
 
@@ -17,7 +13,6 @@ const OPTIONS = /(?:^|\s)(?:\(?a\)|\(a\)|a\.)\s*\S+[\s\S]*(?:\(?b\)|\(b\)|b\.)/i
 
 function cleanQuestion(value) {
   return String(value || "")
-    // Omit clearly labelled inline solutions; do not manufacture an answer key.
     .replace(/(?:^|\n|\s+)(?:correct\s+answer|answer|solution|उत्तर|समाधान|జవాబు|సమాధానం)\s*[:.\-]\s*[^\n]*/giu, "")
     .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -27,11 +22,8 @@ function explicitMarks(text) {
   return match ? Number(match[1]) : null;
 }
 
-/** Extract candidates from a single page without treating answer keys as questions. */
 export function extractPageQuestions(page, book = {}) {
   const lines = String(page?.text || "").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ")
-    // Older imported PDFs may have lost line breaks. Split obvious numbered
-    // questions and lettered options without treating decimals as questions.
     .replace(/([^\n]) (?=(?:(?:q(?:uestion)?|प्रश्न|ప్రశ్న) *\.? *)?(?:\d{1,3}|[०-९౦-౯]{1,3}) *[.):\-] +[\p{L}])/giu, "$1\n")
     .replace(/([^\n]) (?=\([a-d]\) )/giu, "$1\n")
     .split("\n");
@@ -65,7 +57,6 @@ export function extractPageQuestions(page, book = {}) {
       flush();
       current = start[1];
     } else if (current) {
-      // Preserve options and wrapped question lines, but keep the work bounded.
       if (current.length + line.length < 1200) current += `\n${line}`;
       else flush();
     } else if (QUESTION_WORD.test(line) && /[?？]\s*$/.test(line)) {
@@ -77,7 +68,6 @@ export function extractPageQuestions(page, book = {}) {
   return found;
 }
 
-/** Analyse only the supplied local books and balance chosen questions by source. */
 export function buildModelPaper(indexes = [], { count = 10, topic = "" } = {}) {
   const wanted = Math.max(1, Math.min(30, Number(count) || 10));
   const queryTokens = [...new Set(tokenize(topic))];

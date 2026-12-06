@@ -1,18 +1,3 @@
-#!/usr/bin/env node
-/**
- * Offline simulation: run the real service worker outside a browser.
- *
- * This is how the offline version is tested without a browser. It loads
- * `sw.js`, gives it a Cache Storage implementation backed by the repository, and
- * a `fetch` that reads files from disk the way the server would. Then it wires
- * the network off and asks the worker for every file a lesson needs.
- *
- *   node tools/offline-sim.mjs          # report
- *   node tools/offline-sim.mjs --quiet  # exit code only
- *
- * Exit code 0 means: with the network down, every core file and every module of
- * the current release is served from the cache.
- */
 
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -39,7 +24,6 @@ const MIME = {
   ".wasm": "application/wasm",
 };
 
-/** The repository, served the way serve.mjs serves it. */
 function readFromRepo(urlString) {
   const url = new URL(urlString, SCOPE);
   let relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
@@ -59,7 +43,6 @@ function readFromRepo(urlString) {
 
 const networkLog = [];
 
-/** fetch() as the worker sees it: online by default, off when flipped. */
 function makeFetch(state) {
   return async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url, SCOPE).href;
@@ -143,7 +126,6 @@ function createWorker(fetchImpl) {
 
   const caches = new SimCacheStorage(fetchImpl);
   const source = readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  // The worker is plain script, so a function is a faithful sandbox: no globals leak.
   const load = new Function("self", "caches", "fetch", "Response", "Request", "Headers", "URL", "console", source);
   load(self, caches, fetchImpl, Response, Request, Headers, URL, { log() {}, warn() {}, error() {} });
 
@@ -174,7 +156,6 @@ const cacheNames = await worker.caches.keys();
 const cache = await worker.caches.open(cacheNames[0]);
 const cachedUrls = (await cache.keys()).map((request) => request.url);
 
-// Everything the offline app must be able to answer.
 const manifest = JSON.parse(readFileSync(path.join(ROOT, "precache.json"), "utf8"));
 const release = String(manifest.version);
 const required = [
@@ -210,16 +191,12 @@ for (const url of required) {
   results.push({ url, status: response?.status ?? 0, bytes: body.length });
 }
 
-// A navigation while offline should still open the app shell.
-// undici refuses mode:"navigate"; the worker only reads request.mode, so a plain
-// request with that mode set is enough for the simulation.
 const navigationRequest = new Request(`${SCOPE}some/deep/route`);
 Object.defineProperty(navigationRequest, "mode", { value: "navigate" });
 const navigation = await worker.dispatch("fetch", { request: navigationRequest });
 const navigationOk = Boolean(navigation?.ok);
 const navigationBody = navigation ? await navigation.text() : "";
 
-// An uncached file must fail honestly rather than hang.
 const uncached = await worker.dispatch("fetch", {
   request: new Request(`${SCOPE}not-cached-${Date.now()}.js`),
 });

@@ -1,17 +1,3 @@
-/**
- * The Pro Mode activation sequence: a HUD boot that reads like a machine
- * recognising a person, then locks on.
- *
- * Kept out of app.js so it can be driven directly in a DOM harness. It is built
- * so it always finishes: every timer is bounded, a click or a keypress skips
- * it, and reduced-motion users get the same words with no motion at all.
- *
- * The sequence has four beats:
- *   1. wake      the overlay opens, the reticle spins up
- *   2. recognise boot lines type out one at a time, each one a real readout
- *   3. lock      the title assembles letter by letter, the frame flashes once
- *   4. hold      a beat to read it, then the iris closes
- */
 
 const LINE_INTERVAL = 300;
 const MAX_DURATION = 4600;
@@ -25,7 +11,6 @@ function reducedMotion() {
   }
 }
 
-/** The short label shown above the console for each boot line. */
 export function phaseLabel(line = "") {
   const text = String(line).replace(/^>\s*/, "").trim();
   const head = text.split(/[·:—]/)[0].trim();
@@ -34,13 +19,6 @@ export function phaseLabel(line = "") {
   return words.toLowerCase();
 }
 
-/**
- * @param {object} options
- * @param {string[]} options.lines boot lines, typed one at a time
- * @param {string} options.title headline assembled at the end
- * @param {number} options.duration total time budget in ms
- * @returns {Promise<boolean>} true when the sequence played, false if the overlay was missing
- */
 export function playProActivation({ lines = [], title = "PRO MODE", duration = MAX_DURATION } = {}) {
   const doc = globalThis.document;
   const overlay = doc?.getElementById("pro-overlay");
@@ -58,7 +36,6 @@ export function playProActivation({ lines = [], title = "PRO MODE", duration = M
     ? Math.max(40, Math.min(90, duration / Math.max(1, total + 2)))
     : Math.max(140, Math.min(LINE_INTERVAL, duration / Math.max(1, total + 3)));
 
-  // ---- reset ------------------------------------------------------------
   overlay.hidden = false;
   skip?.focus({ preventScroll: true });
   overlay.classList.remove("pro-closing", "pro-locked");
@@ -69,7 +46,6 @@ export function playProActivation({ lines = [], title = "PRO MODE", duration = M
   if (kicker) kicker.textContent = "standby";
   setProgress(0);
 
-  // The title is assembled from single letters so they can land in sequence.
   label.replaceChildren(
     ...String(title).split("").map((character, index) => {
       const span = doc.createElement("span");
@@ -125,7 +101,6 @@ export function playProActivation({ lines = [], title = "PRO MODE", duration = M
   skip?.addEventListener("click", cleanup);
   overlay.addEventListener("click", cleanup);
 
-  // ---- beat 2 and 3: recognise, then lock -------------------------------
   const lockAt = Math.round(pace * (total + 1));
 
   lines.forEach((line, index) => {
@@ -143,16 +118,12 @@ export function playProActivation({ lines = [], title = "PRO MODE", duration = M
         if (kicker) kicker.textContent = phaseLabel(line);
         setProgress((index / Math.max(1, total)) * 92);
 
-        // The chevron is drawn by CSS, so drop the one the line already starts with.
         const text = String(line).replace(/^>\s*/, "");
         if (fast) {
           body.textContent = text;
           row.classList.add("pro-line-done");
           return;
         }
-        // Type in small chunks: fast enough to feel like a machine, slow
-        // enough to be readable, and one interval per line so cleanup is a
-        // single clear call.
         const chunk = Math.max(1, Math.ceil(text.length / 16));
         let cursor = 0;
         const typer = globalThis.setInterval(() => {
@@ -183,13 +154,11 @@ export function playProActivation({ lines = [], title = "PRO MODE", duration = M
     }, fast ? Math.round(pace * (total + 1) * 0.5) : lockAt),
   );
 
-  // ---- beat 4: hold, then close -----------------------------------------
   const budget = Math.max(duration, lockAt + (fast ? 240 : 900));
   closingTimer = globalThis.setTimeout(cleanup, budget);
   return done;
 }
 
-/** Toggle the chrome that marks Pro Mode: body class and the topbar chip. */
 export function setProChrome(on) {
   const powerdown = globalThis.document?.getElementById("pro-menu-powerdown");
   if (powerdown) powerdown.hidden = !on;

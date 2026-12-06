@@ -1,15 +1,3 @@
-#!/usr/bin/env node
-/**
- * Print the SQL that turns on Friends, Chat and Play.
- *
- * Supabase cannot be changed from inside the app (the server only ever gets a
- * PostgREST key, not a database connection), so the one migration that creates
- * those tables has to be pasted into the Supabase SQL editor once:
- *
- *   npm run sql:social
- *
- * then copy the output into https://supabase.com/dashboard → SQL Editor → Run.
- */
 
 import fs from "node:fs/promises";
 import path from "node:path";

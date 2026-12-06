@@ -1,4 +1,3 @@
-// Optional Chromium gate: uses a mocked same-origin AI, never live API keys.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 await mkdir(new URL('../.arena/', import.meta.url), {recursive:true});
@@ -66,7 +65,6 @@ try {
   await page.setViewport({width,height:900});
   for(const tab of ['essay','debate','events']){await page.click(`[data-studio-tab="${tab}"]`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${width} ${tab} overflow`);}
  }
- // Exercise the actual offline quiz screen, not just the pure writer.
  const open = async view => { await page.evaluate(view=>{document.querySelector('#home-logo').click();document.querySelector(`[data-menu-view="${view}"]`).click();},view); await page.waitForFunction(view=>document.querySelector(`#view-${view}`).classList.contains('active'),{},view); };
  await open('library');
  if(await page.$eval('#starter-add',n=>!n.hidden)) await page.click('#starter-add');
@@ -113,7 +111,6 @@ try {
  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.backgroundPaused),'0');
  console.log('Offscreen stopwatch avoids DOM updates while retaining elapsed time; hidden-tab decorative CSS pauses/resumes: PASS');
- // Tab-scoped essay/debate recovery, not account sync or live inference.
  await page.click('[data-studio-tab="debate"]');
  await page.evaluate(()=>[...document.querySelectorAll('#studio-debate button')].find(b=>b.textContent==='End session / edit setup').click());
  await page.select('#debate-ais','0');

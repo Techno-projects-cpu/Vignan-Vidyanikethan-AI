@@ -1,10 +1,3 @@
-/**
- * Chat screen: the Study Hall plus private conversations with friends.
- *
- * One poll per open conversation, incremental fetches, and a composer that
- * stays above the phone keyboard. Nothing is sent unless the server confirms
- * the sender is a friend or the room is the shared Study Hall.
- */
 
 import { decorateAvatar } from "./avatars.js?v=124";
 import * as ui from "./ui.js?v=124";
@@ -97,7 +90,6 @@ export function renderChat() {
       if (thread.kind === "hall") {
         mark.textContent = "☰";
       } else {
-        // Same monogram and pattern as the Friends list, so threads are easy to spot.
         decorateAvatar(mark, { name: thread.title || "?", seed: thread.avatarSeed, online: thread.online });
       }
       node.appendChild(mark);
@@ -195,9 +187,6 @@ export async function openThread({ threadId = "", friendId = "", draft = "" } = 
     openView("chat");
     const input = $("#chat-input");
     if (input) {
-      // A card handed on from an answer arrives as a draft, not as a sent
-      // message: the student still gets to read it, edit it, or decide the
-      // Study Hall is not the place for it.
       if (draft) {
         input.value = draft;
         input.dispatchEvent(new Event("input", { bubbles: true }));

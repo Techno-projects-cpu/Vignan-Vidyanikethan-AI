@@ -1,17 +1,6 @@
-/**
- * "Will this work on the school Wi-Fi that just died?"
- *
- * The check compares the list of files this release needs (precache.json) with
- * what the service worker actually stored. It runs entirely against the cache,
- * so the report is available offline — which is the whole point.
- *
- * `summarize` is pure: give it two lists and it tells you whether the app is
- * ready. The browser half only reads the Cache Storage API.
- */
 
 export const CACHE_PREFIX = "vignan-vidyanikethan-ai-v";
 
-/** Normalise "./index.html?v=124" and "index.html" so lists can be compared. */
 export function normalizeUrl(url = "") {
   return String(url || "")
     .replace(/^https?:\/\/[^/]+/i, "")
@@ -21,12 +10,6 @@ export function normalizeUrl(url = "") {
     .trim();
 }
 
-/**
- * @param {object} input
- * @param {string[]} input.expected files the release needs
- * @param {string[]} input.cached files the worker stored
- * @param {string[]} input.critical a small set that must be present, default the page shell
- */
 export function summarize({ expected = [], cached = [], critical = [] } = {}) {
   const have = new Set(cached.map(normalizeUrl));
   const required = [...new Set(expected.map(normalizeUrl))].filter(Boolean);
@@ -52,7 +35,6 @@ export function summarize({ expected = [], cached = [], critical = [] } = {}) {
   };
 }
 
-/** Which cache belongs to this release, newest first. */
 export function pickCacheName(names = [], version = "") {
   const mine = names.filter((name) => String(name).startsWith(CACHE_PREFIX));
   if (version) {
@@ -62,10 +44,6 @@ export function pickCacheName(names = [], version = "") {
   return mine.sort().at(-1) || "";
 }
 
-/**
- * Read Cache Storage and report. Never throws: a browser without caches, or a
- * page that is not controlled yet, gets a plain "not installed" answer.
- */
 export async function runOfflineCheck({ cachesRef = globalThis.caches, version = "", critical = [] } = {}) {
   if (!cachesRef?.keys) {
     return { ...summarize({ expected: [], cached: [], critical }), installed: false, reason: "no-cache-api" };
@@ -87,7 +65,6 @@ export async function runOfflineCheck({ cachesRef = globalThis.caches, version =
   }
 }
 
-/** precache.json is itself cached, so the expected list is available offline. */
 async function readManifest(cache, cachesRef) {
   try {
     const hit = await cache.match("./precache.json") || await cache.match("precache.json");
@@ -96,7 +73,6 @@ async function readManifest(cache, cachesRef) {
       return Array.isArray(data?.urls) ? data.urls : [];
     }
   } catch {
-    // fall through to the network copy
   }
   try {
     const response = await globalThis.fetch?.("./precache.json", { cache: "no-store" });
@@ -105,12 +81,10 @@ async function readManifest(cache, cachesRef) {
       return Array.isArray(data?.urls) ? data.urls : [];
     }
   } catch {
-    // offline and not cached: nothing to compare
   }
   return [];
 }
 
-/** The files that make the app usable even with an empty library. */
 export const CRITICAL_FILES = [
   "./",
   "./index.html",

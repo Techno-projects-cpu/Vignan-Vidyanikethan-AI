@@ -1,4 +1,3 @@
-// Optional rendered gate; uses only local test data, not actual model weights/accounts.
 import assert from 'node:assert/strict';
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
@@ -12,7 +11,6 @@ try {
   await page.evaluateOnNewDocument(() => localStorage.setItem('vignan.firstRun.v3', 'done'));
   const origin = new URL(process.env.CHAT_URL || 'http://localhost:4173/').origin;
   await page.goto(origin, { waitUntil: 'networkidle0' });
-  // Before app initialization registers its worker, create an unrelated cache.
   await page.evaluate(async name => {
     const cache = await caches.open(name);
     await cache.put('/synthetic-model-marker', new Response('synthetic cached model marker'));

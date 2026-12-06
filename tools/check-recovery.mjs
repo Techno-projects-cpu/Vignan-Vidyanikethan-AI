@@ -1,4 +1,3 @@
-// Optional Chromium regression gate; cloud calls and inference are deliberately mocked.
 import assert from 'node:assert/strict';
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');

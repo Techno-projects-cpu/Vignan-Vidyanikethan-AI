@@ -1,12 +1,4 @@
 import { withNetworkDeadline } from "./util.js?v=124";
-/**
- * Optional, explicitly enabled web fallback.
- *
- * Textbook answers never silently mix with web content. If the local index has
- * no evidence, these results are shown with an "outside your textbooks" label.
- * The built-in server fallback searches Wikipedia without an API key. Students
- * can turn it off; configured JSON search providers remain optional.
- */
 
 import { safeUrl, truncate } from "./util.js?v=124";
 import { LANGUAGE_CODES } from "./languages.js?v=124";
@@ -112,8 +104,6 @@ export function searchWeb(query, settings = {}, options = {}) {
   return withNetworkDeadline(signal => searchWebInternal(query, settings, { ...options, signal }), { signal: options.signal, timeoutMs: 25000 });
 }
 
-
-/** Explicit online lookup/freshness requests; greetings never trigger a search. */
 export function requestsWebSearch(query = "") {
  return /\b(?:search (?:the )?(?:web|internet)|(?:look|search) (?:it |this |that )?up online|search online|latest|today['’]?s|current (?:news|price|weather|events)|news (?:about|on))\b/i.test(String(query));
 }

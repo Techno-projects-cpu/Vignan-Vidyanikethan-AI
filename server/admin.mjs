@@ -1,48 +1,19 @@
-/**
- * Operator console for Vignan Vidyanikethan AI.
- *
- * One school runs this deployment, so one person has to be able to see the
- * account records, export a backup and answer a guardian asking what is held
- * about their child. That is a real operational need, and pretending otherwise
- * would just mean the operator does it badly, in Supabase's SQL editor, with
- * no audit trail.
- *
- * So the console exists, with hard limits baked into the design:
- *
- *   - It is **off unless the operator sets a long secret** in the environment.
- *     No token, no console; a short token, no console.
- *   - It shows **account records only**: username, age band, gender, signup
- *     date, progress figures. Never a password, never a hash, never a session,
- *     and it cannot log in as anybody.
- *   - It **cannot read books, chats, decks or answers**, because those never
- *     leave the student's browser in the first place. There is nothing to
- *     expose.
- *   - Every visit and every export writes an audit line to the server log.
- *   - Sessions are signed with a key derived from the token, so rotating the
- *     token in Render logs every existing console session out immediately.
- */
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const ADMIN_COOKIE = "vignan_admin";
 export const ADMIN_TTL_MS = 8 * 60 * 60 * 1000;
-/** Anything shorter is a guessable password, not an operator secret. */
 export const ADMIN_MIN_TOKEN_LENGTH = 24;
 
 const sha256 = (value) => createHash("sha256").update(String(value), "utf8").digest();
 const hex = (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
 
-/** Constant-time comparison of two secrets of any length. */
 export function secretsMatch(left, right) {
   const a = sha256(left);
   const b = sha256(right);
   return timingSafeEqual(a, b);
 }
 
-/**
- * The configured operator token, or "" when the console is off.
- * Accepted names, so an operator can use whichever reads best to them.
- */
 export function adminTokenFromEnv(env = process.env) {
   for (const name of ["STUDY_AI_ADMIN_TOKEN", "VIGNAN_AI_ADMIN_TOKEN", "ADMIN_TOKEN"]) {
     const value = String(env[name] ?? "").trim();
@@ -51,7 +22,6 @@ export function adminTokenFromEnv(env = process.env) {
   return "";
 }
 
-/** Whether the console may be used, and why not if it may not. */
 export function adminState(env = process.env) {
   const token = adminTokenFromEnv(env);
   if (!token) {
@@ -69,7 +39,6 @@ export function adminState(env = process.env) {
   return { enabled: true, reason: "", token };
 }
 
-/** Check a token typed into the login form. */
 export function verifyAdminToken(input, token) {
   const candidate = String(input || "");
   if (!token || !candidate) return false;
@@ -77,19 +46,12 @@ export function verifyAdminToken(input, token) {
   return secretsMatch(candidate, token);
 }
 
-/**
- * Sign a session cookie with a key derived from the operator token.
- *
- * Value layout: `<expiresAt>.<mac>`. Nothing secret is stored in the cookie,
- * and rotating the token changes the key, which invalidates every session.
- */
 export function signAdminSession(token, now = Date.now(), ttlMs = ADMIN_TTL_MS) {
   const expires = now + ttlMs;
   const mac = createHmac("sha256", sha256(token)).update(`admin.${expires}`).digest("hex");
   return `${expires}.${mac}`;
 }
 
-/** True when the cookie is well-formed, unexpired and correctly signed. */
 export function verifyAdminSession(value, token, now = Date.now()) {
   const raw = String(value || "");
   if (!token || !raw) return false;
@@ -101,10 +63,6 @@ export function verifyAdminSession(value, token, now = Date.now()) {
   return secretsMatch(mac, expected);
 }
 
-/**
- * A CSRF token for the console's plain HTML forms, which cannot send headers.
- * Derived from the session cookie, so it is per-session and needs no storage.
- */
 export function adminFormToken(sessionValue) {
   return createHmac("sha256", sha256(sessionValue)).update("admin.form").digest("hex").slice(0, 40);
 }
@@ -114,7 +72,6 @@ export function adminFormTokenMatches(input, sessionValue) {
   return Boolean(input) && secretsMatch(String(input), expected);
 }
 
-/** Headers for the console: never cached, never indexed, never framed twice. */
 export function adminHeaders(extra = {}) {
   return {
     "Cache-Control": "no-store, max-age=0",
@@ -137,7 +94,6 @@ export function adminCookieHeader({ secure = false, partitioned = false, value =
   return parts.join("; ");
 }
 
-/** One audit line per console action, to the server log the school can read. */
 export function auditLog(action, details = {}) {
   const fields = Object.entries(details)
     .filter(([, value]) => value !== undefined && value !== null && value !== "")
@@ -146,7 +102,6 @@ export function auditLog(action, details = {}) {
   console.log(`[vignan-admin] ${action}${fields ? ` ${fields}` : ""} at=${new Date().toISOString()}`);
 }
 
-/** Settings an operator needs to see when the console is off. */
 export const ADMIN_HELP = `Generate a token on your own machine (never in a chat, never in Git):
 
   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -156,12 +111,10 @@ the redeploy. Then open /admin and paste the same value once. Rotating the token
 logs every console session out, which is also how you revoke access if a laptop
 is lost.`;
 
-/** Escape untrusted text for HTML. */
 export const escapeHtml = (value) => String(value ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/** CSV cell: quoted, doubled quotes, and never interpreted as a formula. */
 export function csvCell(value) {
   let text = String(value ?? "");
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
@@ -186,7 +139,6 @@ export function accountsToCsv(rows = []) {
   return `${lines.join("\n")}\n`;
 }
 
-/** The shape of the JSON backup. Explicit fields: nothing new leaks by default. */
 export function accountsToBackup(rows = [], meta = {}) {
   return {
     product: "Vignan Vidyanikethan AI",

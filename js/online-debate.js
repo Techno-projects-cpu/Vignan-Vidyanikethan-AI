@@ -25,10 +25,9 @@ export function initOnlineDebate(root, { getUser, getSettings }) {
   const clock=node('p');clock.id='online-clock';clock.setAttribute('aria-live','off');root.append(clock);
   const signedIn=()=>Boolean(getUser()?.id);
   const storageKey=()=>`vignan.debate.room.${getUser()?.id || 'guest'}`;
-  function remember(id){try{if(id)sessionStorage.setItem(storageKey(),id);else sessionStorage.removeItem(storageKey());}catch{/* optional */}}
+  function remember(id){try{if(id)sessionStorage.setItem(storageKey(),id);else sessionStorage.removeItem(storageKey());}catch{ }}
   function accept(next){
     if(room&&next.id===room.id&&next.revision<room.revision)return;
-    // An unchanged poll must not replace focused controls or transcript nodes.
     const changed=!room||next.id!==room.id||next.revision!==room.revision||next.pending!==room.pending;
     room=next;lastRead=Date.now();remember(room.id);if(changed)render();
   }
@@ -69,9 +68,8 @@ export function initOnlineDebate(root, { getUser, getSettings }) {
     if(room.coaching){const pre=node('pre',room.coaching);pre.className='studio-output';details.append(node('h4','AI coaching — verify factual claims'),pre);}
   }
   function reset(){generation++;room=null;busy=false;reading=false;delete root.dataset.busy;speech.value='';invite.value='';topic.value='';count.textContent='0 / 2500 characters';render();}
-  function syncAccount(){const id=getUser()?.id||'';if(id===lastUser)return;lastUser=id;reset();if(id){try{const saved=sessionStorage.getItem(storageKey());if(saved){room={id:saved,revision:-1};refresh();}}catch{/* optional */}}}
+  function syncAccount(){const id=getUser()?.id||'';if(id===lastUser)return;lastUser=id;reset();if(id){try{const saved=sessionStorage.getItem(storageKey());if(saved){room={id:saved,revision:-1};refresh();}}catch{ }}}
   document.addEventListener('vignan:account-changed',syncAccount);
-  // One timer, no overlapping reads, no polling while hidden/offline/outside tab.
   setInterval(()=>{syncAccount();if(document.hidden||navigator.onLine===false||root.getBoundingClientRect().height===0)return;if(room&&!busy)refresh();if(room?.status==='active'){const left=Math.max(0,Math.ceil((room.deadline-Date.now())/1000));clock.textContent=`Human speaking time remaining: ${left}s${left===0?' — host can skip the turn.':''}${Date.now()-lastRead>15000?' · Connection may be stale':''}`;}else clock.textContent='';},4000);
   syncAccount();
 }

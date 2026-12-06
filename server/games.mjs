@@ -1,10 +1,3 @@
-/**
- * Turn-based multiplayer games.
- *
- * All rules and answers are checked here, on the server, so a student cannot
- * win by editing requests. The browser only receives what it needs to render a
- * board or a question, never the answers of future rounds.
- */
 
 import { START_FEN, gameStatus, moveLabel, normalizeState, playMove, squareName } from "../js/chess.js";
 import { makeEquation, pickQuestions, pickTerm, seededRandom, shuffle } from "./game-content.mjs";
@@ -67,7 +60,6 @@ export function gameName(record, slot) {
   return slot === "host" ? record.hostName : record.guestName;
 }
 
-/** Short public summary used in lists. */
 export function gameSummary(record, userId) {
   const slot = slotOf(record, userId);
   return {
@@ -161,7 +153,6 @@ function startingBoard() {
   return board;
 }
 
-// Replace the placeholder used above with a real starting board.
 export function chessStart() {
   return normalizeState({ board: startingBoard(), turn: "w", castling: "KQkq", ep: null, halfmove: 0, fullmove: 1 });
 }
@@ -206,10 +197,6 @@ function checkAnswer(round, kind, value) {
   return normalizeAnswer(value) === normalizeAnswer(round.answer);
 }
 
-/**
- * Apply one player action. Returns feedback for the mover plus the updated
- * record; throws GameError for anything not allowed.
- */
 export function playGameTurn(record, userId, payload = {}, now = Date.now()) {
   const slot = slotOf(record, userId);
   if (!slot) throw new GameError("You are not in this game.", 403);
@@ -230,7 +217,6 @@ export function playGameTurn(record, userId, payload = {}, now = Date.now()) {
     record.turn = opponentSlot(slot);
     record.updatedAt = now;
     if (status.over) {
-      // The host always plays white, so a colour maps straight onto a slot.
       if (status.result === "checkmate") finish(record, { winner: status.winner === "w" ? "host" : "guest", reason: "checkmate" }, now);
       else finish(record, { winner: "", reason: status.result }, now);
     }
@@ -259,7 +245,6 @@ export function playGameTurn(record, userId, payload = {}, now = Date.now()) {
   return { record, feedback };
 }
 
-/** Everything one viewer may see. Answers for future rounds never leave here. */
 export function publicGame(record, userId) {
   const slot = slotOf(record, userId);
   const base = {
@@ -283,8 +268,6 @@ export function publicGame(record, userId) {
       round: null,
     };
   }
-  // The open question is only sent to the student whose turn it is, so the
-  // waiting player cannot read ahead.
   const round = record.status === "active" && record.turn === slot ? publicRound(record, record.index) : null;
   return {
     ...base,
@@ -295,7 +278,6 @@ export function publicGame(record, userId) {
   };
 }
 
-/** A calm, readable summary of a finished game for the result card. */
 export function gameResultText(record) {
   if (!record.result) return "In progress";
   const { winner, reason } = record.result;

@@ -1,4 +1,3 @@
-/** Clearly labelled, extractive answers from outside the student's books. */
 import { retrieve } from "./retrieval.js?v=124";
 import { linkTopic, searchTopic } from "./conversation.js?v=124";
 import { salientSentences, splitSentences, tokenize } from "./text.js?v=124";
@@ -11,11 +10,6 @@ function quoteFrom(text, query, { opening = false, limit = 2, maxChars = 600 } =
   return truncate(quote, maxChars);
 }
 
-/**
- * A question with several parts ("who won in 1994 and who was runner-up?")
- * needs a sentence for each part, not two sentences for the whole string.
- * Returns "" when the question is a single ask, so callers can stay simple.
- */
 export function questionParts(query = "") {
   const parts = String(query)
     .split(/\?|;|\band\b|\balso\b|\bplus\b|،|؟/i)
@@ -24,7 +18,6 @@ export function questionParts(query = "") {
   return parts.length > 1 ? parts.slice(0, 3) : [];
 }
 
-/** Quote one sentence for each part of a multi-part question, without repeats. */
 function quotePerPart(text, query, maxChars = 900) {
   const parts = questionParts(query);
   if (!parts.length) return "";
@@ -43,17 +36,8 @@ function quotePerPart(text, query, maxChars = 900) {
   return truncate(picks.join(" ").replace(/\s+/g, " ").trim(), maxChars);
 }
 
-/**
- * Compose an outside-the-books answer from real source text.
- *
- * Results that the server could read carry a `passage`; encyclopedic results
- * carry a long snippet. Either is quoted with a [W1]-style label so the student
- * can see exactly which sentence came from which source. Results with no topic
- * overlap are dropped rather than presented as an answer.
- */
 export function composeWebAnswer({ query = "", results = [], provider = "Web search", providers = [] } = {}) {
   const words = new Set(tokenize(searchTopic(query)));
-  // Multi-part questions also match a source that only covers one of the parts.
   for (const part of questionParts(query)) for (const word of tokenize(part)) words.add(word);
   const sourceLabel = [...new Set(providers.length ? providers : [provider])].filter(Boolean).join(" + ") || "Web search";
   const relevant = results.filter((result) => {
@@ -66,7 +50,6 @@ export function composeWebAnswer({ query = "", results = [], provider = "Web sea
   if (!relevant.length) return null;
   const lines = relevant.map((result, index) => {
     const body = String(result.passage || result.snippet || "").trim();
-    // The first source carries the detail; the others add a second angle.
     const quote = (index === 0 && quotePerPart(body, query))
       || quoteFrom(body, query, index === 0
         ? { opening: !result.passage, limit: 3, maxChars: 900 }
@@ -92,13 +75,8 @@ export function composeWebAnswer({ query = "", results = [], provider = "Web sea
   };
 }
 
-/** Alias used by newer call sites: the same labelled outside-source answer. */
 export const composeOutsideAnswer = composeWebAnswer;
 
-/**
- * A supplied link is searched separately from the library. A PDF retains its
- * real page numbers; webpages do not get made-up page citations.
- */
 export function composeLinkAnswer({ query = "", resource, index } = {}) {
   if (!resource?.pages?.length || !resource.url) throw new Error("That link has no readable text.");
   const topic = linkTopic(query);

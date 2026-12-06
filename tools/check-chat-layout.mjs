@@ -1,13 +1,8 @@
-// Optional rendered-layout gate. Install puppeteer-core and @sparticuz/chromium
-// outside the repository, then set PUPPETEER_MODULE and CHROMIUM_MODULE to their
-// entry-point file URLs. CHAT_URL defaults to the local development server.
 import assert from "node:assert/strict";
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || "puppeteer-core");
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || "@sparticuz/chromium");
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: "shell" });
 try {
-  // Judge instructions have three grid items (number, title, explanation).
-  // Assert actual placement so prose cannot silently land in the number track.
   const judge = await browser.newPage();
   for (const width of [390, 768, 1024, 1366]) {
     await judge.setViewport({ width, height: 900 });
@@ -33,7 +28,6 @@ try {
     await page.waitForFunction(() => !document.querySelector("#gate-guest-button")?.disabled);
     await page.click("#gate-guest-button");
     await page.waitForFunction(() => document.body.dataset.view === "start" || document.body.dataset.view === "ask");
-    // End the optional tour; do not depend on a returning user's storage.
     await page.evaluate(() => document.querySelector("#first-run-skip")?.click());
     await page.evaluate(() => document.querySelector('.start-tools [data-view="ask"]')?.click());
     await page.waitForFunction(() => document.querySelector("#view-ask")?.getBoundingClientRect().height > 0);

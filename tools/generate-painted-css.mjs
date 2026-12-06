@@ -1,24 +1,3 @@
-#!/usr/bin/env node
-/**
- * Generate `styles-painted.css` from `js/theme-paint.js`.
- *
- *   node tools/generate-painted-css.mjs           # write the stylesheet
- *   node tools/generate-painted-css.mjs --check   # fail if it is stale
- *
- * Why a generator: each painted theme is a dozen tokens plus a plate plus a glass
- * alpha, and there are seven of them. Written by hand, the eighth theme is where
- * someone forgets `color-scheme` or pastes the wrong plate, and nothing fails
- * until a student reports that the paper theme has a white scrollbar. Generated
- * from one data file, the theme list and the stylesheet cannot disagree — and the
- * test suite runs this with `--check`, so a hand edit to the CSS is a build error
- * with an instruction in it.
- *
- * The glass is the interesting part. A frosted panel is the surface colour at an
- * alpha over the painting; text has to clear 4.5:1 against the *composited*
- * result on the brightest role of the plate it will sit on, not against the
- * surface colour. That calculation is done here, per theme, and the derivation is
- * printed with the file so the numbers are inspectable.
- */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -34,7 +13,6 @@ const rgba = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${Number(alpha).toFixed(2)})`;
 };
 
-/** The plate's three measured roles, or a sane fallback if it has no report. */
 function roles(plate) {
   try {
     const report = JSON.parse(readFileSync(path.join(REPO, "assets", "paint", `${plate}.palette.json`), "utf8"));
@@ -44,13 +22,6 @@ function roles(plate) {
   }
 }
 
-/**
- * The worst contrast a theme's ink takes through its own glass.
- *
- * The panel is `surface` at `alpha` over each role of the plate; the ink is then
- * compared with that composite. The lowest number is what the theme actually
- * guarantees, so it is the one written into the file and checked by the test.
- */
 function floorAt(theme, alpha) {
   const panel = (surface) => composite(`${theme.surface}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`, surface);
   return roles(theme.plate)
@@ -58,14 +29,6 @@ function floorAt(theme, alpha) {
     .reduce((worst, ratio) => Math.min(worst, ratio), Infinity);
 }
 
-/**
- * The alpha a theme actually needs.
- *
- * The declared alpha is the designer's intent — how much painting should show
- * through. If that would leave the theme's own ink under 4.5:1 on the brightest
- * role of its plate, the glass thickens until it clears, and if it cannot clear
- * even at 92% the build stops: a theme nobody can read is not a theme.
- */
 export function tunedGlass(theme) {
   const wanted = theme.glass;
   for (let alpha = wanted; alpha <= 0.921; alpha += 0.02) {

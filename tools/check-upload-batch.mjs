@@ -1,4 +1,3 @@
-// Rendered local tablet/mobile regression; no real accounts or provider keys.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');

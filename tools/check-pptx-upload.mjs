@@ -1,4 +1,3 @@
-// Real local PowerPoint import through the Library form and persisted index.
 import assert from 'node:assert/strict';
 import {zipSync,strToU8} from '../vendor/fflate/fflate.js';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');

@@ -1,4 +1,3 @@
-// Optional Chromium gate. Supply external browser module URLs as in check-study-start.
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
 import assert from 'node:assert/strict';
@@ -16,7 +15,6 @@ try {
       const timer = setTimeout(() => { worker.terminate(); reject(new Error('Real runtime worker failed to answer')); }, 15000);
       worker.onerror = event => { clearTimeout(timer); worker.terminate(); reject(new Error(event.message)); };
       worker.onmessage = ({ data }) => { clearTimeout(timer); worker.terminate(); resolve(data); };
-      // Cache status imports the real runtime but does not download model weights.
       worker.postMessage({ id: 1, type: 'status', payload: { modelId: DEFAULT_LOCAL_MODEL_ID } });
     });
   });

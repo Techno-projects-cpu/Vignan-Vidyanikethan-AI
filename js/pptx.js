@@ -1,4 +1,3 @@
-/** Inert, bounded PowerPoint text extraction; never renders slides or follows URLs. */
 import {unzipSync} from '../vendor/fflate/fflate.js';
 const LIMIT=8*1024*1024;
 function decode(text){
@@ -41,7 +40,5 @@ export function extractPptx(bytes){
   pages.push(text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim());
  }
  if(!pages.some(Boolean))throw new Error('This PPTX has no readable slide text. Export image-only slides with OCR first.');
- // Existing text ingestion preserves explicit page markers, so citations follow
- // presentation order (not ZIP order or slide filename numbering).
  return {kind:'pptx',text:pages.map((text,i)=>`[[page:${i+1}]]\n${text}`).join('\n\n')};
 }

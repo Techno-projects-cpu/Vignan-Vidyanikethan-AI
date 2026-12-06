@@ -1,5 +1,3 @@
-/* Offline service worker for Vignan Vidyanikethan AI, release 2.2.0.
- * Versioned modules prevent an older active worker mixing code across releases. */
 
 const CACHE_NAME = "vignan-vidyanikethan-ai-v124";
 const CORE = [
@@ -158,17 +156,11 @@ self.addEventListener("install", (event) => {
           }
         }
       } catch {
-        // The core shell is enough to keep the app usable.
       }
-      // Do not replace a working worker with an incomplete application module
-      // graph after a flaky deployment. Keep the previous installed release.
       const essential = CORE.filter(url => url === "./" || url === "./index.html" || /\.(?:js|mjs|css)(?:\?|$)/.test(url));
       for (const url of essential) {
         if (!(await cache.match(url))) throw new Error("Incomplete app cache; keeping the previous release.");
       }
-      // A release is not an offer. The new worker takes over at once, the page
-      // reloads itself (js/updates.js), and the student gets the new version
-      // whether or not they ever opened Settings.
       await self.skipWaiting();
     })(),
   );
@@ -184,7 +176,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Cache access is an enhancement, not a prerequisite for a network response.
 async function availableCache() {
   try { return await caches.open(CACHE_NAME); } catch { return null; }
 }
@@ -193,7 +184,7 @@ async function cachedResponse(cache, request) {
 }
 function storeResponse(cache, request, response) {
   if (!cache || !response.ok || /(?:^|,)\s*(?:no-store|private)\b/i.test(response.headers.get("Cache-Control") || "")) return;
-  try { cache.put(request, response.clone()).catch(() => {}); } catch { /* blocked/quota-limited cache */ }
+  try { cache.put(request, response.clone()).catch(() => {}); } catch {   }
 }
 
 async function networkFirst(request) {
@@ -238,7 +229,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(typeof request === "string" ? request : request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
-  // Operator/account responses must never enter the public app-shell cache.
   if (/^\/(?:admin|setup)(?:\/|$|\.html$)/.test(url.pathname)) return;
   if (request.mode === "navigate") event.respondWith(networkFirst(request));
   else event.respondWith(cacheFirst(request));

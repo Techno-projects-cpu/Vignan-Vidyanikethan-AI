@@ -1,4 +1,3 @@
-// Rendered feature regression; local IndexedDB fixture, no AI credentials/calls.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
@@ -19,7 +18,6 @@ try{
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'upload-pdf');
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>document.querySelector('#command-overlay').hidden);
- // Seed a saved local book with deliberately non-contiguous page labels.
  await page.evaluate(async()=>{
   const db=await import('/js/db.js');const {buildBookIndex}=await import('/js/retrieval.js');
   await db.saveBookIndex(buildBookIndex({id:'workspace-book',title:'Workspace physics notes',subject:'Physics'},[{page:12,text:'Motion is a change in position over time. Speed describes how far an object travels during a measured interval. We can compare journeys using distances and durations.'},{page:14,text:'Forces can change how an object moves. A push or pull may change speed or direction. Balanced forces do not change the velocity of a moving object.'}]));

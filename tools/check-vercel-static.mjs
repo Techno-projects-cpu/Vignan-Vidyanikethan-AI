@@ -1,4 +1,3 @@
-/** Local built-output regression for configured Vercel rewrites, not a live CDN test. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';

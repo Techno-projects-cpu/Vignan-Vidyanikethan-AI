@@ -1,4 +1,3 @@
-// Real Chromium IndexedDB: a mid-write DataCloneError must roll back all stores.
 import assert from 'node:assert/strict';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
 const {default:chromium}=await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium');

@@ -1,15 +1,9 @@
 import { withNetworkDeadline } from "./util.js?v=124";
-/**
- * Classify untrusted local and downloaded files before indexing. Nothing here
- * runs uploaded content, opens archives, or inserts HTML into the document.
- */
-// Decimal MB: the whole transfer never exceeds 50,000,000 bytes.
 export const MAX_UPLOAD_BYTES = 50_000_000;
 export const MAX_UPLOAD_BOOKS = 10;
 export const MAX_PDF_BYTES = MAX_UPLOAD_BYTES;
 export const MAX_TEXT_BYTES = MAX_UPLOAD_BYTES;
 
-/** Validate the ENTIRE batch before any file is read or saved. */
 export function validateUploadBatch(input = []) {
   const files = Array.from(input);
   if (!files.length) throw new Error("Choose at least one PDF or readable text file.");
@@ -24,7 +18,6 @@ export function validateUploadBatch(input = []) {
   return { files, bytes };
 }
 
-/** Sequential processing bounds peak memory; retain failures for a safe retry. */
 export async function processUploadBatch(files, ingest, onProgress = () => {}) {
   const batch = validateUploadBatch(files);
   const saved = [], failed = [];
@@ -32,14 +25,12 @@ export async function processUploadBatch(files, ingest, onProgress = () => {}) {
     onProgress({file, current:index + 1,total:batch.files.length});
     try { saved.push(await ingest(file, index)); }
     catch(error) { failed.push({file, message:error?.message || "Could not import this file."}); }
-    // Let the browser paint between books rather than freezing the whole queue.
     await new Promise(resolve => setTimeout(resolve, 0));
   }
   return {saved, failed};
 }
 export const MAX_REMOTE_BYTES = 12 * 1024 * 1024;
 
-// Textual scripts are excluded too: students may import notes, not programs.
 const BLOCKED_EXTENSIONS = new Set(`exe com dll sys scr msi msp app apk aab bat cmd ps1 psm1 sh bash zsh fish py pyw js mjs cjs jse vbs vbe wsf hta jar class wasm so dylib bin elf o a deb rpm dmg iso img zip zipx 7z rar tar gz tgz bz bz2 tbz tbz2 xz txz zst lz lz4 cab ar xlsx odt ods odp epub svg`.split(" "));
 const BLOCKED_MIME = /^(?:application\/(?:zip|x-zip-compressed|gzip|x-gzip|x-7z-compressed|vnd\.rar|x-rar-compressed|x-tar|x-bzip2|x-xz|x-executable|x-dosexec|x-msdownload|x-msdos-program|x-sh|javascript|wasm|java-archive)|text\/(?:javascript|x-shellscript)|image\/svg\+xml)$/i;
 
@@ -58,13 +49,13 @@ function starts(bytes, signature) {
 
 function looksLikeBlockedBinary(bytes) {
   return [
-    [0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06], [0x50, 0x4b, 0x07, 0x08], // ZIP, incl. empty/spanned
-    [0x1f, 0x8b], [0x42, 0x5a, 0x68], [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], // gzip, bzip2, xz
-    [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], // 7z, RAR
-    [0x28, 0xb5, 0x2f, 0xfd], [0x04, 0x22, 0x4d, 0x18], // zstd, lz4
-    [0x7f, 0x45, 0x4c, 0x46], [0x4d, 0x5a], [0x00, 0x61, 0x73, 0x6d], // ELF, PE, wasm
-    [0xfe, 0xed, 0xfa, 0xce], [0xce, 0xfa, 0xed, 0xfe], [0xfe, 0xed, 0xfa, 0xcf], [0xcf, 0xfa, 0xed, 0xfe], // Mach-O
-    [0x21, 0x3c, 0x61, 0x72, 0x63, 0x68, 0x3e, 0x0a], // ar archive
+    [0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06], [0x50, 0x4b, 0x07, 0x08],
+    [0x1f, 0x8b], [0x42, 0x5a, 0x68], [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00],
+    [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07],
+    [0x28, 0xb5, 0x2f, 0xfd], [0x04, 0x22, 0x4d, 0x18],
+    [0x7f, 0x45, 0x4c, 0x46], [0x4d, 0x5a], [0x00, 0x61, 0x73, 0x6d],
+    [0xfe, 0xed, 0xfa, 0xce], [0xce, 0xfa, 0xed, 0xfe], [0xfe, 0xed, 0xfa, 0xcf], [0xcf, 0xfa, 0xed, 0xfe],
+    [0x21, 0x3c, 0x61, 0x72, 0x63, 0x68, 0x3e, 0x0a],
   ].some((signature) => starts(bytes, signature));
 }
 
@@ -76,7 +67,6 @@ function decodeText(bytes) {
   try { text = new TextDecoder(encoding, { fatal: true }).decode(bytes); }
   catch { throw new Error("This is not readable UTF-8 or UTF-16 text. Export it as text or PDF and try again."); }
   if (/^[\uFEFF\s]*#!/.test(text)) throw new Error("Executable scripts are not accepted. Use a PDF or plain notes instead.");
-  // Do not index arbitrary binary files merely because they decode as UTF-8.
   if (/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/.test(text)) {
     throw new Error("That file contains binary or non-text data. Use a PDF or readable text file.");
   }
@@ -99,11 +89,6 @@ function decodeEntities(text) {
   });
 }
 
-/**
- * Linear, inert HTML-to-text conversion. It does not construct a DOM: even
- * tracking images, iframes, forms, scripts and active attributes cannot load
- * or run. This is intentionally an excerpt, not a full browser renderer.
- */
 export function extractHtmlText(html) {
   const input = String(html || "");
   const titleMatch = input.match(/<title\b[^>]*>([\s\S]{0,500}?)<\/title\s*>/i);
@@ -144,7 +129,6 @@ export function extractHtmlText(html) {
   return { title, text };
 }
 
-/** Return a PDF classification or decoded plain text. Files are never executed. */
 export function inspectFileBytes(input, { name = "notes", mime = "" } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const cleanName = checkFileName(name, mime);

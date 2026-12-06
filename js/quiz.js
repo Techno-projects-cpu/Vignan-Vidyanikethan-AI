@@ -1,10 +1,3 @@
-/**
- * Offline quiz writer and honest grader.
- *
- * Questions are generated from retrieved textbook sentences. Every question
- * stores the source page and the exact sentence it came from, so the evaluation
- * can show the student what to revise instead of just a score.
- */
 
 import { questionCopy } from "./question-copy.js?v=124";
 import { hashFeature } from "./vector.js?v=124";
@@ -56,7 +49,6 @@ function wordsWithCase(sentence) {
   return sentence.match(/[\p{L}\p{M}][\p{L}\p{M}-]{2,}/gu) || [];
 }
 
-/** Pick a meaningful term or short phrase from a sentence to blank out. */
 export function pickBlankPhrase(sentence, difficulty = "medium") {
   const words = wordsWithCase(sentence).filter((word) => {
     const lower = word.toLowerCase();
@@ -191,7 +183,6 @@ function buildQuestion({ candidate, type, difficulty, distractorPool, index, phr
     if (distractors.length >= 3) break;
     if (normalizeAnswer(option) !== normalizeAnswer(correct) && !distractors.some((value) => normalizeAnswer(value) === normalizeAnswer(option))) distractors.push(option);
   }
-  // Full statements test recognition of a claim, not completion of a blank.
   const statements = [sentence, ...distractors.map(term => sentence.replace(new RegExp(escapeRegExp(phrase), "i"), term))];
   const options = seededShuffle(statements, `${sentence}-options-${index}`);
   return {
@@ -204,7 +195,6 @@ function buildQuestion({ candidate, type, difficulty, distractorPool, index, phr
   };
 }
 
-/** Reject malformed or completion-only AI output rather than mislabelling it. */
 export function validateQuizQuestions(questions, requestedType = "mix", count = 5) {
   const valid = questions.filter(q => {
     if (!q || !["mcq", "fill", "short"].includes(q.type) || typeof q.prompt !== "string" || !q.prompt.trim()) return false;
@@ -222,8 +212,6 @@ export function prepareQuestions(questions = []) {
   return questions.map((question, index) => ({
     id: question.id || uid("q"),
     index,
-    // Exam practice tags survive preparation: marking needs to know which
-    // subject a question belongs to, not just which chapter it came from.
     ...(question.examId ? { examId: String(question.examId) } : {}),
     ...(question.subjectId ? { subjectId: String(question.subjectId) } : {}),
     ...(question.chapter ? { chapter: String(question.chapter) } : {}),
@@ -289,8 +277,6 @@ export function generateQuiz({
     const requestedType = cycle[index % cycle.length];
     let candidateIndex = -1;
     let selectedPhrase = "";
-    // Prefer a fresh sentence AND a fresh answer so a quiz does not repeat the
-    // same blank five times.
     for (let position = 0; position < candidates.length; position += 1) {
       const candidate = candidates[position];
       const key = normalizeAnswer(candidate.sentence).slice(0, 90);
@@ -371,7 +357,6 @@ function gradeShort(question, submitted) {
   return 0;
 }
 
-/** Recalculate totals after an external AI grader adjusts short-answer awards. */
 export function recomputeResult(result) {
   const perQuestion = result.perQuestion || [];
   const score = perQuestion.reduce((total, item) => total + clamp(Number(item.awarded) || 0, 0, 1), 0);

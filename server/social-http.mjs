@@ -1,11 +1,4 @@
 import { DebateError } from "./debate-rooms.mjs";
-/**
- * HTTP routes for the social layer.
- *
- * The router is handed the pieces it needs (session lookup, account lookup,
- * JSON helpers, rate limiter) so it reuses the exact same authentication and
- * CSRF path as the rest of the site instead of inventing a second one.
- */
 
 import { SocialError } from "./social.mjs";
 import { isMissingTable } from "./social-store.mjs";
@@ -18,17 +11,8 @@ const SETUP_MESSAGE =
 const OUTAGE_MESSAGE =
   "Friends, chat and games could not reach the account database just now. Please try again in a minute.";
 
-/**
- * Turn an unexpected store failure into one honest sentence.
- *
- * Without this, any PostgREST/disk error escaped to the top-level handler and a
- * student saw only "the server could not complete the request", which says
- * nothing about what to fix. The detail is logged once per distinct cause so a
- * Render log still has the full picture.
- */
 function failure(error, scope) {
   if (error instanceof SocialError || error instanceof DebateError) return error;
-  // A nickname clash is the student's to fix, not an outage.
   if (String(error?.code || "") === "23505" && String(error?.table || "").includes("social_profiles")) {
     return new SocialError("That nickname is already used by another student in Friends. Change your name in Progress, then try again.", 409);
   }
@@ -140,7 +124,6 @@ export function createSocialRouter({ service, debateService, accounts, accountsB
     if (apiPath === "/api/social/people" && method === "GET") {
       if (!limited(request, response, `social-people:${user.id}`, 40, 60_000)) return true;
       const term = String(url.searchParams.get("q") || "").trim();
-      // No query = "show me classmates I could add", so the screen is never empty.
       if (!term) {
         json(request, response, { people: await service.suggestions(user), suggested: true });
         return true;

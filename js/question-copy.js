@@ -1,11 +1,3 @@
-/**
- * Question scaffolding for the offline quiz and flashcard writers.
- *
- * The questions themselves always come from the student's own book text; only
- * these four short instructions are localised, so a Tamil or Japanese student
- * does not get an English "Fill in the blank" in the middle of their deck.
- * `en` is the fallback for any language a key is missing from.
- */
 
 export const QUESTION_COPY = {
   en: { statement: "Which statement matches the textbook evidence?", fill: "Fill in the blank", choose: "Choose the word or phrase that completes this textbook statement", whatIs: "What is “{subject}”?", complete: "Complete the sentence" },
@@ -43,7 +35,6 @@ export const QUESTION_COPY = {
   sw: { statement: "Ni kauli gani inayolingana na taarifa za kitabu?", fill: "Jaza nafasi", choose: "Chagua neno au kifungu kinachokamilisha sentensi hii ya kitabu", whatIs: "“{subject}” ni nini?", complete: "Kamilisha sentensi" },
 };
 
-/** Safe getter with English fallback and a placeholder note for the subject. */
 export function questionCopy(language = "en") {
   const chosen = QUESTION_COPY[language] || QUESTION_COPY.en;
   return { ...QUESTION_COPY.en, ...chosen };

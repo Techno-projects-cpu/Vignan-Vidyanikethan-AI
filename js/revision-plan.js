@@ -1,32 +1,10 @@
-/**
- * "Revise today": one small, honest plan built from what the student already has.
- *
- * No new data and no guessing. Three inputs, in this order of urgency:
- *   1. flashcards that are due (spaced repetition already knows the schedule),
- *   2. topics the last quizzes were weakest on,
- *   3. a first step when there is no history at all.
- *
- * The plan is deliberately short — at most three steps — because a long list is
- * the reason revision plans get ignored. It also names the reason for each step,
- * so a student can see why it is being suggested.
- */
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-/** Minutes, rounded to something a student can plan around. */
 function estimate(minutes) {
   return clamp(Math.round(minutes / 5) * 5, 5, 45);
 }
 
-/**
- * @param {object} input
- * @param {Array<{topic:string, percent:number, total:number}>} input.mastery weakest-first
- * @param {number} input.dueCards
- * @param {number} input.totalCards
- * @param {Array<object>} input.history recent quiz results, newest first
- * @param {number} input.streak
- * @param {string} input.today ISO day
- */
 export function buildRevisionPlan({
   mastery = [],
   dueCards = 0,
@@ -114,7 +92,6 @@ export function buildRevisionPlan({
   };
 }
 
-/** Plain text for copying into a planner or a class notebook. */
 export function revisionPlanText(plan = {}) {
   const lines = [`Today's revision${plan.today ? ` (${plan.today})` : ""}`, plan.headline || ""];
   for (const step of plan.steps || []) {

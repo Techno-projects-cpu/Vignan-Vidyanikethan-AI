@@ -1,11 +1,4 @@
 import { initSoloPlay } from "./solo-play-ui.js?v=124";
-/**
- * Play: chess and three academic duels, with friends or a random classmate.
- *
- * The board and the questions are drawn from server data; the chess rules come
- * from the shared engine so legal moves can be highlighted without trusting
- * the client for anything the server also checks.
- */
 
 import * as ui from "./ui.js?v=124";
 import { legalMoves } from "./chess.js?v=124";
@@ -53,8 +46,6 @@ function arenaRoot() {
 function panelRoot() {
   return $("#play-panel");
 }
-
-/* --------------------------------------------------------------- lobby */
 
 function gameCard(meta) {
   const card = ui.element("article", "game-card");
@@ -271,7 +262,6 @@ async function startMatch(kind, friendId) {
   }
 }
 
-/* --------------------------------------------------------------- arena */
 
 function exitArena() {
   play.lobby = true;
@@ -333,7 +323,6 @@ function schedulePoll() {
       return;
     }
     if (game.status === "finished" && play.game?.status === "finished" && play.feedback) {
-      // Keep the final explanation visible until the student leaves.
       renderArena();
       return;
     }
@@ -729,7 +718,6 @@ export function initPlayUI() {
   onSocialChange(() => {
     if (play.lobby) renderPlay();
   });
-  // Returning to the tab should show the opponent's latest move immediately.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || navigator.onLine === false || document.body.dataset.view !== "play" || play.lobby || !play.gameId) return;
     fetchGame().then((game) => {

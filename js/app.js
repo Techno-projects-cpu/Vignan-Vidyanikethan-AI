@@ -1,11 +1,4 @@
 import { initLearningStudio } from "./learning-studio.js?v=124";
-/**
- * Vignan Vidyanikethan AI — application controller.
- *
- * Architecture: local textbook index -> evidence retrieval -> task-based model
- * router (existing AI providers) -> citation UI. The offline extractive engine
- * is the guaranteed fallback. No model is trained in this repository.
- */
 
 import * as db from "./db.js?v=124";
 import { buildBookIndex, retrieveChapter, retrievePreferBooks } from "./retrieval.js?v=124";
@@ -282,15 +275,8 @@ function renderRecoveryStatus(snapshot = recoverySnapshot()) {
 initRecoveryMonitoring();
 subscribeRecovery(renderRecoveryStatus);
 
-/* ------------------------------------------------------------------ init */
 
 
-/**
- * Focus session: read the number the student typed, then block the app.
- *
- * The short buttons fill the field rather than starting straight away, so a
- * student always sees the length before it begins and can correct it.
- */
 function wireFocusSession() {
   const field = $("#focus-minutes");
   const start = $("#focus-start");
@@ -328,12 +314,9 @@ function focusInterruptions(result) {
 
 async function init({ initialUser = null, guest = false, sessionKnown = false } = {}) {
   try {
-    // Local storage and the optional health check run in parallel.
     const healthPromise = serverHealth();
     const stored = await db.getSetting("settings", null);
     state.settings = normalizeSettings(stored || DEFAULT_SETTINGS);
-    // The settings value is the source of truth; the standalone key exists so the
-    // network modules can refuse without importing the settings model.
     setOfflineMode(Boolean(state.settings.offlineMode));
     state.studyProgress = readStudyProgress();
     state.storageMode = await db.getStorageMode();
@@ -345,17 +328,8 @@ async function init({ initialUser = null, guest = false, sessionKnown = false } 
     state.lastAnswer = [...state.messages].reverse().find((message) => message.role === "assistant" && (message.sources?.length || message.webSources?.length)) || {};
     setLanguage(state.settings.language);
     setTheme(state.settings.theme, { save: false });
-    // The mirror is what the first frame already painted, so it is the truth
-    // for this device; the database copy is the backup. Boot must not claim
-    // either as a fresh choice, or the school default could never apply.
     let mirroredStyle = "";
-    try { mirroredStyle = localStorage.getItem(STYLE_MIRROR_KEY) || ""; } catch { /* private mode */ }
-    // One case has to beat the mirror: a device that has been here since before
-    // the painted edition. Its mirror says `minimal` — the old default, written
-    // before the paintings existed — and settings have already moved it forward.
-    // Restoring the mirror there is what kept the whole release invisible: every
-    // screen stayed the same grey app, because the default *was* the one theme
-    // that is not painted.
+    try { mirroredStyle = localStorage.getItem(STYLE_MIRROR_KEY) || ""; } catch {   }
     const restoredOldDefault = (Number(stored?.styleEra) || 0) < STYLE_ERA
       && mirroredStyle === CLASSIC_STYLE && state.settings.style !== CLASSIC_STYLE;
     const bootStyle = isKnownStyle(mirroredStyle) && !restoredOldDefault ? mirroredStyle : state.settings.style;
@@ -366,9 +340,7 @@ async function init({ initialUser = null, guest = false, sessionKnown = false } 
       void saveSettings();
     }
     if (restoredOldDefault) {
-      // Say it once, and name the way back. A restyle you did not ask for is a
-      // surprise; a restyle that explains itself is a feature.
-      try { localStorage.setItem(STYLE_MIRROR_KEY, bootStyle); } catch { /* private mode */ }
+      try { localStorage.setItem(STYLE_MIRROR_KEY, bootStyle); } catch {   }
       void saveSettings();
       setTimeout(() => ui.showToast(
         `Every screen is painted now. The old look is still here: Settings, Style, then ${themeById(CLASSIC_STYLE).name}.`,
@@ -381,8 +353,6 @@ async function init({ initialUser = null, guest = false, sessionKnown = false } 
     await ensureStarterShelf();
     if (!state.messages.length) addWelcomeMessage();
     bindEvents();
-    // The switch and the chip must be right before the first frame, not after a
-    // visit to Settings.
     renderOfflineMode();
     applyLinkedQuestion();
     subscribeLocalAI((snapshot) => {
@@ -425,8 +395,6 @@ async function init({ initialUser = null, guest = false, sessionKnown = false } 
     initLearningStudio({ getSettings: () => state.settings, getUser: () => state.account });
     const requestedView = viewFromUrl(location.href);
     setView(VIEW_META[requestedView] ? requestedView : "start");
-    // The tour starts last, so its first step cannot be contradicted a moment
-    // later by the view in the address bar.
     initTour();
     registerServiceWorker();
     if (state.storageMode === "memory") {
@@ -443,8 +411,6 @@ async function init({ initialUser = null, guest = false, sessionKnown = false } 
 const rebuiltLegacyIndexes = new Map();
 async function reloadIndexes() {
   const loaded = await db.loadAllIndexes();
-  // Retire only the old auto-installed sample. Never delete student uploads,
-  // notes, decks, chat history or quiz results during this migration.
   for (const index of loaded.filter((item) => item.book.demo === true)) {
     try { await db.deleteBook(index.book.id); }
     catch { ui.showToast("The old sample could not be removed from device storage; it is hidden from the library.", "warning"); }
@@ -454,8 +420,6 @@ async function reloadIndexes() {
   for (const id of rebuiltLegacyIndexes.keys()) if (!activeIds.has(id)) rebuiltLegacyIndexes.delete(id);
   state.indexes = stored.map((index) => {
     if (Number(index.book.indexVersion) >= 2 || !index.book.pages?.length) return index;
-    // Rebuild older tokenization without deleting or mutating stored books. If
-    // storage is interrupted, the original textbook and PDF remain untouched.
     let rebuilt = rebuiltLegacyIndexes.get(index.book.id);
     if (!rebuilt) {
       rebuilt = buildBookIndex(index.book, index.book.pages);
@@ -485,42 +449,24 @@ function registerServiceWorker() {
       })
       .catch(() => {});
   } catch {
-    // Service workers are optional; the app still works from a static host.
   }
 }
 
-/**
- * Releases arrive on their own.
- *
- * The worker takes over as soon as it is installed (sw.js) and this reloads the
- * page once — but not while an answer is being written, because a reload would
- * throw away the question the student just asked. There is nothing to press:
- * Settings has no update button, and no banner ever appears.
- */
 function watchForUpdates(registration) {
   startUpdateWatch(registration, {
-    // Two things are worth waiting for, and both are the student's own work:
-    // an answer being written, and a question typed but not yet sent. Neither
-    // is a permission prompt — the reload happens by itself as soon as the box
-    // is empty again.
     shouldWait: () => Boolean(state.askBusy) || Boolean($("#ask-input")?.value.trim()) || Boolean(state.quizSubmitting) || $(".link-import-card")?.dataset.busy === "1" || $("#solo-play")?.dataset.active === "1" || $("#learning-studio")?.dataset.busy === "1" || $("#studio-online")?.dataset.busy === "1" || Boolean($("#online-speech")?.value.trim()) || Boolean($("#essay-draft")?.value.trim() || $("#debate-speech")?.value.trim()) || Boolean($("#debate-transcript")?.children.length),
   });
 }
 
-/** The version row in Settings. Honest, and the only place a release is named. */
 function renderAppVersion() {
   const version = $("#app-version");
   if (version) version.textContent = `Release ${RELEASE}`;
-  // Also in the drawer, so the release can be read without going into Settings.
-  // `RELEASE` comes from this module's own `?v=` query, which the release bump
-  // rewrites with every other file: it cannot drift from the worker.
   const stamp = $("#app-release");
   if (stamp) stamp.textContent = `Release ${RELEASE}`;
   const offline = $("#app-offline-state");
   if (offline && !offline.dataset.checked) offline.textContent = state.settings ? "Checking…" : "—";
 }
 
-/** The "Check offline readiness" button: counts what the worker really stored. */
 async function checkOfflineReadiness({ announce = true } = {}) {
   const node = $("#app-offline-state");
   const report = await runOfflineCheck({ version: RELEASE, critical: CRITICAL_FILES });
@@ -545,8 +491,6 @@ async function checkOfflineReadiness({ announce = true } = {}) {
   return report;
 }
 
-/* ------------------------------------------------------------- navigation */
-
 function setView(view, { skipHistory = false } = {}) {
   if (!VIEW_META[view]) view = "ask";
   if (view !== state.currentView) rememberScroll();
@@ -559,7 +503,6 @@ function setView(view, { skipHistory = false } = {}) {
   $$(".nav-item, .mobile-nav-item, .gg-seg-item").forEach((button) => {
     const active = button.dataset.view === view;
     button.classList.toggle("active", active);
-    // Colour is not an accessible name. Screen readers get the state too.
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
@@ -567,13 +510,10 @@ function setView(view, { skipHistory = false } = {}) {
   $("#view-kicker").textContent = t(meta.kicker);
   $("#view-title").textContent = t(meta.title);
   $("#view-subtitle").textContent = t(meta.subtitle);
-  // The numbered section label, kept in step with the nav order so the header
-  // and the sidebar never disagree about where you are.
   const order = Object.keys(VIEW_META);
   const index = order.indexOf(view) + 1;
   const indexNode = $("#view-index");
   if (indexNode) indexNode.textContent = String(index).padStart(2, "0");
-  // Small screens and the print sheet style themselves from this attribute.
   document.body.dataset.view = view;
   if (!skipHistory) {
     const url = viewUrl(location.href, view);
@@ -602,14 +542,6 @@ function setView(view, { skipHistory = false } = {}) {
   requestAnimationFrame(() => revealVisible());
 }
 
-/**
- * Scroll memory, per screen.
- *
- * The window is the scroll container, so the old `$("#main").scrollTop = 0` did
- * nothing: switching from the bottom of a long Settings page to Ask left the
- * student halfway down a screen they had never seen. Coming back to a screen now
- * returns to where they were, which is what a two-way app should do.
- */
 const scrollMemory = new Map();
 
 function mainScrollTop() {
@@ -625,15 +557,6 @@ function currentScroll() {
   return scroller ? scroller.scrollTop : window.scrollY || 0;
 }
 
-/**
- * Remember where the screen being left was.
- *
- * This has to run *before* `state.currentView` changes. It used to be inside
- * `restoreScroll`, which is called after the switch, so `previous` was already
- * the incoming screen: every switch saved the old page's offset under the new
- * page's name and then scrolled straight back to it — memory that could only
- * ever remember the screen you had just left.
- */
 function rememberScroll() {
   const leaving = state.currentView;
   if (leaving) scrollMemory.set(leaving, currentScroll());
@@ -647,15 +570,11 @@ function restoreScroll(view) {
     else window.scrollTo({ top, left: 0, behavior: "auto" });
   };
   scrollTo();
-  // The view was not laid out yet on the first paint; once it is, put it back.
   requestAnimationFrame(scrollTo);
 }
 
-/* ------------------------------------------------- reading position & keys */
-
 let scrollFrame = 0;
 
-/** One listener, one frame: the scroll path never does work it does not paint. */
 function paintScrollTools() {
   scrollFrame = 0;
   const numbers = windowScrollState(window);
@@ -664,7 +583,6 @@ function paintScrollTools() {
   const track = $("#read-progress");
   if (bar && track) {
     bar.style.transform = `scaleX(${state.fraction})`;
-    // The hairline only belongs on a page you can actually scroll.
     track.classList.toggle("on", state.scrollable && state.fraction > 0.01);
   }
   const top = $("#to-top");
@@ -679,13 +597,6 @@ function queueScrollPaint() {
   scrollFrame = requestAnimationFrame(paintScrollTools);
 }
 
-/**
- * The question box grows with the question.
- *
- * Measured from `scrollHeight` after a reset to `auto` (the only way to read the
- * content's own height), then clamped so a pasted paragraph scrolls instead of
- * eating the screen. The arithmetic is in js/viewport.js and tested there.
- */
 let composerFrame = 0;
 
 function fitComposer() {
@@ -696,8 +607,6 @@ function fitComposer() {
   const styles = getComputedStyle(input);
   const lineHeight = parseFloat(styles.lineHeight) || 24;
   const border = (parseFloat(styles.borderTopWidth) || 0) + (parseFloat(styles.borderBottomWidth) || 0);
-  // The same breakpoint as the stylesheet: eight rows on a desktop, five on a
-  // phone, so the ceiling the script measures is the ceiling the page clamps to.
   const phone = typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches;
   const { height, capped } = fitComposerHeight(
     { scrollHeight: input.scrollHeight, lineHeight, border },
@@ -719,7 +628,6 @@ function backToTop() {
   else window.scrollTo({ top: 0, left: 0, behavior });
 }
 
-/** The sheet lists what SHORTCUTS says, so it can never claim a dead key. */
 function renderShortcuts() {
   const list = $("#shortcuts-list");
   if (!list) return;
@@ -733,16 +641,12 @@ function renderShortcuts() {
   }
 }
 
-/** Where focus was before the sheet opened, so it can be given back. */
 let shortcutReturnFocus = null;
 
 function openShortcuts() {
   const overlay = $("#shortcuts-overlay");
   if (!overlay) return;
   renderShortcuts();
-  // The element itself, not a check against the global element constructor:
-  // that name does not exist everywhere this app runs, and a <body> is not a
-  // useful place to return focus to.
   const active = document.activeElement;
   shortcutReturnFocus = active && active !== document.body && typeof active.focus === "function" ? active : null;
   overlay.hidden = false;
@@ -757,9 +661,6 @@ function closeShortcuts() {
   overlay.hidden = true;
   overlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("shortcuts-open");
-  // Focus goes back where it came from. Without this a keyboard user who
-  // pressed "?" and Escape was left with no focus ring and no idea where they
-  // were, and the next Tab started from the top of the document.
   const target = shortcutReturnFocus;
   shortcutReturnFocus = null;
   if (target?.isConnected) target.focus({ preventScroll: true });
@@ -767,7 +668,6 @@ function closeShortcuts() {
   return true;
 }
 
-/** Tab and Shift+Tab stay inside the open sheet. */
 function trapShortcutsFocus(event) {
   const panel = $(".shortcuts-panel");
   if (!panel || event.key !== "Tab") return;
@@ -779,13 +679,6 @@ function trapShortcutsFocus(event) {
   }
 }
 
-/**
- * Keyboard shortcuts.
- *
- * "/" and "?" are the two everyone tries, and both are only useful if they do
- * not fire while a student is typing — that check is in js/viewport.js, tested
- * there. Escape closes whatever is open, in the order a person would expect.
- */
 function initShortcuts() {
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented) return;
@@ -822,14 +715,6 @@ function initShortcuts() {
   paintScrollTools();
 }
 
-/**
- * The "Continuing: …" line above the question box.
- *
- * Context that is invisible is indistinguishable from context that is wrong, so
- * when a follow-up is typed the app names the topic it will read it against.
- * It is written with textContent, so a question full of angle brackets cannot
- * become markup.
- */
 function syncContextChip() {
   const chip = $("#composer-context");
   const input = $("#ask-input");
@@ -839,20 +724,8 @@ function syncContextChip() {
   chip.hidden = !label;
 }
 
-/* ------------------------------------------------------------ code practice */
-
-/**
- * Code practice: twelve lessons, an explainer and a prediction check.
- *
- * The arithmetic is in js/code-mode.js and is unit-tested. This section is the
- * screen: which language, which lesson, and what to do with the answer. It is
- * the only part of the app that shows code, so it is also the only place where
- * a monospaced block is the right answer to a design question.
- */
-
 const CODE_READ_KEY = "vignan.code.read";
 
-/** The lessons this device has opened, so progress is visible on the list. */
 function codeReadSet() {
   try {
     const parsed = JSON.parse(localStorage.getItem(CODE_READ_KEY) || "[]");
@@ -866,7 +739,7 @@ function markCodeLessonRead(id) {
   if (!id) return;
   const read = codeReadSet();
   read.add(id);
-  try { localStorage.setItem(CODE_READ_KEY, JSON.stringify([...read].slice(-40))); } catch { /* private mode */ }
+  try { localStorage.setItem(CODE_READ_KEY, JSON.stringify([...read].slice(-40))); } catch {   }
 }
 
 let codeLanguage = "python";
@@ -914,7 +787,6 @@ function renderCodeLessonList() {
   });
 }
 
-/** One code block, as text a student can select and copy. */
 function codeBlock(code) {
   const pre = ui.element("pre", "code-block");
   pre.appendChild(ui.element("code", "", code));
@@ -985,7 +857,6 @@ function renderCode() {
   renderCodeLesson();
 }
 
-/** Read the box, explain it, and show every line. */
 function explainFromInput() {
   const input = $("#code-input");
   const output = $("#code-explanation");
@@ -1015,13 +886,10 @@ function explainFromInput() {
     for (const note of result.notes) list.appendChild(ui.element("li", "", note));
     output.appendChild(list);
   }
-  // The language the rules actually used, so a student is never surprised by an
-  // explanation that assumed the wrong one.
   const named = CODE_LANGUAGES.find((entry) => entry.id === language);
   output.appendChild(ui.element("p", "code-foot", `Read with the ${named ? named.label : "Python"} rules, on this device. Nothing was sent anywhere.`));
 }
 
-/** A tiny program whose output is certain, for the prediction check. */
 const PREDICT_SAMPLE = `a = 5
 b = 3
 print(a * b + 2)
@@ -1084,25 +952,12 @@ function initCodeMode() {
     explainFromInput();
   });
   $("#code-check")?.addEventListener("click", () => checkCodePrediction());
-  // Enter writes a new line here, because a program's output has lines. The
-  // shortcut is Ctrl/Cmd + Enter, and the button is the obvious path.
   $("#code-prediction")?.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     checkCodePrediction();
   });
 }
-
-/* ------------------------------------------------------------ simple shell */
-
-/**
- * One chat, and a logo in the corner.
- *
- * The ten screens are not gone — they are folded behind the logo. This section
- * is the whole navigation of the simple app: a menu, a history sheet, and the
- * "+" beside the question box that adds a textbook, fetches a website, or starts
- * a quiz without ever sending the student to Settings.
- */
 
 let menuReturnFocus = null;
 let installPromptEvent = null;
@@ -1140,7 +995,6 @@ function toggleAppMenu() {
   else closeAppMenu();
 }
 
-/** Who is using the app, in one row at the top of the menu. */
 function renderMenuAccount() {
   const host = $("#app-menu-account");
   if (!host) return;
@@ -1185,7 +1039,6 @@ function renderMenuAccount() {
   host.appendChild(actions);
 }
 
-/** Unread friend requests and messages, copied from the badges that already track them. */
 function renderMenuBadges() {
   for (const kind of ["friends", "chat"]) {
     const source = $(`[data-social-badge="${kind}"]`);
@@ -1199,8 +1052,6 @@ function renderMenuBadges() {
     count.textContent = asked ? String(asked) : "";
   }
 }
-
-/* --- sheets -------------------------------------------------------------- */
 
 function openSheet(id) {
   const sheet = $(`#${id}`);
@@ -1223,12 +1074,6 @@ function closeSheet(id, { restoreFocus = true } = {}) {
   return true;
 }
 
-/**
- * History is what this device actually asked, newest first.
- *
- * It is deliberately not a list of separate conversations: the app keeps one
- * running chat, so pretending otherwise would be a lie in a menu.
- */
 function openHistory() {
   const list = $("#history-list");
   if (!list) return;
@@ -1256,8 +1101,6 @@ function openHistory() {
   openSheet("history-overlay");
 }
 
-/* --- attach: textbook, website, practice --------------------------------- */
-
 function openAttach() {
   $("#attach-link-form").hidden = true;
   openSheet("attach-overlay");
@@ -1270,14 +1113,6 @@ function closeAttach() {
   return closed;
 }
 
-/**
- * A website the student wants to ask about.
- *
- * The reading happens on the server, through the same guarded fetcher the
- * Library uses — the browser never fetches the page itself, so nothing in the
- * app can bypass the private-address and redirect rules. What comes back is
- * labelled as a web source, exactly like any other import.
- */
 async function fetchWebsiteForChat(url) {
   const input = $("#library-url");
   const button = $("#library-url-submit");
@@ -1339,15 +1174,6 @@ function bindAttach() {
   });
 }
 
-/* --- install ------------------------------------------------------------- */
-
-/**
- * The app is a website; what can be installed here is the website.
- *
- * A real APK or EXE is a build step on a machine that has the Android SDK or
- * Tauri installed, not something a static host can hand out — so this sheet
- * says that plainly and gives the two routes a student can actually take today.
- */
 function renderInstallSheet() {
   const steps = $("#install-steps");
   const note = $("#install-note");
@@ -1383,10 +1209,6 @@ window.addEventListener("beforeinstallprompt", (event) => {
   renderInstallSheet();
 });
 
-/**
- * The drawer opens the way a drawer opens on a phone: a finger dragged in from
- * the left edge. Tapping the logo is the same door for anyone using a mouse.
- */
 const EDGE_ZONE = 28;
 const EDGE_THRESHOLD = 48;
 
@@ -1402,13 +1224,6 @@ function initMenuSwipe() {
   });
 }
 
-/**
- * Keep the chat layer the height of the visible window.
- *
- * Without this, opening the keyboard on a phone slides the keyboard over the
- * question box instead of under it. The numbers come from `viewportBox` and
- * are written to two CSS variables the layout already reads.
- */
 function initViewportBox() {
   const viewport = window.visualViewport;
   if (!viewport) return;
@@ -1421,8 +1236,6 @@ function initViewportBox() {
     const root = document.documentElement.style;
     root.setProperty("--vn-viewport-height", box.height);
     root.setProperty("--vn-viewport-offset", box.top);
-    // The Ask screen is anchored with `top`/`bottom`; this is the one number it
-    // needs, and it is zero unless a keyboard is really on screen.
     const editing = document.activeElement?.matches("textarea, input, [contenteditable='true']");
     const keyboard = editing && Math.abs(viewport.scale - 1) < 0.05 ? box.keyboard : 0;
     root.setProperty("--vn-keyboard", `${keyboard}px`);
@@ -1436,10 +1249,6 @@ function initViewportBox() {
 }
 
 async function initSimpleShell() {
-  // A bare element name rather than an id matched nothing here once, so the
-  // logo looked alive and did nothing. The drawer is the only navigation the
-  // app has; a click that silently disappears is the worst bug this screen can
-  // have, and tests/simple-shell.test.mjs now checks the selector itself.
   $("#home-logo")?.addEventListener("click", () => toggleAppMenu());
   initChatScroll();
   initMenuSwipe();
@@ -1462,8 +1271,6 @@ async function initSimpleShell() {
     if (kind === "new-chat") {
       closeAppMenu({ restoreFocus: false });
       setView("ask");
-      // "New chat" throws the conversation away, so it asks first — the menu
-      // also has a plain "Chat" item for coming back without losing anything.
       const asked = hasConversation(state.messages);
       void (async () => {
         if (asked) {
@@ -1497,7 +1304,7 @@ async function initSimpleShell() {
   $("#install-now")?.addEventListener("click", async () => {
     if (!installPromptEvent) return;
     installPromptEvent.prompt();
-    try { await installPromptEvent.userChoice; } catch { /* dismissed */ }
+    try { await installPromptEvent.userChoice; } catch {   }
     installPromptEvent = null;
     $("#install-now").hidden = true;
   });
@@ -1517,8 +1324,6 @@ async function initSimpleShell() {
 
   bindAttach();
 
-  // Tab stays inside whatever is open, so the keyboard cannot end up in a page
-  // the student cannot see. Same rule the shortcuts sheet uses.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
     const open = !$("#app-menu")?.hidden
@@ -1536,7 +1341,6 @@ async function initSimpleShell() {
     }
   });
 
-  // Escape closes the menu first, then a sheet — the order a person expects.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (closeAppMenu()) { event.preventDefault(); return; }
@@ -1559,12 +1363,6 @@ async function initSimpleShell() {
   renderChatStarters();
 }
 
-/**
- * Four ordinary suggestion chips while the conversation is empty.
- *
- * The stacked goal blocks still exist for wide screens and the command menu;
- * this is the same list, shown the way every chat app shows suggestions.
- */
 function renderChatStarters() {
   const host = $("#chat-starters");
   if (!host) return;
@@ -1584,7 +1382,6 @@ function renderChatStarters() {
   }
 }
 
-/** The Sources button only means something once an answer has sources. */
 function syncSourcesToggle() {
   const button = $("#ask-sources-toggle");
   if (!button) return;
@@ -1600,7 +1397,6 @@ function setMode(mode) {
   $$(".mode-chip[data-mode]").forEach((chip) => chip.classList.toggle("active", chip.dataset.mode === mode));
 }
 
-/** Answer length: brief, balanced or a model exam answer. */
 async function setAnswerDepth(depth) {
   state.settings.answerDepth = normalizeDepth(depth || DEFAULT_DEPTH);
   $$(".mode-chip[data-depth]").forEach((chip) => chip.classList.toggle("active", chip.dataset.depth === state.settings.answerDepth));
@@ -1613,8 +1409,6 @@ const THEME_MIRROR_KEY = "vignan.theme";
 
 function setTheme(theme, { save = true } = {}) {
   if (!themeSupportsSwitch(state.settings.style)) {
-    // Three things can call this — the header button, Settings, and a command.
-    // Refusing here means none of them can flip a palette that has no twin.
     if (save) ui.showToast(switchLockedReason(state.settings.style), "info", 3200);
     syncThemeSwitchLock();
     return;
@@ -1623,19 +1417,11 @@ function setTheme(theme, { save = true } = {}) {
   state.settings.theme = theme === "dark" ? "dark" : "light";
   const use = $("#theme-toggle use");
   if (use) use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
-  // The styles mirror to localStorage for the first frame; the theme did not,
-  // so a student who chose dark saw a white flash on every load. Same reason,
-  // same fix, and only for a value this app wrote itself.
-  try { localStorage.setItem(THEME_MIRROR_KEY, theme === "dark" ? "dark" : "light"); } catch { /* private mode */ }
+  try { localStorage.setItem(THEME_MIRROR_KEY, theme === "dark" ? "dark" : "light"); } catch {   }
   syncBrowserChrome();
   if (save) saveSettings();
 }
 
-/**
- * The strip of colour a phone draws above the page is an inline <meta>, so a
- * theme change used to leave a black band on top of a white app (or the other
- * way round) until the next reload. Read the real background and write it back.
- */
 function syncBrowserChrome() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
@@ -1643,22 +1429,9 @@ function syncBrowserChrome() {
   if (background && background !== "rgba(0, 0, 0, 0)") meta.setAttribute("content", background);
 }
 
-/**
- * Apply one of the six looks.
- *
- * The stylesheet reads `data-style` on <html>; "minimal" is the absence of the
- * attribute so the original look is byte-for-byte what it was. The choice is
- * mirrored into localStorage synchronously so the next page load can paint the
- * right colours before the first frame instead of flashing the default.
- */
 const STYLE_MIRROR_KEY = "vignan.style";
 const SCHOOL_STYLE_KEY = "vignan.style.school";
 
-/**
- * Grey out any control that cannot do anything in the current style, and say
- * why in one line. A disabled button with no explanation is a bug from the
- * student's point of view, so the reason travels with it.
- */
 function syncThemeSwitchLock() {
   const style = normalizeStyle(state.settings.style);
   const locked = !themeSupportsSwitch(style);
@@ -1684,29 +1457,15 @@ function syncThemeSwitchLock() {
   }
 }
 
-/**
- * The school's default style, for a device that has never chosen one.
- *
- * Only a device with no saved choice is touched, and the school's value is kept
- * in its own key so a later change by the school still reaches that device.
- */
 function applySchoolDefaultStyle() {
   let chosen = "";
-  try { chosen = localStorage.getItem(STYLE_MIRROR_KEY) || ""; } catch { /* private mode */ }
+  try { chosen = localStorage.getItem(STYLE_MIRROR_KEY) || ""; } catch {   }
   if (isKnownStyle(chosen)) return;
   const school = resolveStyle({ schoolDefault: state.serverHealth?.defaultStyle });
-  try { localStorage.setItem(SCHOOL_STYLE_KEY, school); } catch { /* private mode */ }
+  try { localStorage.setItem(SCHOOL_STYLE_KEY, school); } catch {   }
   if (school !== normalizeStyle(state.settings.style)) applyStyle(school, { save: false, remember: false });
 }
 
-/**
- * Is this a device that should get the glass without the expensive parts of it?
- *
- * Blur is the whole cost of the glass theme and it is per panel, so on a phone
- * with four cores and 3GB of RAM it is the difference between a page and a
- * slideshow. The decision is made once, from what the browser will tell us, and
- * it is deliberately conservative: an unknown device is treated as capable.
- */
 function preferLiteGlass() {
   try {
     const cores = navigator.hardwareConcurrency || 8;
@@ -1718,7 +1477,6 @@ function preferLiteGlass() {
   }
 }
 
-// Background is a separate preference: changing colour/type never discards it.
 function applyBackground() {
   const root = document.documentElement;
   const allowed = ['theme', 'glass', 'none', ...THEMES.filter(t => t.painted).map(t => t.id)];
@@ -1728,42 +1486,31 @@ function applyBackground() {
   root.dataset.artwork = resolved;
   root.dataset.surface = state.settings.solidSurfaces === true ? 'solid' : 'glass';
   root.style.setProperty('--appearance-wall', resolved === 'none' ? 'none' : `url("./assets/${plate ? plate.replace(/^assets\//, '') : 'walls/study-afternoon-wide.webp'}?v=124")`);
-  try { localStorage.setItem('vignan.appearance', JSON.stringify({artwork: resolved, surface: root.dataset.surface, wall: root.style.getPropertyValue('--appearance-wall')})); } catch { /* private mode */ }
+  try { localStorage.setItem('vignan.appearance', JSON.stringify({artwork: resolved, surface: root.dataset.surface, wall: root.style.getPropertyValue('--appearance-wall')})); } catch {   }
 }
 
 function applyStyle(id, { save = true, remember = true } = {}) {
   const style = normalizeStyle(id);
   state.settings.style = style;
   const root = document.documentElement;
-  // Only the classic look is the *absence* of the attribute: it is the base sheet.
-  // Every other style — painted or not — sets it, including the default when the
-  // default is painted.
   if (style === CLASSIC_STYLE) root.removeAttribute("data-style");
   else root.dataset.style = style;
-  // A painted theme is a plate behind frosted glass; every other style is a flat
-  // surface. One attribute switches the whole treatment in styles-painted.css, so
-  // a style that is not painted cannot inherit a painting's ground by accident.
   if (isPaintedStyle(style)) root.dataset.paint = "1";
   else root.removeAttribute("data-paint");
-  // Glass is the only style that has a cheap mode, because it is the only one
-  // whose look depends on a full-screen blur composited per panel.
   if (preferLiteGlass()) root.dataset.lite = "1";
   else root.removeAttribute("data-lite");
-  // Shared CSS frosting needs no SVG lens observers or displacement raster work.
   stopGlass();
   if (remember) {
-    try { localStorage.setItem(STYLE_MIRROR_KEY, style); } catch { /* private mode */ }
+    try { localStorage.setItem(STYLE_MIRROR_KEY, style); } catch {   }
   }
   applyBackground();
   const chip = $("#style-chip");
   if (chip) chip.textContent = themeById(style).name;
   syncThemeSwitchLock();
-  // The palette changed, so the browser's own strip has to follow it.
   requestAnimationFrame(syncBrowserChrome);
   if (save) void saveSettings();
 }
 
-/** One tile per style, each showing its own colours before you commit to it. */
 function renderStyleTiles() {
   const host = $("#style-grid");
   if (!host) return;
@@ -1807,11 +1554,6 @@ function renderStyleTiles() {
     const preview = ui.element("span", `style-preview${theme.painted ? " painted" : ""}`);
     preview.setAttribute("aria-hidden", "true");
     if (theme.plate) {
-      // A painted theme is chosen by its painting, not by three rectangles: the
-      // tile shows the actual plate, and the three swatches become the strip
-      // underneath it, which is what the interface will look like over it. The
-      // tile is 176px wide, so it asks for the 640px twin — seventeen full plates
-      // would be a megabyte spent on thumbnails.
       preview.style.backgroundImage = `url("${theme.plate.replace(/\.webp$/, "")}-640.webp?v=124")`;
     }
     if (theme.glass) {
@@ -1839,14 +1581,6 @@ function renderStyleTiles() {
   }
 }
 
-/**
- * Settings tabs.
- *
- * The page had grown into a long scroll of twelve cards. The cards are tagged with
- * `data-settings-group` in the markup, so the tabs only decide what is visible —
- * nothing moves, nothing is rebuilt, and a card that forgets its tag stays on
- * screen in every tab rather than disappearing.
- */
 const SETTINGS_TABS = ["appearance", "ai", "privacy"];
 
 function setSettingsTab(tab = "appearance") {
@@ -1869,7 +1603,6 @@ function wireSettingsTabs() {
   $$("#settings-tabs .settings-tab").forEach((button) => {
     button.addEventListener("click", () => setSettingsTab(button.dataset.settingsTab));
   });
-  // Arrow keys move between tabs, as a tablist should.
   tabs.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const list = $$("#settings-tabs .settings-tab");
@@ -1885,26 +1618,9 @@ function wireSettingsTabs() {
   setSettingsTab(state.settingsTab || "appearance");
 }
 
-/**
- * The guided tour.
- *
- * Eight steps, one screen each, in the order somebody showing the app would go:
- * ask, then the library behind the answer, then the three ways to practise,
- * then the progress, then the settings. The steps themselves live in
- * `js/tour.js` — as data, with the test suite resolving every selector against
- * the real markup — because the version that used to live here described a
- * product the app had stopped being (five goal blocks that no longer rendered,
- * six styles that no longer existed).
- *
- * It appears once per device, in the corner, and never blocks the app: there is
- * no overlay behind it, so a student can ignore it and start typing. It can be
- * replayed at any time from the menu or with T, which is what matters when the
- * thing is being demonstrated to a room.
- */
 const FIRST_RUN_KEY = "vignan.firstRun.v3";
 let tourTarget = null;
 
-/** Ring the control a step is talking about, and bring it into view. */
 function highlightTourTarget(selector) {
   tourTarget?.classList.remove("tour-target");
   tourTarget = null;
@@ -1916,7 +1632,6 @@ function highlightTourTarget(selector) {
   try {
     element.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   } catch {
-    // An element inside a `display: none` panel has nothing to scroll to yet.
   }
 }
 
@@ -1943,15 +1658,10 @@ function firstRunStep(index) {
   $("#first-run-next").textContent = tourNextLabel(at);
   paintTourDots(at);
   card.hidden = false;
-  // The step goes to its own screen: "look at the Library" while the app shows
-  // something else is half a tour.
   if (VIEW_META[step.view] && state.currentView !== step.view) setView(step.view);
-  // Keep the guide in document flow on its screen, never over a control.
   $(`#view-${step.view}`)?.prepend(card);
   highlightTourTarget(step.target);
   card.scrollIntoView({ block: "start", behavior: "instant" });
-  // Focus lands on the forward button, so Enter advances a step on a stage
-  // without anyone reaching for the mouse.
   requestAnimationFrame(() => $("#first-run-next")?.focus({ preventScroll: true }));
 }
 
@@ -1959,14 +1669,10 @@ function endFirstRun({ returnToStart = false } = {}) {
   const card = $("#first-run");
   if (card) card.hidden = true;
   highlightTourTarget(null);
-  try { localStorage.setItem(FIRST_RUN_KEY, "done"); } catch { /* private mode */ }
-  // Finishing the tour puts the student back where it started, which is the
-  // question box — the whole point of the last eight sentences. Skipping it
-  // leaves them exactly where they were, because they chose to stop there.
+  try { localStorage.setItem(FIRST_RUN_KEY, "done"); } catch {   }
   if (returnToStart && state.currentView !== "start") setView("start");
 }
 
-/** Start (or replay) the tour. Replaying does not need the once-only flag. */
 function startTour() {
   const card = $("#first-run");
   if (!card) return;
@@ -1978,15 +1684,6 @@ function tourOpen() {
   return Boolean(card && !card.hidden);
 }
 
-/**
- * Wire the card once, and decide once whether to show it.
- *
- * The listeners used to be bound inside the "show it" branch, which was fine
- * while the tour could only be seen on the first run. Now that it can be
- * replayed from the menu, the binding has to be unconditional — otherwise the
- * replay shows a card whose buttons do nothing, which is exactly what a
- * demonstration cannot afford.
- */
 function initTour() {
   const card = $("#first-run");
   if (!card) return;
@@ -1998,8 +1695,6 @@ function initTour() {
     if (at >= TOUR_LENGTH - 1) endFirstRun({ returnToStart: true });
     else firstRunStep(at + 1);
   });
-  // Arrows walk the tour, Escape puts it away. Enter is left alone: the step may
-  // be pointing at the question box, and Enter in there sends a question.
   document.addEventListener("keydown", (event) => {
     if (!tourOpen()) return;
     const action = tourKey(event);
@@ -2038,7 +1733,6 @@ function updateOfflineChip() {
   if (label) label.textContent = online ? t("app.online") : t("app.offline");
 }
 
-/** The avatar pinned on the student account, if Friends has loaded it. */
 function socialSeed() {
   const seed = String(socialState()?.data?.self?.avatarSeed || globalThis.__vignanSocialSeed || "");
   return /^p[0-7]$/.test(seed) ? seed : "";
@@ -2069,7 +1763,6 @@ function updateStatus() {
   }
   $("#profile-button")?.classList.toggle("online", Boolean(state.account));
   const connected = isModelConnected(state.settings);
-  // The banner moved to Settings; the guard keeps older caches from throwing.
   $("#connect-banner")?.classList.toggle("hidden", connected || state.settings.disclaimerSeen);
   const health = state.serverHealth;
   const startStatus = $("#start-ai-status");
@@ -2141,22 +1834,6 @@ function renderAll() {
   updateStatus();
 }
 
-/* ------------------------------------------------------- accounts & squad */
-
-/**
- * Bring this device and the account into agreement.
- *
- * Runs whenever a session is established — a fresh login, a page load with a
- * cookie, or returning to a tab. Sending was never the broken half: every quiz
- * already reached the account. Nothing ever read it back, so a second device
- * signed into the same account showed an empty Progress screen while the server
- * held the history. This is the read.
- *
- * Order matters. Upload local results the account has not seen (so a quiz taken
- * offline is not lost when the account is read), then merge the account's own
- * history into the device, then persist. Each step is idempotent: running it
- * twice, or on two devices at once, leaves the same numbers.
- */
 let reconciling = null;
 async function reconcileProgress({ quiet = true } = {}) {
   if (!state.account || !state.authAvailable) return false;
@@ -2164,7 +1841,6 @@ async function reconcileProgress({ quiet = true } = {}) {
   reconciling = (async () => {
     try {
       let account = state.account;
-      // 1. Tell the account about anything it has never heard of.
       const pending = unsyncedResults(state.studyProgress.history, account).slice(0, 25);
       for (const entry of pending) {
         const updated = await syncProgress({
@@ -2178,7 +1854,6 @@ async function reconcileProgress({ quiet = true } = {}) {
         });
         if (updated) account = updated;
       }
-      // 2. Read the account back into this device.
       const merged = mergeServerProgress(state.studyProgress, account);
       if (merged.changed) {
         state.studyProgress = writeStudyProgress(merged.state);
@@ -2191,14 +1866,11 @@ async function reconcileProgress({ quiet = true } = {}) {
           );
         }
       }
-      // 3. Adopt the account's own counters, which see every device.
       if (account) state.account = account;
       renderAccount();
       updateStatus();
       return true;
     } catch {
-      // Sync is best-effort by design: with no network the app keeps working from
-      // this device, and the next session tries again.
       return false;
     } finally {
       reconciling = null;
@@ -2232,7 +1904,6 @@ async function refreshAuth() {
   void refreshLeaderboard();
 }
 
-/** Reflect a successful entry-screen login without reloading the application. */
 export async function setAccountSession(user = null, { guest = false } = {}) {
   state.account = user || null;
   document.dispatchEvent(new Event("vignan:account-changed"));
@@ -2253,13 +1924,10 @@ export async function setAccountSession(user = null, { guest = false } = {}) {
   updateStatus();
   renderAccount();
   renderProgress();
-  // Signing in is exactly the moment a student expects their other device's work
-  // to appear, so the read happens here rather than waiting for a reload.
   if (user) void reconcileProgress({ quiet: false });
   if (state.authAvailable) void refreshLeaderboard();
 }
 
-/** Friends, chat and games share the account session and boot lazily. */
 function initSocialScreens() {
   initFriendsUI();
   initSocialChatUI();
@@ -2480,11 +2148,7 @@ function renderAccount() {
   }
 }
 
-/* ------------------------------------------------------------------- chat */
-
 function addMessage(message, { persist = true } = {}) {
-  // Locally generated actions can finish within one millisecond. Preserve the
-  // user/assistant order when IndexedDB restores messages after a reload.
   const previousTime = Date.parse(state.messages.at(-1)?.createdAt || "") || 0;
   const createdAt = new Date(Math.max(Date.now(), previousTime + 1)).toISOString();
   const full = {
@@ -2581,14 +2245,6 @@ function renderSuggestions() {
   }
 }
 
-/**
- * "Pick up where you left off", and how today is going.
- *
- * Both are read from what this device already stores, so they are honest with the
- * Wi-Fi off. The row hides itself when there is nothing to resume: an empty
- * "recent" strip is worse than no strip, and a first-time student should see the
- * five starting sentences and nothing else competing with them.
- */
 function renderAskRecent() {
   const wrap = $("#ask-continue");
   const row = $("#ask-continue-row");
@@ -2629,13 +2285,6 @@ function renderAskRecent() {
   today.hidden = summary.empty;
 }
 
-/**
- * Starting sentences above the composer.
- *
- * They disappear the moment there is a conversation, because at that point the
- * student already knows what they came for. With an empty library the notes say
- * where the pages will come from instead of pretending everything is ready.
- */
 function renderGoalCards() {
   const host = $("#goal-stack");
   if (!host) return;
@@ -2670,14 +2319,6 @@ function renderGoalCards() {
   });
 }
 
-/**
- * A block either opens an existing tool or asks its question immediately.
- *
- * The question is complete before it is tapped — that is why each one ends by
- * asking for a page — so nothing is left half-written in the composer. The brief
- * colour change is the only confirmation the student gets that the tap landed,
- * so it must not depend on the answer arriving.
- */
 function openGoal(card, element) {
   if (element && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     element.classList.add("goal-card-launching");
@@ -2702,10 +2343,6 @@ function openGoal(card, element) {
   $("#ask-form")?.requestSubmit();
 }
 
-/**
- * A shared link can carry the question: `?ask=…`. It only fills the composer, it
- * never sends, so nothing is asked to a model without the student tapping send.
- */
 function applyLinkedQuestion(search = location.search) {
   const input = $("#ask-input");
   const question = askFromUrl(search);
@@ -2750,8 +2387,6 @@ function renderChat() {
       }
       if (meta.childNodes.length) body.appendChild(meta);
       if (message.suggest?.bookId) {
-        // A refusal that names a page should also be able to open it. One tap
-        // beats the student hunting through Library for the book mentioned.
         const nearest = message.suggest;
         const openNearest = ui.element(
           "button",
@@ -2769,9 +2404,6 @@ function renderChat() {
         copy.type = "button";
         copy.addEventListener("click", () => copyText(formatAnswerForCopy(message), "Answer and citations copied."));
         actions.appendChild(copy);
-        // A cited answer is worth more to the classmate who has the book open
-        // than to the student reading it alone. The card is the answer, the
-        // citation and a link that reopens the question.
         const handOn = ui.element("button", "message-action", "Hand this on");
         handOn.type = "button";
         handOn.setAttribute("aria-label", "Copy this answer, its citation and a link to the question as a study card");
@@ -2784,8 +2416,6 @@ function renderChat() {
           speak.addEventListener("click", () => sayText(message.content, { label: "Reading the answer aloud." }));
           actions.appendChild(speak);
         }
-        // A study sheet is a revision handout: let it leave the app as a file so
-        // it can be printed or pasted into a notebook.
         if (message.studySheet && !message.studySheet.empty) {
           const save = ui.element("button", "message-action", "Save sheet");
           save.type = "button";
@@ -2813,10 +2443,6 @@ function renderChat() {
   }
   renderSuggestions();
   renderGoalCards();
-  // Put the newest answer where the student is already looking. `mode` says
-  // what "latest" means: while the typing hint is up the interesting line is
-  // the bottom of the conversation, and once an answer lands the interesting
-  // thing is the first line of that answer.
   pinChat({ mode: $("#typing")?.classList.contains("hidden") ? "answer" : "latest" });
 }
 
@@ -2826,33 +2452,17 @@ function showTyping(visible) {
   if (label) label.textContent = state.settings.pro ? PRO_TYPING : "Contacting AI — you can stop this request.";
   $("#ask-send").disabled = visible;
   $("#ask-stop").hidden = !visible;
-  // A new question is a deliberate act, so following resumes: the student is
-  // shown the last line of the conversation while the answer is written.
   if (visible) {
     chatPinned = true;
     pinChat({ mode: "latest", force: true });
   } else {
-    // The answer has been written. Pin it: its first line goes to the top of
-    // the reading area, so the student reads the answer, not its conclusion.
     pinChat({ mode: "answer" });
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Keeping the answer on screen                                        */
-/* ------------------------------------------------------------------ */
-
-/**
- * Is the reader following the conversation?
- *
- * True until they scroll up to re-read something. After that the app stops
- * moving the page under them — being yanked to the bottom while reading is as
- * bad as having to hunt for the answer — and offers the jump control instead.
- */
 let chatPinned = true;
 let pinFrame = 0;
 
-/** The newest answer, which is what the reading area is pinned to. */
 function newestAnswer() {
   const log = $("#chat-log");
   if (!log) return null;
@@ -2860,24 +2470,13 @@ function newestAnswer() {
   return answers.length ? answers[answers.length - 1] : log.lastElementChild;
 }
 
-/**
- * Scroll the conversation so the newest answer starts at the top of the reading
- * area, and keep it there while the browser settles the layout.
- *
- * The repeat pass matters: the first call runs before the answer's paragraphs,
- * code blocks and source chips have been measured, so on a long answer it lands
- * short by a few hundred pixels — which is exactly the "scroll down to see the
- * answer" the student complained about. Two frames later the height is final,
- * and a ResizeObserver catches anything later than that (a font arriving, an
- * image, the typing hint collapsing).
- */
 function pinChat({ mode = "answer", force = false } = {}) {
   const log = $("#chat-log");
   if (!log) return;
   const settle = () => {
     const answer = newestAnswer();
     const box = readChatBox(log, answer);
-    if (!box) return;                      // no layout yet: never guess
+    if (!box) return;
     if (mode === "answer" && !force && !chatPinned) {
       syncChatJump();
       return;
@@ -2896,7 +2495,6 @@ function pinChat({ mode = "answer", force = false } = {}) {
   });
 }
 
-/** Show the "latest answer" control only when the answer has drifted away. */
 function syncChatJump() {
   const jump = $("#chat-jump");
   const log = $("#chat-log");
@@ -2907,12 +2505,9 @@ function syncChatJump() {
   log.classList.toggle("is-scrolled-back", stray);
 }
 
-/** Wire the scroll region: follow, or stop following, and keep the pill honest. */
 function initChatScroll() {
   const log = $("#chat-log");
   if (!log) return;
-  // Throttled to a frame: reading a bounding box on every scroll event is how a
-  // conversation starts to feel sticky on a cheap phone.
   let scrollFrame = 0;
   log.addEventListener("scroll", () => {
     if (scrollFrame) return;
@@ -2928,8 +2523,6 @@ function initChatScroll() {
     pinChat({ mode: "answer", force: true });
     $("#ask-input")?.focus({ preventScroll: true });
   });
-  // Late layout — a font, an image, the typing hint going away — is re-pinned
-  // rather than left to move the answer out of view.
   if (typeof ResizeObserver === "function") {
     let guard = false;
     const observer = new ResizeObserver(() => {
@@ -3042,13 +2635,11 @@ async function executeChatAction(intent, history) {
   return { text: "I could not complete that action.", sources: [] };
 }
 
-/** Swap the assistant's name for the Pro Mode voice without touching the answer. */
 function proPersonaMeta(meta = "") {
   const base = String(meta || "").replace(/^Bolt\s*·\s*/, "").replace(/^V\.I\.G\.N\.A\.N\..*?·\s*/, "");
   return base ? `${PRO_NAME} · pro · ${base}` : PRO_META;
 }
 
-/** Live numbers for Pro Mode readouts: real state, never invented. */
 function proStatus() {
   const books = Array.isArray(state.books) ? state.books : [];
   const decks = normalizeDeckCollection(state.studyDecks).decks;
@@ -3139,7 +2730,6 @@ async function handleAsk(event) {
     await withNetworkDeadline(async signal => {
     if (!state.settings.offlineMode && navigator.onLine !== false
       && ["offline", "webllm"].includes(state.settings.routing.answer)) {
-      // Retry a cold-start/failed boot health probe when the student actually asks.
       state.serverHealth = await serverHealth({timeout:8000});
       const hosted = connectHostedDefaults(state.settings, state.serverHealth);
       if (hosted !== state.settings) { state.settings = hosted; await saveSettings(); }
@@ -3153,11 +2743,7 @@ async function handleAsk(event) {
     let answer = null;
     let hits = [];
     const language = state.settings.language;
-    // The easter egg: any sentence in which the student says they are Nezaad
-    // ("I am Nezaad", "this is Nezaad", "main Nezaad hoon") boots Pro Mode.
     if (matchesActivation(query)) {
-      // Boot the easter egg, then answer whatever was asked alongside the
-      // introduction: "I am Nezaad, explain photosynthesis" does both.
       const { question } = splitActivation(query);
       await engageProMode();
       if (!question) {
@@ -3185,17 +2771,12 @@ async function handleAsk(event) {
       renderSources(report);
       return;
     }
-    // A pasted program is not a question about a chapter: it goes to the code
-    // reader, which explains it line by line on this device.
     const pastedCode = !requestedLink && looksLikeCode(query) ? extractCode(query) : "";
     const safety = safetyReply(query, language);
     const intent = !safety && !asksAboutCreator(query) ? parseChatIntent(query) : null;
     const greeting = conversationReply(query, language);
     const casual = requestedLink ? "" : casualReply(query, language, consecutiveCasualTurns(history));
     const requestMode = requestedChatMode(query) || state.mode;
-    // Hosted models get the ordinary conversation BEFORE local canned lessons,
-    // casual replies or snippet search. Keep explicit app actions and public-link
-    // security/import flows intact. Only grounded retrieval may supply citations.
     let modelFirst = null;
     let primaryAttempted = false;
     if (!safety && !asksAboutCreator(query) && !intent && !asksForStudySheet(query) && !requestedLink
@@ -3255,7 +2836,6 @@ async function handleAsk(event) {
       answer = modelFirst;
     } else if (!state.settings.offlineMode && (primaryAttempted
       || (!state.serverHealth.ai && state.settings.routing.answer === "offline"))) {
-      // Do not conceal an unavailable cloud model behind unrelated canned notes.
       const friendly = greeting || "";
       answer = {text: `${friendly ? friendly + "\n\n" : ""}Online AI is unavailable right now. I couldn't get an answer from the configured API models. Please try again shortly. You can still use saved books and study tools in Offline mode.`,
         sources:[],webSources:[],flashcards:[],grounded:false,confidence:0,
@@ -3271,8 +2851,6 @@ async function handleAsk(event) {
         verification: { enabled: false },
       };
     } else if (greeting || casual) {
-      // In Pro Mode a greeting gets an in-character readout rather than a
-      // generic hello; the wording still comes from the same local replies.
       const persona = state.settings.pro && greeting ? `${proGreeting(new Date())} Systems nominal.\n\n` : "";
       answer = {
         text: persona + (greeting || casual), sources: [], webSources: [], flashcards: [],
@@ -3289,20 +2867,11 @@ async function handleAsk(event) {
       answer = composeLinkAnswer({ query, ...state.linkContext });
     } else {
       state.linkContext = null;
-      // Carry the topic forward when the question leans on the last one, and
-      // keep a short brief of the conversation for the model below.
       const resolved = resolveQuery(query, history);
       const effectiveQuery = resolved.query;
 
-      // A programming request is answered by the lesson we wrote, before
-      // retrieval. A student who types "teach me loops in python" should not be
-      // handed a chapter on current electricity because the word "teach"
-      // matched a passage — the lesson is the better answer, and it is honest
-      // about being written for this project.
       const requestedLesson = requestedCodeLesson(effectiveQuery) || requestedCodeLesson(query);
       if (requestedLesson) {
-        // Asking again about the lesson we are already on ("why?", "and then?")
-        // gets that lesson's example read line by line, not the same page again.
         const repeating = resolved.usedContext && state.lastLesson === requestedLesson.id;
         if (repeating) {
           const reading = explainCode(requestedLesson.code, requestedLesson.language);
@@ -3324,20 +2893,13 @@ async function handleAsk(event) {
       const bookIds = scopeIds("#ask-book-scope");
       const retrieval = retrievePreferBooks(effectiveQuery, state.indexes, { topK: 5, bookIds });
       hits = retrieval.hits;
-      // Grounded hits go empty when retrieval refuses, which used to leave the
-      // refusal with nothing to point at. The pages it considered but did not
-      // stand behind are still real pages in the student's library.
       const contextHits = (retrieval.allHits?.length ? retrieval.allHits : hits).slice(0, 3);
-      // Books first: the built-in notes are a fallback for topics no uploaded
-      // page covers, not a shortcut past the student's own textbook.
       const schoolAnswer = retrieval.grounded
         ? null
         : knowledgeTopicAnswer(effectiveQuery, language) || knowledgeTopicAnswer(query, language);
       if (schoolAnswer) {
         answer = schoolAnswer;
       } else {
-      // "Key terms of chapter 3" is a revision request, not a question: build a
-      // cited sheet from the matched pages instead of asking a model to guess.
       if (hits.length && asksForStudySheet(effectiveQuery)) {
         const topic = studySheetTopic(effectiveQuery) || (hits[0]?.section || hits[0]?.title || "");
         const sheet = buildStudySheet(hits, { topic });
@@ -3355,16 +2917,12 @@ async function handleAsk(event) {
       }
 
       const online = navigator.onLine !== false;
-      // Offline mode overrides the web preference without erasing it: switching
-      // offline mode off restores exactly what the student had chosen.
       const webEnabled = networkAllowed({
         offlineMode: state.settings.offlineMode,
         webEnabled: state.settings.webEnabled,
         online,
       });
       const webSkippedOffline = Boolean(state.settings.webEnabled) && (!online || state.settings.offlineMode);
-      // A follow-up that finds no new page still has the pages the last answer
-      // stood on. A teacher answers "why?" from the same paragraph.
       if (!answer && !hits.length && resolved.usedContext && state.lastHits?.length) {
         hits = carryOverHits(state.lastHits);
         if (hits.length) {
@@ -3380,8 +2938,6 @@ async function handleAsk(event) {
         }
       }
 
-      // A follow-up to a lesson continues that lesson, line by line, instead of
-      // drifting into a search for the words in the question.
       if (!answer && resolved.usedContext && state.lastLesson) {
         const lesson = lessonById(state.lastLesson);
         if (lesson) {
@@ -3413,8 +2969,6 @@ async function handleAsk(event) {
 
       let modelError = null;
       const connected = !primaryAttempted && state.settings.routing.answer !== "offline";
-      // A ready study sheet is already grounded in the book; a model must not
-      // replace it with prose that could drift from the pages.
       if (!answer && hits.length && connected) {
         try {
           const model = await answerWithModel({
@@ -3429,15 +2983,10 @@ async function handleAsk(event) {
             const webImportNotice = hits.some((hit) => hit.sourceUrl)
               ? "_This answer includes a website you imported; it is not an independently verified textbook._\n\n"
               : "";
-            // A long answer with few citations is the failure mode judges notice.
             const thinCitations = looksUncited(model.content)
               ? "_Some sentences here are not tied to a page. Check the sources panel before you rely on them._\n\n"
               : "";
-            // A figure no cited page contains is the clearest sign a connected
-            // model added something. Name the figures rather than hiding it.
             const strayNumbers = ungroundedNumbers(model.content, sourcesFromHits(hits));
-            // A marker like [4] with three passages open is a citation to
-            // nothing. The student cannot see that; this can.
             const audit = citationAudit(model.content, sourcesFromHits(hits));
             const citationNote = citationWarning(audit);
             const numbersWarning = strayNumbers.length
@@ -3455,8 +3004,6 @@ async function handleAsk(event) {
         } catch (error) { modelError = error; }
       }
       if (!answer && !hits.length && webResults.length) {
-        // A connected model writes the outside answer from labelled source text;
-        // the extractive composer is the no-key fallback.
         if (connected) {
           try {
             const model = await answerOutsideWithModel({
@@ -3482,14 +3029,10 @@ async function handleAsk(event) {
         }
       }
       if (!answer && !hits.length) {
-        // Nothing in the library and no usable web text: the built-in fact pack
-        // is the last resort, never a substitute for a page the student owns.
         answer = knowledgeFactAnswer(effectiveQuery, language) || knowledgeFactAnswer(query, language);
       }
       if (!answer && !hits.length && !webResults.length && retrieval.reason !== "too-vague"
         && (webEnabled || webSkippedOffline)) {
-        // Offline is not a failure mode: say what still works instead of
-        // offering a web link that cannot open.
         const query$ = searchTopic(effectiveQuery) || effectiveQuery;
         const webLines = [
           `**${t("knowledge.notFound")}**`,
@@ -3516,8 +3059,6 @@ async function handleAsk(event) {
           query, evidenceQuery: effectiveQuery, hits, mode: requestMode,
           reason: retrieval.reason, confidence: retrieval.confidence, webResults, webEnabled,
           language: state.settings.language, depth: state.settings.answerDepth,
-          // Grounded but not a strong match: the pages answer part of the
-          // question. Say so in the body instead of only in a tag.
           partial: retrieval.confidence > 0 && retrieval.confidence < 0.62,
           contextHits,
         });
@@ -3529,8 +3070,6 @@ async function handleAsk(event) {
         }
         showKeyExhaustedToast(modelError);
       }
-      // A refusal is only useful if the student can get somewhere. Offer the
-      // closest page as a button, not just a sentence they have to re-find.
       if (!answer.sources?.length && contextHits.length) {
         const nearest = contextHits[0];
         answer.suggest = {
@@ -3545,15 +3084,9 @@ async function handleAsk(event) {
     }
     signal.throwIfAborted();
     if (state.settings.pro) answer.meta = proPersonaMeta(answer.meta);
-    // The sources panel explains each page by the words it shares with the
-    // question, so the question travels with the answer.
     answer.query = query;
     state.lastAnswer = answer;
-    // Kept only in memory, only for the next follow-up: if "why?" finds no new
-    // page, the pages behind this answer are the honest place to continue.
     state.lastHits = answer.sources?.length ? answer.sources.map((source) => ({ ...source })) : [];
-    // Which lesson we were on, so "why?" after a lesson continues the lesson
-    // rather than searching for the words in the question.
     state.lastLesson = /code lesson/.test(answer.meta || "") ? (requestedCodeLesson(query) || lessonById(state.lastLesson))?.id || "" : "";
     addMessage({
       role: "assistant", content: answer.text, sources: answer.sources,
@@ -3569,7 +3102,6 @@ async function handleAsk(event) {
     }
     }, {signal:controller.signal, timeoutMs:45000});
   } catch (error) {
-    // Never leave a submitted message unanswered, even for a blocked link.
     const message = error.name === "AbortError" ? "Answer stopped. You can ask another question."
       : error.name === "TimeoutError" ? "The AI took too long to respond. Please retry. Your chat is ready for another question."
       : firstLink(query)
@@ -3597,8 +3129,6 @@ async function clearChat() {
   renderSources({});
   ui.showToast("Chat cleared.", "success");
 }
-
-/* ---------------------------------------------------------------- sources */
 
 function renderSources(answer = {}) {
   const sources = answer.sources || [];
@@ -3634,19 +3164,12 @@ function sourceCard(source, query = "") {
   top.appendChild(ui.element("div", "source-title", `${source.sourceUrl ? "Web import · " : ""}${truncate(source.title, 54)}`));
   top.appendChild(ui.element("span", "source-page", source.sourceUrl && source.sourceKind !== "pdf" ? `section ${source.page}` : `p. ${source.page}`));
   const snippet = ui.element("p", "source-snippet", truncate(source.quote || source.text, 190));
-  // Why this page? The words it shares with the question, in plain sight. When
-  // there are none, that is said too — a page can arrive for its neighbours.
   const matched = matchedTerms(query, `${source.text || ""} ${source.section || ""}`);
   const matchLine = ui.element(
     "p",
     `source-match${matched.length ? "" : " none"}`,
     matched.length ? t("source.matched", { terms: matched.join(", ") }) : t("source.noSharedWords"),
   );
-  // The actions row has to exist before the card is assembled: this line used to
-  // sit above its own declaration, which threw "cannot access 'actions' before
-  // initialization" every time a source card was built. The answer then arrived
-  // followed by "I could not complete that answer", because the throw was caught
-  // by the ask handler, not by the card.
   const read = ui.element("button", "", t("ask.reader"));
   read.type = "button";
   read.addEventListener("click", () => openSource(source));
@@ -3751,14 +3274,6 @@ function formatAnswerForCopy(message) {
   return [message.content || "", ...(references.length ? ["", "Textbook sources:", ...references] : []), ...(outside.length ? ["", "Outside sources:", ...outside] : [])].join("\n");
 }
 
-/**
- * Hand a cited answer to somebody else.
- *
- * Two routes, decided by what the student can actually do right now: a signed-in
- * student gets the card copied *and* the Study Hall opened with it as a draft;
- * a guest gets the card on the clipboard and a sentence saying why that is all
- * the app can offer. Neither route sends anything on its own.
- */
 async function handOnAnswer(message, question) {
   const base = globalThis.location ? `${globalThis.location.origin}${globalThis.location.pathname}` : "";
   const card = buildStudyCard({ question, answer: message.content, sources: message.sources, base });
@@ -3781,8 +3296,6 @@ async function copyText(text, successMessage = "Quote copied.") {
     ui.showToast("Clipboard is not available here.", "warning");
   }
 }
-
-/* ---------------------------------------------------------------- library */
 
 function renderBookScopes() {
   for (const selector of ["#ask-book-scope", "#quiz-book-scope", "#flash-book-scope"]) {
@@ -3976,7 +3489,7 @@ function generateModelPaper({ bookIds, topic, count } = {}) {
 
 function handleFile(input) {
   const files = Array.from(input || []);
-  if (!files.length) return; // Cancelling the picker preserves the selection.
+  if (!files.length) return;
   if ($("#upload-submit").disabled || $("#paste-submit").disabled || $('.link-import-card')?.dataset.busy === '1') {
     ui.showToast("Wait for the current import to finish.", "info"); return;
   }
@@ -3991,7 +3504,6 @@ function handleFile(input) {
     selected.textContent = `${files.length} / 10 books · ${(batch.bytes / 1_000_000).toFixed(2)} / 50 MB — ${files.map(file => file.name).join(", ")}`;
     selected.classList.remove("hidden");
   } catch (error) {
-    // Invalid replacement must never leave an invisible stale upload queued.
     state.selectedFiles = [];
     $("#file-input").value = "";
     $("#book-title").disabled = false;
@@ -4049,8 +3561,6 @@ async function handleUpload() {
       $("#upload-meter").style.width = "0%";
       $("#upload-status").textContent = `Book ${current} of ${total} · Reading ${file.name}…`;
     });
-    // Remove saved files immediately; a later UI/storage refresh failure must
-    // not cause successful books to be inserted again on Retry.
     state.selectedFiles = result.failed.map(item => item.file);
     $("#file-input").value = "";
     $("#selected-file").classList.toggle("hidden", !result.failed.length);
@@ -4234,8 +3744,6 @@ async function handleBookAction(event) {
   } else if (action === "quiz") {
     await prepareQuizFromText("", book.id);
   } else if (action === "read") {
-    // No page in mind: the reader continues where this device stopped. A
-    // citation passes its own page and is never affected by this.
     openReader({ book, pages: book.pages || [] });
   } else if (action === "delete") {
     const confirmed = await ui.confirmDialog({
@@ -4257,9 +3765,7 @@ async function handleBookAction(event) {
   }
 }
 
-/* --------------------------------------------------------------- voice, viva */
 
-/** What this browser can do, asked once and remembered for the tab. */
 let voiceCache = null;
 function voiceEnv() {
   if (!voiceCache) {
@@ -4300,19 +3806,6 @@ function speakCurrentQuestion() {
   sayText(`${examinerLine(question)}${options}`, { label: "Reading the question aloud." });
 }
 
-/**
- * One spoken answer, dropped into whichever box the question uses.
- * Speech is a shortcut for typing, never a replacement: on any failure the box
- * keeps its text and the student is told what happened.
- */
-/**
- * Put a microphone failure where the student can read it and act on it.
- *
- * A toast disappears in five seconds and cannot carry a link. This notice stays
- * until it is fixed or dismissed, says which failure happened, and when the page
- * is inside a preview frame it offers the one action that works: open the app in
- * its own tab.
- */
 function showVoiceHelp(problem) {
   const box = $("#voice-help");
   if (!box) {
@@ -4344,20 +3837,12 @@ function hideVoiceHelp() {
   delete box.dataset.code;
 }
 
-/**
- * Ask the browser what it thinks before blaming the student.
- *
- * Chrome reports a blocked frame and a refused permission with the same error
- * code, so the frame check comes first; the Permissions API, where it exists,
- * distinguishes a refusal the student made themselves.
- */
 async function voiceProblem(error) {
   let permission = "";
   try {
     const status = await navigator.permissions?.query?.({ name: "microphone" });
     if (status?.state === "denied") permission = "denied";
   } catch {
-    // Firefox and Safari do not expose the microphone here; carry on.
   }
   return microphoneProblem({ error: permission || error, framed: insideFrame(), permission });
 }
@@ -4425,8 +3910,6 @@ async function dictateQuestion(button) {
   showVoiceHelp(await voiceProblem(error || "empty"));
 }
 
-/** The viva report card, built from the questions the examiner actually asked. */
-/** The current mark for one answer, using the same rule as the final result. */
 function currentAward(question, answer) {
   if (!String(answer || "").trim()) return 0;
   try {
@@ -4464,18 +3947,9 @@ function vivaCard(report, quiz) {
   return card;
 }
 
-/* ------------------------------------------------------------ starter shelf */
 
 const STARTER_SHELF_FLAG = "starterShelfAdded";
 
-/**
- * Add our own study pages to the library.
- *
- * These are the pages the app can always answer from, written for this project
- * so that nothing here depends on a publisher's permission. They are stored
- * exactly like a pasted note, which means a citation points at a real page a
- * student can open, and deleting them deletes them for good.
- */
 async function installStarterShelf({ announce = true } = {}) {
   const books = shelfBooks();
   const existing = new Set(state.books.map((book) => book.id));
@@ -4512,7 +3986,6 @@ async function installStarterShelf({ announce = true } = {}) {
   return { added, pages };
 }
 
-/** On the first open only: a student should never meet an empty workspace. */
 async function ensureStarterShelf() {
   try {
     if (await db.getSetting(STARTER_SHELF_FLAG, false)) return false;
@@ -4568,11 +4041,8 @@ function renderStarterCard() {
   }
 }
 
-/* ------------------------------------------------------------------ exams */
-
 const EXAM_COUNTS = [5, 10, 15, 20];
 
-/** Exam-practice choices the student made last, kept for this session. */
 function examPreferences() {
   if (!state.exam) state.exam = { examId: EXAMS[0].id, mode: "mock", count: 10, vivaCount: 3, chapter: "", subjectId: "" };
   const exam = examByIdOrFirst(state.exam.examId);
@@ -4588,13 +4058,10 @@ function examPreferences() {
 
 let examCorpusCache = { key: null, text: "" };
 
-/** Every page the student owns, lowercased. Cached until the library changes. */
 function examCorpusText() {
   const key = state.indexes.map((index) => `${index.book?.id || "book"}:${index.book?.pages?.length || 0}`).join("|");
   if (examCorpusCache.key === key) return examCorpusCache.text;
   const parts = [];
-  // Four million characters is far more than a school library, and it keeps
-  // this scan from stalling a phone when a student has added many PDFs.
   let budget = 4000000;
   for (const index of state.indexes) {
     for (const page of index.book?.pages || []) {
@@ -4614,7 +4081,6 @@ function examCoverage(exam) {
   return syllabusCoverage(exam, examCorpusText());
 }
 
-/** "+4 right, -1 wrong", in the exam's own units. */
 function markingLine(exam) {
   const marking = exam.marking || {};
   const right = Number(marking.correct) || 0;
@@ -4623,7 +4089,6 @@ function markingLine(exam) {
   return `+${right} for a right answer, no negative marking.`;
 }
 
-/** Chapters already present in the student's pages come first. */
 function chapterQueue(subject, coverage) {
   const covered = coverage.present.filter((entry) => entry.subjectId === subject.id).map((entry) => entry.chapter);
   const rest = (subject.chapters || []).filter((chapter) => !covered.includes(chapter));
@@ -4634,10 +4099,6 @@ function subjectForChapter(exam, chapter) {
   return (exam.subjects || []).find((subject) => (subject.chapters || []).includes(chapter)) || exam.subjects[0];
 }
 
-/**
- * Questions for one chapter, written by the same offline engine as every other
- * quiz in the app, then tagged with the exam subject so marking can be exact.
- */
 function examChapterQuestions(exam, { chapter, subjectId, count, type = "mcq" }) {
   const { hits } = retrieveChapter(chapter, state.indexes, { topK: Math.max(10, count * 4) });
   if (!hits.length) return [];
@@ -4654,7 +4115,6 @@ function examChapterQuestions(exam, { chapter, subjectId, count, type = "mcq" })
   return quiz.questions.map((question) => ({ ...question, examId: exam.id, subjectId, chapter }));
 }
 
-/** A mock paper: subjects in the exam's own proportion, questions across chapters. */
 function buildExamMock(exam, count) {
   const coverage = examCoverage(exam);
   const questions = [];
@@ -4683,11 +4143,6 @@ function buildExamDrill(exam, chapter, count) {
   return examChapterQuestions(exam, { chapter, subjectId: subject?.id || "general", count });
 }
 
-/**
- * A viva asks the student to explain, so the examiner hands over a sentence from
- * the student's own page and asks for it in their own words. One sentence per
- * page keeps the questions varied, and every one carries its citation.
- */
 function buildExamViva(exam, chapter, count) {
   const subject = subjectForChapter(exam, chapter);
   const { hits } = retrieveChapter(chapter, state.indexes, { topK: Math.max(8, count * 3) });
@@ -4697,8 +4152,6 @@ function buildExamViva(exam, chapter, count) {
     const usable = splitSentences(String(hit.text || ""))
       .map((line) => line.replace(/\s+/g, " ").trim())
       .filter((line) => line.split(/\s+/).filter(Boolean).length >= 10 && line.length <= 260);
-    // A chapter can be one page long, so take a few sentences from each page
-    // rather than one; the examiner still never repeats a sentence.
     for (const sentence of usable.slice(0, 3)) {
       if (rows.length >= count) break;
       rows.push({
@@ -4722,8 +4175,6 @@ function buildExamViva(exam, chapter, count) {
 
 function examQuizFrom(exam, mode, questions) {
   const timed = mode === "mock";
-  // A mock is paced at the real paper's rate, so a ten-question set takes as
-  // long per question as the actual exam allows - that is the lesson.
   const perQuestion = timed
     ? Math.max(20, Math.round(paceSeconds(exam, questions.length) / Math.max(1, questions.length)))
     : 45;
@@ -5235,7 +4686,6 @@ function examResultCard(entry) {
   return card;
 }
 
-/* ------------------------------------------------------------------- quiz */
 
 async function generateQuizHandler(options = {}) {
   const topic = $("#quiz-topic").value.trim();
@@ -5330,8 +4780,6 @@ async function generateQuizHandler(options = {}) {
     $("#quiz-results").classList.add("hidden");
     $("#quiz-runner").classList.remove("hidden");
     $("#quiz-topic-title").textContent = quiz.title;
-    // The model router may have fallen back to another provider; this API
-    // returns questions, not the final route, so do not mislabel the writer.
     $("#quiz-run-note").textContent = `${quiz.questions.length} ${quiz.questions.length === 1 ? "question" : "questions"} · ${engine === "model" ? "AI writer · from your books" : "Bolt · from your books"}`;
     if (quiz.questions.length < count) ui.showToast(`Found enough material for ${quiz.questions.length} of the ${count} requested questions.`, "info", 5000);
     startQuizTimer();
@@ -5447,8 +4895,6 @@ function renderQuizQuestion() {
     container.appendChild(textarea);
   }
   if (quiz.viva) {
-    // The probe updates as the student types or speaks, so a thin answer can be
-    // repaired before it is marked. That is the point of a viva.
     const probeNode = ui.element("p", "viva-probe hidden", "");
     const refreshProbe = () => {
       const said = String(state.quizResponses[question.id] || "");
@@ -5541,7 +4987,6 @@ async function submitQuiz(options = {}) {
     if (!confirmed || state.quiz !== quiz || state.quizSubmitting || state.result) return;
   }
   state.quizSubmitting = true;
-  // A timed quiz can expire while the unanswered-question prompt is open.
   if (auto && state.quizSubmissionPrompt) ui.closeModal();
   clearQuizTimer();
   const button = $("#quiz-submit");
@@ -5567,7 +5012,6 @@ async function submitQuiz(options = {}) {
             item.feedback = grade.feedback;
           }
         } catch (error) {
-          // Keep the deterministic grade if the AI grader is unavailable.
           showKeyExhaustedToast(error);
         }
       }
@@ -5765,8 +5209,6 @@ function openQuestionSource(source) {
   openSource(source);
 }
 
-/* ------------------------------------------------------- performance card */
-
 function openPerformanceCard(result) {
   const share = {
     refCode: state.account?.refCode || "",
@@ -5775,8 +5217,6 @@ function openPerformanceCard(result) {
   };
   openEditStudio({ result, progress: { ...state.studyProgress, current: currentStreak(state.studyProgress) }, profile: share.username, account: state.account, share });
 }
-
-/* ------------------------------------------------------------- flashcards */
 
 let deckWriteQueue = Promise.resolve();
 
@@ -5922,8 +5362,6 @@ function renderFlashcards() {
   const select = $("#flash-deck-select");
   const deck = activeDeck(state.studyDecks);
   savedPanel.hidden = !state.studyDecks.decks.length;
-  // This panel starts hidden, so it must not remain transparent while waiting
-  // for an IntersectionObserver after the first deck is created.
   savedPanel.classList.add("is-revealed");
   updateDeckStorageNote();
   select.replaceChildren();
@@ -6080,12 +5518,7 @@ async function deleteActiveDeck() {
   if (await persistStudyDecks()) ui.showToast("Deck deleted from this device.", "success");
 }
 
-/* --------------------------------------------------------------- progress */
 
-/**
- * "Today's revision": up to three cited, actionable steps built from cards that
- * are due and topics that were weak in real quiz results. Nothing invented.
- */
 function renderRevisionPlan() {
   const host = $("#revision-plan");
   if (!host) return;
@@ -6190,8 +5623,6 @@ async function openSavedQuizResult(result) {
   setView("quiz");
 }
 
-
-/** The focus card, shown only once a session has been finished. */
 function focusCard() {
   const minutes = totalFocusMinutes();
   const history = readFocusHistory();
@@ -6306,8 +5737,6 @@ async function resetProgressHandler() {
   renderQuizState();
   ui.showToast("Local progress reset. Your squad account stats stay on the server.", "success");
 }
-
-/* --------------------------------------------------------------- settings */
 
 let lastKeyToastAt = 0;
 function showKeyExhaustedToast(error) {
@@ -6659,26 +6088,12 @@ async function setWebChoice(enabled) {
   }
 }
 
-/**
- * The address and password fields only mean anything for a custom service.
- *
- * They used to be on screen permanently, which is how a student ended up looking
- * at "Endpoint with {q} placeholder" and a URL full of braces in a Settings card
- * they had no reason to open. A field that cannot do anything should not be
- * visible; when it can, it explains itself in one sentence.
- */
 function syncCustomSearchFields() {
   const mode = $("#settings-web-mode")?.value || "server";
   const fields = $("#web-custom-fields");
   if (fields) fields.hidden = mode !== "custom";
 }
 
-/**
- * The offline mode row, its note, and the web switch it overrides.
- *
- * The switch is left visible and its own value is kept, so turning offline mode
- * off restores the student's real preference instead of silently rewriting it.
- */
 function renderOfflineMode() {
   const toggle = $("#offline-mode");
   const on = Boolean(state.settings.offlineMode);
@@ -6739,7 +6154,6 @@ function renderWebSettings() {
   syncCustomSearchFields();
 }
 
-/** Build the grouped language picker from the catalogue (33 languages). */
 function renderLanguageOptions() {
   const select = $("#settings-language");
   if (!select) return;
@@ -6770,23 +6184,10 @@ function renderLanguageOptions() {
 
 let languageFilterText = "";
 
-/** Does a language match what was typed? Native name, English name or code. */
-// The search rule lives in languages.js so the app and the tests run the same
-// code. It used to be copied into the test, which is how "francais" stayed
-// unable to find Français for two releases.
 function matchesLanguageFilter(language, term) {
   return matchesLanguageQuery(language.code, term);
 }
 
-/**
- * Thirty-three languages as a screen of tiles, not a dropdown.
- *
- * Each tile leads with a character from the language's own script, because that
- * is what a student recognises from across the room; the native name sits under
- * it and the English name under that for anyone searching in English. The hidden
- * <select> stays as the single source of truth for the current language and for
- * keyboard and screen-reader users, and the tiles are the same choice, visible.
- */
 function renderLanguageGrid() {
   const host = $("#language-grid");
   if (!host) return;
@@ -6805,19 +6206,12 @@ function renderLanguageGrid() {
       const active = state.settings.language === language.code;
       const tile = ui.element("button", `language-tile${active ? " active" : ""}`);
       tile.type = "button";
-      // A picker where exactly one is chosen behaves as a set of toggle buttons:
-      // each one is reachable with Tab and says whether it is the current choice.
       tile.setAttribute("aria-pressed", active ? "true" : "false");
       tile.dataset.language = language.code;
       tile.lang = language.code;
-      // The tile shows two scripts, so its accessible name has to spell out
-      // both; "తెలుగు" alone is not a language name to an English screen reader.
-      // Whether it is the current one is already carried by aria-pressed, which
-      // is the state a screen reader announces — no English word needed.
       tile.setAttribute("aria-label", languageLabel(language.code));
       if (meta.dir === "rtl") tile.dir = "rtl";
       tile.title = languageLabel(language.code);
-      // Unique on the whole board: "EN" and "ES", not two tiles both reading "E".
       const glyph = languageGlyphFor(language.code);
       tile.appendChild(ui.element("span", `language-glyph${[...glyph].length > 1 ? " wide" : ""}`, glyph));
       tile.appendChild(ui.element("span", "language-name", meta.native));
@@ -6826,8 +6220,6 @@ function renderLanguageGrid() {
         const select = $("#settings-language");
         if (!select) return;
         if (select.value === language.code) {
-          // Tapping the tile you already have used to do nothing at all, which
-          // reads as a broken button. Say what is already true instead.
           ui.showToast(t("settings.languageAlready", { language: meta.native }), "info", 2200);
           return;
         }
@@ -6839,13 +6231,10 @@ function renderLanguageGrid() {
     section.appendChild(tiles);
     host.appendChild(section);
   }
-  // The total comes from the catalogue, never from a number typed into a
-  // sentence: the placeholder, the counter and the empty state all agree.
   const total = LANGUAGE_CATALOGUE.length;
   if (!shown) {
     const empty = ui.element("div", "language-empty");
     empty.appendChild(ui.element("p", "", t("settings.languageEmpty", { term: languageFilterText.trim(), count: total })));
-    // Telling someone to clear the box is not the same as letting them.
     const showAll = ui.element("button", "button ghost small", t("settings.languageShowAll", { count: total }));
     showAll.type = "button";
     showAll.addEventListener("click", () => {
@@ -6889,7 +6278,6 @@ function renderAppearanceSettings() {
   $("#settings-profile").value = state.settings.profile;
 }
 
-/** Eight swatches in Settings, so the avatar is visible without opening Friends. */
 function renderAvatarSettings() {
   const host = $("#settings-avatar-swatches");
   if (!host) return;
@@ -6906,7 +6294,6 @@ function renderAvatarSettings() {
         updateStatus();
         renderAvatarSettings();
         ui.showToast("Avatar saved.", "success");
-        // Signed-in students also update the avatar their classmates see.
         if (state.account) {
           try {
             const { social } = await import("./social.js?v=124");
@@ -6914,7 +6301,6 @@ function renderAvatarSettings() {
             globalThis.__vignanSocialSeed = seed;
             window.dispatchEvent(new CustomEvent("vignan:avatar", { detail: { seed } }));
           } catch {
-            // Local choice still applies; the shared one can be retried in Friends.
           }
         }
       },
@@ -7071,7 +6457,6 @@ async function exportData() {
   try {
     await deckWriteQueue.catch(() => {});
     const data = await db.exportData();
-    // Include the current in-memory decks even if a recent disk write failed.
     data.settings = data.settings.filter((entry) => entry.key !== STUDY_DECKS_KEY);
     data.settings.push({ key: STUDY_DECKS_KEY, value: state.studyDecks });
     data.localProgress = state.studyProgress;
@@ -7131,7 +6516,6 @@ async function deleteAllData() {
   ui.showToast("All local data deleted. Your library is empty.", "success");
 }
 
-/* ----------------------------------------------------------------- events */
 
 function syncAdvancedSettingsButton() {
   const button = $("#toggle-advanced-settings");
@@ -7187,7 +6571,6 @@ async function handlePremiumAction(action) {
       return;
     case "upload-pdf":
       setView("library");
-      // Open while the click's user gesture is active (important on phones).
       $("#file-input")?.click();
       return;
     case "instant-ai":
@@ -7363,15 +6746,10 @@ function bindEvents() {
     button.setAttribute("aria-label", label);
     button.addEventListener("click", () => setView(button.dataset.view));
   });
-  // The glass kit's segmented control is a navigation control, not a picture of
-  // one: it goes through the same setView the sidebar and the phone bar use, so
-  // there is one definition of "which screen is open".
   $$(".gg-seg-item").forEach((button) => {
     button.title = button.textContent.trim();
     button.addEventListener("click", () => setView(button.dataset.view));
   });
-  // The reader builds a question from the page in front of the student. It fills
-  // the composer and stops there: nothing is sent without a tap on Send.
   window.addEventListener("vignan:reading-updated", renderStudyDashboard);
   window.addEventListener("vignan:ask-page", (event) => {
     const input = $("#ask-input");
@@ -7394,7 +6772,6 @@ function bindEvents() {
   window.addEventListener("offline", updateOfflineChip);
   $("#pro-menu-powerdown")?.addEventListener("click", () => { closeAppMenu(); void disengageProMode(); });
   $("#pro-chip")?.addEventListener("click", () => { void disengageProMode(); });
-  // The phone tab bar carries five screens; this is the way to the other five.
   initShortcuts();
   initCodeMode();
   void initSimpleShell();
@@ -7442,9 +6819,6 @@ function bindEvents() {
   $("#ask-input").addEventListener("paste", queueComposerFit);
   $("#ask-input").addEventListener("paste", () => setTimeout(syncContextChip, 0));
   $("#ask-input").addEventListener("keydown", (event) => {
-    // Enter sends — unless it belongs to a keyboard that is still composing a
-    // word, which is every Hindi, Telugu, Japanese and suggestion-bar keyboard.
-    // Without this, the confirm key asked a half-finished word as a question.
     if (shouldSendOnEnter(event)) {
       event.preventDefault();
       $("#ask-form").requestSubmit();
@@ -7595,8 +6969,6 @@ function bindEvents() {
   $("#web-save").addEventListener("click", saveWebSettings);
   $("#settings-web-mode").addEventListener("change", syncCustomSearchFields);
   $("#appearance-save").addEventListener("click", saveAppearance);
-  // The Friends picker saves to the account; mirror it locally so the header,
-  // Settings and offline use all agree.
   window.addEventListener("vignan:avatar", (event) => {
     const seed = String(event.detail?.seed || "");
     if (!/^p[0-7]$/.test(seed) || state.settings.avatar === seed) return;
@@ -7641,5 +7013,4 @@ export function initApp(options = {}) {
   return initPromise;
 }
 
-// Boot module controls startup on the live site. Direct loads still work.
 if (!globalThis.__VIGNAN_BOOT__) initApp();

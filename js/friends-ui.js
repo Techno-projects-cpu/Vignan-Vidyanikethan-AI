@@ -1,9 +1,3 @@
-/**
- * Friends, requests, people search and the notification feed.
- *
- * Rendered into #view-friends. Mobile first: large tap targets, one column,
- * and tabs that scroll sideways instead of wrapping.
- */
 
 import * as ui from "./ui.js?v=124";
 import { onSocialChange, social, socialState, syncSocial } from "./social.js?v=124";
@@ -41,19 +35,12 @@ export function avatarLetter(name) {
   return String(name || "V").trim().charAt(0).toUpperCase() || "V";
 }
 
-/** One monogram avatar, patterned from the student's name or their pinned seed. */
 function avatar(name, online = false, size = "", seed = "") {
   const node = ui.element("span", `social-avatar${size ? ` ${size}` : ""}`);
   decorateAvatar(node, { name, seed, online });
   return node;
 }
 
-/**
- * A compact "you" strip with the swatch picker.
- *
- * Eight taps is the whole feature: it changes how your friends see you, needs no
- * upload and no extra storage, and works offline.
- */
 function renderAvatarPicker(body, data) {
   const me = data.self || {};
   const current = me.avatarSeed || "";
@@ -82,7 +69,6 @@ function renderAvatarPicker(body, data) {
       try {
         await social.setAvatar(seed);
         ui.showToast("Avatar saved for your classmates.", "success");
-        // Keep the header and Settings in step with the shared choice.
         window.dispatchEvent(new CustomEvent("vignan:avatar", { detail: { seed } }));
         await syncSocial();
       } catch (error) {
@@ -181,7 +167,6 @@ function renderTabs(root) {
         social.markRead().then(() => syncSocial()).catch(() => {});
       }
       renderFriends();
-      // Switching tabs is a natural moment to pick up a new request or friend.
       syncSocial().catch(() => {});
     });
     wrap.appendChild(node);
@@ -189,13 +174,6 @@ function renderTabs(root) {
   root.appendChild(wrap);
 }
 
-/**
- * Open the Find tab with the cursor already in the search box.
- *
- * The empty Friends tab used to say "find a classmate by username" without
- * giving the student anything to press, which is why "add friends" seemed to be
- * missing. Every empty state now links straight here.
- */
 export function openAddFriend() {
   activeTab = "find";
   lastSignature = "";
@@ -263,19 +241,6 @@ function renderFriendsTab(body, data) {
   body.appendChild(ui.element("p", "social-hint", "Tap Message to open a private chat. Only friends can message you."));
 }
 
-/**
- * The class, in one column.
- *
- * Friends already showed a streak and an XP count on each row, which is data a
- * student has to read four times to compare. This tab is the same numbers in
- * the one order that matters at the end of a week — longest streak first — with
- * the signed-in student placed in it rather than left out of their own class.
- *
- * Everything here is what the classmates' devices already reported to the
- * server; nothing is estimated, and a classmate who has never opened the app
- * simply has a zero. The Challenge button starts the quiz duel that already
- * exists, so this adds a view, not a second game.
- */
 function renderClassTab(body, data) {
   const me = data.self || {};
   const rows = [
@@ -530,7 +495,6 @@ function renderAlertsTab(body, data) {
       try {
         if (!row.read) await social.markRead([row.id]);
       } catch {
-        // Reading is best-effort; the action still runs.
       }
       if (row.kind === "message" && row.data?.threadId) openChat({ threadId: row.data.threadId });
       else if (row.data?.gameId) openGame(row.data.gameId);
@@ -576,7 +540,6 @@ export function renderFriends() {
   }
   if (!data) {
     if (social_.error) {
-      // A bare hint left the student with no way forward; offer the retry inline.
       const box = ui.element("div", "social-empty social-error-card");
       box.appendChild(ui.element("p", "social-hint", social_.error));
       const retry = ui.element("button", "button primary", "Try again");

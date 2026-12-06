@@ -1,7 +1,3 @@
-/**
- * Ingestion pipeline for PDFs, readable text and pasted notes.
- * PDF text extraction uses a vendored copy of PDF.js so it also works offline.
- */
 
 import { buildBookIndex } from "./retrieval.js?v=124";
 import { cleanPageText, detectHeading } from "./text.js?v=124";
@@ -14,7 +10,6 @@ const MAX_STORED_PDF_BYTES = 20 * 1024 * 1024;
 
 let pdfLibraryPromise;
 
-/** Load the patched, vendored PDF.js legacy build only when a PDF is opened. */
 async function pdfLibrary() {
   if (!pdfLibraryPromise) {
     pdfLibraryPromise = import(new URL("pdf.min.mjs", PDF_BASE).href).catch((error) => {
@@ -46,8 +41,6 @@ export function pdfItemsToText(items, maxChars = MAX_PDF_TEXT_CHARS) {
     if (characters > maxChars) throw new Error("This PDF contains too much extracted text. Split it into smaller chapters first.");
     const y = Number(item.transform?.[5]);
     const height = Number(item.height) || Math.abs(Number(item.transform?.[3])) || 10;
-    // Some PDFs never set hasEOL. Detect substantial baseline changes so
-    // numbered past-paper questions do not collapse into one long sentence.
     if (current && Number.isFinite(y) && previousY !== null && Math.abs(y - previousY) > Math.max(2, Math.min(previousHeight || height, height) * 0.55)) flush();
     current += value;
     if (item.hasEOL) flush();
@@ -73,7 +66,6 @@ export async function extractPdfPages(file, onProgress = () => {}, signal) {
     standardFontDataUrl: new URL("standard_fonts/", PDF_BASE).href,
     useSystemFonts: true,
     disableFontFace: false,
-    // Defense in depth for untrusted textbooks: never dynamically compile PDF fonts.
     isEvalSupported: false,
     enableXfa: false,
   });
@@ -100,7 +92,6 @@ export async function extractPdfPages(file, onProgress = () => {}, signal) {
       pages.push({ page: pageNumber, text, heading });
       onProgress({ phase: "reading", current: pageNumber, total: pageCount });
       page.cleanup();
-      // Yield to the UI every few pages so large books do not freeze the tab.
       if (pageNumber % 8 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
     }
   } finally {

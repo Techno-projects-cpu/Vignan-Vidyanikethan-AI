@@ -4,8 +4,6 @@ import { initialPosition, legalMoves, playMove, gameStatus, squareName, toFen } 
 import { chooseComputerMove } from './solo-chess.js?v=124';
 const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const button=(text,fn)=>{const n=el('button',text);n.type='button';n.className='button ghost';n.addEventListener('click',fn);return n;};
-// Essential Play controls carry their translation key so switching the
-// language re-labels them live via applyTranslations (see renderAll).
 const tbutton=(key,fn)=>{const n=button(t(key),fn);n.dataset.i18n=key;return n;};
 function select(id,values){const n=el('select');n.id=id;for(const [value,text]of values){const o=el('option',text);o.value=value;n.append(o);}return n;}
 function field(root,text,input,key){const n=el('label');n.className='studio-field';const label=el('span',text);if(key)label.dataset.i18n=key;n.append(label,input);root.append(n);return input;}
@@ -14,7 +12,7 @@ const KEY='vignan.solo.records.v1';
 export function initSoloPlay(){
  const root=document.querySelector('#solo-play');if(!root||root.dataset.ready)return;root.dataset.ready='1';root.className='card solo-play';
  let session=null,worker=null,workerBusy=false,workerTimer=0,job=0,records={};
- try{const value=JSON.parse(localStorage.getItem(KEY)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))records=value;}catch{/* storage may be blocked */}
+ try{const value=JSON.parse(localStorage.getItem(KEY)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))records=value;}catch{ }
  root.append(localized('h3','play.simple.title'),localized('p','play.simple.local'));
  const setup=el('div');root.append(setup);
  const quick=el('div');quick.className='solo-quick-games';setup.append(quick);

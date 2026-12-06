@@ -1,9 +1,3 @@
-/**
- * Shared prompt-building helpers for the model router.
- *
- * Vignan Vidyanikethan AI does not train a model. It sends short, page-labelled textbook
- * passages to existing AI providers and asks them to reason over that context.
- */
 
 import { truncate } from "./util.js?v=124";
 
@@ -20,11 +14,6 @@ RULES:
 8. Use the student's own syllabus words for definitions. Put a number, formula or date only when a passage states it.
 9. Do not output HTML, markdown tables, or JSON unless the user explicitly asks for JSON.`;
 
-/**
- * Outside-the-books prompt. Passages here are web sources, never textbooks, and
- * the model must say so. It is also explicitly told not to dismiss a question
- * as "too complex" — the earlier failure students reported.
- */
 export const OUTSIDE_SYSTEM_PROMPT = `You are Vignan Vidyanikethan AI, a careful study assistant for school students. The student's textbooks did not cover this question, so you received labelled OUTSIDE SOURCES from a keyless web search.
 
 RULES:
@@ -68,7 +57,6 @@ export const GRADE_SYSTEM_PROMPT = `You are grading a short school answer agains
 Return ONLY valid JSON: {"awarded":0|0.5|1,"feedback":"one friendly sentence","missing":["key idea missed"]}.
 Award 1 for a correct meaning even with different words, 0.5 for a partial answer, 0 for incorrect or empty.`;
 
-/** Build a compact, page-labelled context block. Keeps token use frugal. */
 export function formatContext(hits, { perPassage = 900, maxTotal = 5200 } = {}) {
   let total = 0;
   const parts = [];
@@ -84,7 +72,6 @@ export function formatContext(hits, { perPassage = 900, maxTotal = 5200 } = {}) 
   return parts.join("\n\n");
 }
 
-/** Numbered outside-source context, clearly separated from textbook passages. */
 export function formatOutsideContext(results = [], { perSource = 1400, maxTotal = 5200 } = {}) {
   let total = 0;
   const parts = [];
@@ -103,7 +90,6 @@ export function formatOutsideContext(results = [], { perSource = 1400, maxTotal 
   return parts.join("\n\n");
 }
 
-/** Extract a JSON object/array from a model reply that may include code fences. */
 export function extractJson(text) {
   if (!text) return null;
   const cleaned = String(text)

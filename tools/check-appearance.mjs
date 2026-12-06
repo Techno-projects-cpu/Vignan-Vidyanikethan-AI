@@ -1,4 +1,3 @@
-// Optional rendered gate: external Puppeteer/Chromium modules, as in check-study-start.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 await mkdir('.arena',{recursive:true});
@@ -22,7 +21,6 @@ try {
   await page.waitForFunction(() => document.querySelector('#view-settings.active'));
   const themes = await page.$$eval('#style-grid [data-style]', nodes => nodes.map(node => node.dataset.style));
   assert.equal(themes.length, 17);
-  // Decode the exact preview files requested by CSS, not just the asset registry.
   const previews = await page.$$eval('.style-preview', async nodes => Promise.all(nodes.map(async node => {
     const url = getComputedStyle(node).backgroundImage.match(/url\("?([^"\)]+)/)?.[1];
     if (!url) return true;
@@ -73,13 +71,11 @@ try {
     assert.match(await page.evaluate(() => getComputedStyle(document.body).backgroundImage), /rain-window/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   }
-  // Deliberate Minimal must survive both early paint and async settings restoration.
   await page.evaluate(() => document.querySelector('#style-grid [data-style="minimal"]').click());
   await page.select('#settings-artwork', 'none');
   await page.evaluate(() => document.querySelector('#theme-toggle').click());
   const mode = await page.evaluate(() => document.documentElement.dataset.theme);
   await new Promise(resolve => setTimeout(resolve, 400));
-  // Background precaching can stay busy; wait for the actual UI below instead.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.evaluate(() => document.querySelector('#startup-skip')?.click());
   await page.waitForFunction(() => document.querySelector('.view.active') || (!document.querySelector('#gate-guest-button').disabled && document.querySelector('#gate-guest-button').getBoundingClientRect().height));

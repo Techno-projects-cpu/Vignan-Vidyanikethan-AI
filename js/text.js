@@ -1,8 +1,3 @@
-/**
- * Text ingestion: page markers, headings, sentence splitting and chunking.
- * Page provenance is deliberately preserved all the way to the UI so every
- * answer, quiz question and flashcard can be verified against a real page.
- */
 
 import { normalizeText, truncate, unique } from "./util.js?v=124";
 
@@ -12,11 +7,8 @@ export const STOPWORDS = new Set(
   ),
 );
 
-// Frequent question words in Hindi and Telugu; preserve Indic vowel signs in
-// actual content words instead of treating their combining marks as punctuation.
 for (const word of `का के की है हैं था थे थी में और या से को पर तक यह वह क्या क्यों कैसे कब कौन आप तुम मुझे इसके उसके बारे एक इस उस अध्याय सारांश समझाइए समझाओ ఇది అది అంటే ఏమిటి ఏమి ఎలా ఎందుకు మరియు ఒక లో కి ను యొక్క పై గురించి మీరు నేను నాకు దాని ఇవి అవి ఉన్న ఉంది అధ్యాయం పాఠం సారాంశం వివరించండి వివరించు`.split(/\s+/)) STOPWORDS.add(word.normalize("NFKC"));
 
-/** A numbered chapter reference, retaining its language and normalising digits. */
 export function chapterReference(text = "") {
   const match = String(text).match(/(?:\b(?:chapter|ch\.?)\s*|(?:अध्याय|అధ్యాయం|పాఠం)\s*)([0-9०-९౦-౯]{1,3})(?![0-9०-९౦-౯])/iu);
   if (!match) return null;
@@ -51,12 +43,6 @@ export function detectHeading(line) {
   return "";
 }
 
-/**
- * Convert raw TXT/Markdown/demo content into page records.
- * Supported page markers (on their own line):
- *   [[page:12]]   --- Page 12 ---   Page 12:
- * If there are no markers, long documents are split into approximate pages.
- */
 export function parsePages(raw, { wordsPerPage = 420 } = {}) {
   const source = String(raw ?? "").replace(/\r\n?/g, "\n");
   const lines = source.split("\n");
@@ -118,7 +104,6 @@ function splitIntoApproximatePages(text, wordsPerPage) {
   return pages;
 }
 
-/** Sentence splitting that keeps decimals and common abbreviations intact. */
 export function splitSentences(text) {
   const clean = String(text ?? "")
     .replace(/\s+/g, " ")
@@ -152,20 +137,16 @@ const IRREGULAR_STEMS = {
   teeth: "tooth",
 };
 
-/** A deliberately small stemmer; it is applied to queries and passages alike. */
 export function stem(word) {
   if (!/^[a-z]+$/.test(word) || word.length < 4) return word;
   if (IRREGULAR_STEMS[word]) return IRREGULAR_STEMS[word];
   let output = word;
 
-  // 1) Remove a plural/verb ending first, so "respirations" and "respiration"
-  //    can still share the same derivational stem in step 2.
   if (output.endsWith("ies") && output.length > 5) output = `${output.slice(0, -3)}y`;
   else if (output.endsWith("sses")) output = output.slice(0, -2);
   else if (/(s|x|z|ch|sh)es$/.test(output) && output.length > 5) output = output.slice(0, -2);
   else if (output.endsWith("s") && !output.endsWith("ss") && output.length > 4) output = output.slice(0, -1);
 
-  // 2) Remove common derivational endings.
   if (output.endsWith("ational")) output = `${output.slice(0, -7)}ate`;
   else if (output.endsWith("tion")) output = `${output.slice(0, -4)}t`;
   else if (output.endsWith("sion")) output = `${output.slice(0, -4)}s`;
@@ -189,15 +170,10 @@ export function wordCount(text) {
   return String(text ?? "").trim().split(/\s+/).filter(Boolean).length;
 }
 
-/**
- * Build overlapping chunks. Chunks never cross a page boundary: a citation
- * must always point at exactly one page.
- */
 export function chunkPages(pages, bookId, { targetWords = 165, overlapWords = 32, minWords = 18 } = {}) {
   const chunks = [];
   let order = 0;
   for (const page of pages) {
-    // Headings are kept as section metadata; they should not become quiz blanks.
     const body = cleanPageText(page.text)
       .split("\n")
       .filter((line) => !/^\s*#{1,4}\s+/.test(line))
@@ -222,7 +198,6 @@ export function chunkPages(pages, bookId, { targetWords = 165, overlapWords = 32
       }
       if (end === words.length) break;
       start += step;
-      // Avoid a tiny final fragment when the remainder is very short.
       if (words.length - start < minWords) {
         const remaining = words.slice(start).join(" ").trim();
         if (remaining) {
@@ -243,7 +218,6 @@ export function chunkPages(pages, bookId, { targetWords = 165, overlapWords = 32
   return chunks;
 }
 
-/** Pick the most query-relevant sentences from a passage. */
 export function salientSentences(text, query, limit = 3) {
   const q = new Set(tokenize(query));
   const sentences = splitSentences(text);

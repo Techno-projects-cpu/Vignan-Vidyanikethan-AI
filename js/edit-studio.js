@@ -1,11 +1,9 @@
-/** Responsive result-edit studio. Everything is rendered and recorded locally. */
 
 import * as ui from "./ui.js?v=124";
 import { downloadBlob, truncate } from "./util.js?v=124";
 import { canCreateEditBeat, startEditBeat } from "./edit-audio.js?v=124";
 import { EDIT_DURATION, EDIT_STYLES, PROJECT_LINK, createPerformanceVideo, createPoster, drawPerformanceCard, scorePercent } from "./card.js?v=124";
 
-/** Text is only copied/shared after a student explicitly chooses that action. */
 export function resultCaption(result = {}, share = {}, { includeLink = true, includeInvite = false } = {}) {
   const topic = truncate(String(result.topic || "a chapter quiz").trim() || "a chapter quiz", 80);
   const invite = includeInvite && share.refCode ? ` Join my squad: ${share.refCode}${share.link ? ` ${share.link}` : ""}` : "";
@@ -270,9 +268,6 @@ export function openEditStudio({ result = {}, progress = {}, profile = "Student"
     progressFill.style.width = "0%";
     progressWrap.setAttribute("aria-valuenow", "0");
     status.textContent = "Creating on your device. Keep this tab open for about 8 seconds.";
-    // Do not await before this call: mobile browsers require the tap to unlock
-    // the optional audio context. The visible canvas also lets students see
-    // the edit as it is being recorded.
     createPerformanceVideo({
       canvas, ...settings, signal: controller.signal,
       onProgress: (value) => {
@@ -335,7 +330,6 @@ export function openEditStudio({ result = {}, progress = {}, profile = "Student"
       ui.showToast("Caption copied.", "success");
     } catch {
       if (closed) return;
-      // A readonly field lets students copy manually when clipboard access is blocked.
       captionBox.value = caption;
       captionBox.hidden = false;
       captionBox.focus();
@@ -349,7 +343,6 @@ export function openEditStudio({ result = {}, progress = {}, profile = "Student"
     try {
       const file = new File([lastVideo.blob], lastVideo.filename, { type: lastVideo.mime.split(";")[0] });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        // Sharing is invoked directly in this tap, not after an 8-second render.
         await navigator.share({
           files: [file],
           title: "My Vignan AI edit",

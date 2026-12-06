@@ -1,4 +1,3 @@
-// Optional rendered gate: install browser dependencies outside the repository.
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
 import assert from 'node:assert/strict';

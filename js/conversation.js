@@ -1,10 +1,8 @@
-/** Small, bounded conversational helpers for Bolt's extractive engine. */
 import { tokenize } from "./text.js?v=124";
 import { LOCALE_REPLIES } from "./replies.js?v=124";
 
 export const CREATOR_ANSWER = "I was made by a student of Vignan Vidyanikethan English Medium High School for the INSPIRE-MANAK science fair. I use existing AI tools and textbook search; I am not a newly trained model.";
 
-/** The localised line for a short conversational reply, or "" if missing. */
 function localised(language, key) {
   const entry = LOCALE_REPLIES[language];
   return entry?.[key] ? entry : null;
@@ -16,7 +14,6 @@ export function creatorAnswer(language = "en") {
   return CREATOR_ANSWER;
 }
 
-/** Handle a few everyday conversational turns locally instead of searching them. */
 export function conversationReply(query = "", language = "en") {
   const text = String(query).toLowerCase().trim().replace(/[!.?।]+$/g, "").trim();
   if (/^(?:(?:hey|hi|hello)[, ]+)?(?:vignan(?: ai)?[, ]+)?(?:please )?help(?: me)?(?: please)?$/i.test(text)) {
@@ -40,7 +37,6 @@ export function conversationReply(query = "", language = "en") {
   return "";
 }
 
-/** Short "let's get back to studying" lines, used after a friendly break. */
 const BACK_TO_STUDY = {
   en: "That was a nice little break. Let’s return to studying: name a chapter or ask me for a quiz.",
   hi: "छोटा ब्रेक अच्छा रहा! अब पढ़ाई पर लौटें: कोई अध्याय बताएँ या क्विज़ माँगें।",
@@ -77,7 +73,6 @@ const BACK_TO_STUDY = {
   sw: "Mapumziko hayo mafupi yalifurahisha! Turudi kusoma: taja sura au omba jaribio.",
 };
 
-/** Recognise questions about this assistant, not unrelated inventors in a book. */
 export function asksAboutCreator(query = "") {
   const text = String(query).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
   const target = "(?:you|yourself|bolt|vignan(?:\\s+vidyanikethan)?\\s+ai|(?:this|the|your)\\s+(?:ai|assistant|bot|app|website|site|project))";
@@ -90,7 +85,6 @@ export function asksAboutCreator(query = "") {
   return (related.test(text) && asking) || hindi || telugu;
 }
 
-/** Safety takes precedence over study search and the casual-chat limit. */
 export function safetyReply(query = "", language = "en") {
   const text = String(query).toLowerCase();
   const urgent = /\b(?:suicid(?:e|al)|kill myself|end my life|want to die|hurt myself|self[ -]?harm|someone (?:is )?(?:hurting|abusing) me|being abused|not safe at home)\b|(?:आत्महत्या|खुद को मार|मरना चाहता|मरना चाहती|खुद को नुकसान|मेरे साथ दुर्व्यवहार)|(?:ఆత్మహత్య|నన్ను నేను చంపు|చనిపోవాలనుకుంటున్న|నన్ను కొడుతున్నారు)/u.test(text);
@@ -99,7 +93,6 @@ export function safetyReply(query = "", language = "en") {
     || "I’m sorry you’re dealing with this. You don’t have to face it alone. Please tell a trusted adult, teacher or family member now. If you may be in immediate danger, call local emergency services or move to a safe place. I’m not a substitute for emergency support.";
 }
 
-/** Count consecutive friendly turns; study answers reset the small break. */
 export function consecutiveCasualTurns(history = []) {
   let count = 0;
   for (const message of history.slice(-16).reverse()) {
@@ -111,7 +104,6 @@ export function consecutiveCasualTurns(history = []) {
   return count;
 }
 
-/** A few supportive templates, not an unrestricted generative chatbot. */
 export function casualReply(query = "", language = "en", turns = 0) {
   const text = String(query).toLowerCase().trim();
   const kind = /\b(?:joke|make me laugh)\b|चुटकुला|मजाक|జోక్/u.test(text) ? "joke"
@@ -128,8 +120,6 @@ export function casualReply(query = "", language = "en", turns = 0) {
       : "That was a nice little break. Let’s return to studying: name a chapter or ask me for a quiz.";
   }
   if (kind === "joke") {
-    // A pun does not translate well; the English joke is followed by a
-    // localised invitation to get back to studying.
     const joke = "A little joke: why was the maths book worried? It had too many problems!";
     return `${joke} — ${BACK_TO_STUDY[language] || "When you’re ready, we can return to your studies."}`;
   }
@@ -139,7 +129,6 @@ export function casualReply(query = "", language = "en", turns = 0) {
     : "It’s nice to chat! I’m Bolt, a study assistant. We can take a short break and then get back to a topic you want to learn.";
 }
 
-/** Only carry a previous topic forward for an actual reference or vague follow-up. */
 export function isFollowUp(query = "") {
   const text = String(query).trim().toLowerCase();
   if (!text || /https?:\/\//i.test(text)) return false;
@@ -151,11 +140,6 @@ export function isFollowUp(query = "") {
     || /^(?:more|continue|go on|explain again)[?.!\s]*$/.test(text);
 }
 
-/**
- * Reuse a recent student's topic, never generated assistant text or an
- * unrelated older conversation. The previous messages are bounded by count
- * and characters, and identity questions/URLs are not treated as topics.
- */
 export function contextualQuery(query = "", history = []) {
   const current = String(query).trim().slice(0, 600);
   if (!isFollowUp(current)) return current;
@@ -169,7 +153,6 @@ export function contextualQuery(query = "", history = []) {
   return anchor ? `${current} ${anchor}`.slice(0, 900) : current;
 }
 
-/** Strip a pasted URL and generic reading instructions before searching a link. */
 export function linkTopic(query = "") {
   return String(query)
     .replace(/https?:\/\/[^\s<>"'`]+/gi, " ")
@@ -178,7 +161,6 @@ export function linkTopic(query = "") {
     .trim();
 }
 
-/** Search with the topic rather than conversational filler; stay within API bounds. */
 export function searchTopic(query = "") {
   const withoutUrl = String(query).replace(/https?:\/\/[^\s<>"'`]+/gi, " ");
   const cleaned = withoutUrl

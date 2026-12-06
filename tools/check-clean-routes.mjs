@@ -1,4 +1,3 @@
-// Real rendered routing/cache regression; no provider keys or model calls.
 import assert from 'node:assert/strict';
 import {APP_ROUTES} from '../js/shell.js';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
@@ -21,7 +20,6 @@ try {
   await page.waitForFunction(view=>!document.body.classList.contains('auth-locked')&&document.body.dataset.view===view,{},view);
   assert.equal(new URL(page.url()).pathname,route);assert.equal(new URL(page.url()).searchParams.has('view'),false);
  }
- // Exercise actual client navigation, not only deep links.
  await page.goto(origin+'/',{waitUntil:'networkidle0'});
  await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));
  await page.click('.start-tools [data-view="library"]');

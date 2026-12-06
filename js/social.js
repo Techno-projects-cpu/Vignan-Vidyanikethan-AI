@@ -1,10 +1,3 @@
-/**
- * Client for the social layer: friends, notifications, chat and games.
- *
- * Every call goes through the same cookie session and CSRF header as accounts.
- * All rules are enforced on the server; this module only keeps the screens in
- * sync and makes retries readable.
- */
 
 import { authApiUrl } from "./auth.js?v=124";
 import { blockInOfflineMode } from "./offline-mode.js?v=124";
@@ -20,7 +13,6 @@ function csrfToken() {
       if (key === CSRF_COOKIE) return decodeURIComponent(rest.join("="));
     }
   } catch {
-    // Ignore malformed cookies.
   }
   return "";
 }
@@ -92,8 +84,6 @@ async function api(path, { method = "GET", body, signal, timeout = REQUEST_TIMEO
       data = {};
     }
     if (!response.ok || data.ok === false) {
-      // Always prefer the server's own sentence: it knows whether the tables are
-      // missing, the database is down or the request was refused.
       const message = data.error || (response.status === 401
         ? "Log in with your student account to use friends, chat and games."
         : response.status === 404
@@ -137,7 +127,6 @@ export async function syncSocial({ silent = true } = {}) {
   return state.data;
 }
 
-/** Called after a successful login so badges fill in immediately. */
 export function resetSocial() {
   state.data = null;
   state.loaded = false;
@@ -173,13 +162,11 @@ export function stopSocialPolling() {
 export const social = {
   state: () => api("social/state"),
   people: (query) => api(`social/people?q=${encodeURIComponent(query)}`),
-  /** Classmates to suggest when the student has not typed anything yet. */
   suggestions: () => api("social/people?q="),
   requestFriend: (username) => api("social/friends/request", { method: "POST", body: { username } }),
   respondFriend: (requestId, accept) => api("social/friends/respond", { method: "POST", body: { requestId, accept } }),
   removeFriend: (userId) => api("social/friends/remove", { method: "POST", body: { userId } }),
   markRead: (ids = null) => api("social/notifications/read", { method: "POST", body: ids ? { ids } : {} }),
-  /** Pin one of the eight monogram avatars for classmates to see. */
   setAvatar: (seed) => api("social/avatar", { method: "POST", body: { seed } }),
   openChat: (payload) => api("social/chat/open", { method: "POST", body: payload }),
   messages: (threadId, after = "") =>
@@ -217,7 +204,6 @@ export function setActiveThread(threadId = "") {
   emit();
 }
 
-/** Same cookie session / CSRF / offline guard as Friends. */
 export const debateApi = {
   get: id => api(`social/debates/room?id=${encodeURIComponent(id)}`),
   post: (action, body) => api(`social/debates/${action}`, { method: "POST", body, timeout: ["ai", "coach"].includes(action) ? 60000 : REQUEST_TIMEOUT }),

@@ -1,4 +1,3 @@
-/** DOM helpers: safe rich text, toasts, modals and confirm dialogs. */
 
 export const qs = (selector, root = document) => root.querySelector(selector);
 export const qsa = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -45,7 +44,6 @@ function appendInline(parent, text, { sources = [], webSources = [], onSource, o
   }
 }
 
-/** Render trusted markdown-ish answer text without injecting HTML. */
 export function renderRichText(container, text, options = {}) {
   if (!container) return;
   container.replaceChildren();
@@ -58,8 +56,6 @@ export function renderRichText(container, text, options = {}) {
       container.appendChild(element("div", "rich-gap"));
       continue;
     }
-    // Model answers and study sheets use "## Heading"; show real headings
-    // instead of printing the hash marks.
     const heading = line.match(/^(#{1,4})\s+(.+)$/);
     if (heading) {
       list = null;
@@ -117,7 +113,6 @@ export function closeModal() {
 export function openModal({ title = "", content, footer, className = "", onClose, wide = false } = {}) {
   closeModal();
   const returnFocus = document.activeElement;
-  // An earlier toast should not cover the actions of a newly opened dialog.
   qs("#toast")?.classList.remove("visible");
   const overlay = element("div", "modal-overlay");
   const dialog = element("div", `modal-dialog ${wide ? "modal-wide" : ""} ${className}`.trim());
@@ -151,8 +146,6 @@ export function openModal({ title = "", content, footer, className = "", onClose
     if (event.target === overlay) closeModal();
   });
   document.body.appendChild(overlay);
-  // Keep the obscured workspace out of the tab order and accessibility tree.
-  // Preserve pre-existing inert states (for example a closing command menu).
   const inerted = [...document.body.children]
     .filter((node) => node !== overlay && node.id !== "toast" && node.tagName !== "SCRIPT")
     .map((node) => { const wasInert = node.inert; node.inert = true; return [node, wasInert]; });

@@ -1,13 +1,3 @@
-/**
- * Persistence for the social layer: friends, notifications, chat and games.
- *
- * Two interchangeable implementations behind one async interface:
- *   - createLocalSocialStore(filePath): a single JSON file, serialized writes.
- *   - createSupabaseSocialStore({...}): PostgREST tables, service-role only.
- *
- * Records are plain JSON so both backends behave the same. Nothing here knows
- * about HTTP or about how a student is authenticated.
- */
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -15,7 +5,6 @@ import { randomUUID } from "node:crypto";
 
 const HALL_THREAD_ID = "00000000-0000-4000-8000-000000000001";
 
-/** Every table `supabase/migrations/20261028000000_vignan_social.sql` creates. */
 export const SOCIAL_TABLES = [
   "social_profiles",
   "friend_requests",
@@ -26,11 +15,6 @@ export const SOCIAL_TABLES = [
   "games",
 ];
 
-/**
- * PostgREST reports an unapplied migration as 404 + PGRST205, or PostgreSQL
- * raises 42P01 ("relation does not exist") when it talks to the database
- * directly. Both mean the same thing to an operator: run the migration.
- */
 export function isMissingTable(error) {
   const code = String(error?.code || "").toUpperCase();
   const text = `${error?.detail || ""} ${error?.message || ""}`.toLowerCase();
@@ -56,8 +40,6 @@ const byNewest = (a, b) => String(b.created_at || b.createdAt || "").localeCompa
 function normalizePair(a, b) {
   return a < b ? [a, b] : [b, a];
 }
-
-/* ------------------------------------------------------------------ local */
 
 export function createLocalSocialStore(filePath) {
   let queue = Promise.resolve();
@@ -101,18 +83,12 @@ export function createLocalSocialStore(filePath) {
   return {
     backend: "local",
 
-    /**
-     * Is the JSON file actually usable? A Render container with a read-only
-     * mount (or a full disk) fails on the first write, which used to surface as
-     * a generic 500 in the friends view.
-     */
     async health() {
       const probe = `${filePath}.probe`;
       try {
         await fs.mkdir(directory, { recursive: true });
         await fs.writeFile(probe, "ok", { mode: 0o600 });
         await fs.unlink(probe).catch(() => {});
-        // A file that exists but cannot be parsed would also break every call.
         const state = await loadNow();
         return { ok: true, backend: "local", detail: `${path.basename(filePath)} · ${state.profiles.length} profiles` };
       } catch (error) {
@@ -144,7 +120,6 @@ export function createLocalSocialStore(filePath) {
       );
     },
 
-    /* friends */
     async listRequests(userId) {
       return read((state) => state.requests.filter((row) => row.status === "pending" && (row.to_id === userId || row.from_id === userId)));
     },
@@ -205,12 +180,10 @@ export function createLocalSocialStore(filePath) {
       });
     },
 
-    /* notifications */
     async addNotification(notification) {
       return mutate((state) => {
         const row = { id: randomUUID(), read_at: null, created_at: new Date().toISOString(), ...notification };
         state.notifications.push(row);
-        // Keep the file from growing without bound.
         state.notifications = state.notifications.slice(-4000);
         return row;
       });
@@ -237,7 +210,6 @@ export function createLocalSocialStore(filePath) {
       });
     },
 
-    /* chat */
     async ensureHallThread() {
       return mutate((state) => {
         let thread = state.threads.find((row) => row.id === HALL_THREAD_ID);
@@ -332,10 +304,8 @@ export function createLocalSocialStore(filePath) {
       return read((state) => state.messages.filter((row) => row.thread_id === threadId).length);
     },
 
-    /* games */
     async createGame(record) {
       return mutate((state) => {
-        // A student's older waiting game is replaced by the new one.
         state.games = state.games.filter((row) => !(row.status === "waiting" && row.hostId === record.hostId));
         state.games.push({ ...record });
         if (state.games.length > 600) {
@@ -388,8 +358,6 @@ export function createLocalSocialStore(filePath) {
     },
   };
 }
-
-/* --------------------------------------------------------------- supabase */
 
 export function createSupabaseSocialStore({ url, serviceRoleKey, fetchImpl = fetch }) {
   const base = `${String(url).replace(/\/+$/, "")}/rest/v1`;
@@ -470,14 +438,6 @@ export function createSupabaseSocialStore({ url, serviceRoleKey, fetchImpl = fet
   return {
     backend: "supabase",
 
-    /**
-     * Confirm every table the social layer needs is present.
-     *
-     * Supabase needs `supabase/migrations/20261028000000_vignan_social.sql`
-     * applied once. When it has not been, PostgREST answers 404/PGRST205 and
-     * the friends screen used to show only "the server could not complete the
-     * request"; this probe turns that into an exact, checkable diagnosis.
-     */
     async health() {
       const missing = [];
       for (const table of SOCIAL_TABLES) {
@@ -497,8 +457,6 @@ export function createSupabaseSocialStore({ url, serviceRoleKey, fetchImpl = fet
         method: "POST",
         query: "?on_conflict=user_id",
         prefer: "resolution=merge-duplicates,return=representation",
-        // Postgres columns are typed; send exactly those types so an account's
-        // numeric avatar seed cannot upset the text column.
         body: [{
           user_id: profile.user_id,
           username: profile.username,
@@ -536,7 +494,6 @@ export function createSupabaseSocialStore({ url, serviceRoleKey, fetchImpl = fet
         query: `?from_id=${eq(request.from_id)}&to_id=${eq(request.to_id)}&status=eq.pending&limit=1`,
       });
       if (Array.isArray(mine) && mine[0]) return requestFrom(mine[0]);
-      // A crossing request is replaced by this one, matching the local store.
       await rest("friend_requests", {
         method: "DELETE",
         query: `?from_id=${eq(request.to_id)}&to_id=${eq(request.from_id)}&status=eq.pending`,
@@ -677,7 +634,6 @@ export function createSupabaseSocialStore({ url, serviceRoleKey, fetchImpl = fet
         const row = Array.isArray(rows) ? rows[0] : rows;
         return threadFrom(row);
       } catch (error) {
-        // A concurrent create won the unique index; read it back.
         if (error.status === 409) {
           const rows = await rest("chat_threads", {
             query: `?kind=eq.dm&member_a=${eq(member_a)}&member_b=${eq(member_b)}&limit=1`,

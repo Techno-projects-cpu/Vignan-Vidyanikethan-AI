@@ -1,4 +1,3 @@
-/** Essential app controls only. Standalone presentation/judge/legal pages are not translated. */
 export const UI_ESSENTIAL = {
   "en": {
     "nav.start": "Start",

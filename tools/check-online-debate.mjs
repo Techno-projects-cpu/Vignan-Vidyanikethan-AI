@@ -1,5 +1,3 @@
-// Optional REAL local-server, two-isolated-session multiplayer gate.
-// Creates throwaway accounts on the chosen server. Do not point at production.
 import assert from 'node:assert/strict';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
 const {default:chromium}=await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium');
@@ -40,11 +38,9 @@ try{
  assert.equal(await b.$('#online-room-code'),null,'nonhost never receives invitation display');
  await b.evaluate(()=>{window.__article=document.querySelector('#online-transcript article');});
  await b.type('#online-speech','My reply considers cost and the strongest counterargument.');
- // Poll while typing: a reconnect must not replace the composition textarea.
  await new Promise(r=>setTimeout(r,4500));assert.equal(await b.evaluate(()=>window.__article===document.querySelector('#online-transcript article')),true,'unchanged transcript is not rebuilt');assert.match(await b.$eval('#online-speech',n=>n.value),/My reply/);
  await click(b,'Send my debate speech');await a.waitForFunction(()=>document.querySelectorAll('#online-transcript article').length===2,{timeout:20000});
  await a.reload({waitUntil:'domcontentloaded'});await a.evaluate(()=>document.querySelector('#startup-skip')?.click());await a.waitForFunction(()=>!document.body.classList.contains('auth-locked'));
- // Return through the actual navigation after a fresh account-session restore.
  await a.evaluate(()=>{document.querySelector('#home-logo').click();document.querySelector('[data-menu-view="studio"]').click();});await a.click('[data-studio-tab="online"]');
  await a.waitForFunction(()=>document.querySelectorAll('#online-transcript article').length===2,{timeout:20000});
  await a.type('#online-speech','Closing argument from the host.');await click(a,'Send my debate speech');

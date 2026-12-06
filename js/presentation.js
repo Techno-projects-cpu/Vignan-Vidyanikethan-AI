@@ -1,4 +1,3 @@
-/** Progressive enhancement: the complete story remains readable without JS. */
 const sections = [...document.querySelectorAll(".slide")];
 const progress = document.querySelector("#present-progress");
 const previous = document.querySelector("#present-prev");

@@ -1,5 +1,3 @@
-/** Optional Chromium fixture gate. Upstream HTML/PDF responses are mocked;
- * the actual import, PDF.js extraction, indexing and persistence are not. */
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 await mkdir(new URL('../.arena/',import.meta.url),{recursive:true});
@@ -29,8 +27,6 @@ try{
  await page.evaluateOnNewDocument(()=>localStorage.setItem('vignan.firstRun.v3','done'));
  await page.setViewport({width:768,height:1024});await page.goto(process.env.CHAT_URL||'http://localhost:4173/',{waitUntil:'networkidle0'});await page.evaluate(()=>document.querySelector('#startup-skip')?.click());await page.waitForFunction(()=>!document.querySelector('#gate-guest-button').disabled);await page.click('#gate-guest-button');await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));await page.click('.start-tools [data-view="library"]');
  const books=()=>page.evaluate(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);return (await import('/js/db.js'+boot.search)).getAllBooks();});
- // Exercise the actual attachment form: native URL validation used to reject
- // schemeless addresses before its submit handler could normalise them.
  await page.evaluate(()=>{document.querySelector('[data-menu-view="ask"]').click();document.querySelector('#ask-attach').click();});
  await page.click('[data-attach="link"]');await page.type('#attach-link-url','books.example.org/attached.pdf');await page.click('#attach-link-go');
  await page.waitForFunction(()=>document.querySelector('#ask-input').value.includes('https://books.example.org/attached.pdf'),{timeout:60000});

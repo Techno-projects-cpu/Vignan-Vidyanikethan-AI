@@ -1,12 +1,3 @@
-/**
- * Core interface strings for every language in the catalogue.
- *
- * These are the labels a student actually sees on the main screens: navigation,
- * screen titles, the ask composer, appearance settings and the labels on
- * outside-source answers. Longer help text and rare labels stay in
- * `js/i18n.js` (English, Telugu, Hindi) and fall back to English elsewhere, so
- * a partly translated language is never blank.
- */
 
 export const CORE_STRINGS = {
   en: {

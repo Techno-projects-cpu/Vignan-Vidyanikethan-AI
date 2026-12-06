@@ -1,23 +1,3 @@
-#!/usr/bin/env node
-/**
- * Point every absolute URL in the repository at one host.
- *
- *   npm run set-origin https://vignan-vidyanikethan-ai-1.onrender.com
- *   npm run set-origin -- https://example.org --dry-run
- *
- * Why this exists: on 2026-11-17 the project moved from one Render service to
- * another. The code deployed fine, but 126 absolute URLs across 27 files —
- * canonical tags, `og:url`, `og:image`, the sitemap, the RSS feed, `robots.txt`,
- * `security.txt`, the JSON-LD blocks, the README and the deploy checker — still
- * named the retired host, so search engines and link previews were being sent
- * to the old address. Rewriting that by hand is how a repository ends up with
- * two of everything.
- *
- * The rewrite is deliberately narrow: only `https://vignan*.onrender.com`.
- * Documentation placeholders such as `<your-service>.onrender.com` and
- * `YOUR-SERVICE.onrender.com` are left alone, because they are instructions
- * for a reader, not an address.
- */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -26,26 +6,8 @@ import { canonicalOrigin } from "../tests/canonical.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Files that carry an absolute address, or record one. Kept explicit so the
-// tool can never wander into a vendored bundle and rewrite somebody else's URL.
 const EXTS = new Set([".html", ".xml", ".txt", ".md", ".mjs", ".json", ".webmanifest"]);
 
-/**
- * Files that mention the host for operational reasons, not as the public
- * address. They must never be rewritten, because the host in them is not a
- * thing a visitor clicks.
- *
- *   vercel.json   the /api rewrite points static Vercel at the Render backend.
- *                 Vercel serves files only, so "/api -> the public address"
- *                 would forward a request to itself: an infinite redirect that
- *                 takes the whole API down, AI included.
- *   serve.mjs     the cross-host allow-list. Rewritten, it would stop
- *                 recognising the backend it is actually proxied to.
- *   qr/index.html documents the website AND the backend on purpose, so a
- *                 rewrite relabels the backend code as the website code.
- *   tests/        the routing and origin contracts. A test that agrees with
- *                 whatever the tool just wrote proves nothing.
- */
 const SKIP_FILES = new Set([
   "vercel.json",
   "serve.mjs",
@@ -67,7 +29,6 @@ export function parseArgs(argv) {
   return { target: target.replace(/\/+$/, ""), dryRun };
 }
 
-/** A bare `https://host`: refused if it has a path, a query or a port. */
 export function validOrigin(value) {
   let url;
   try {
@@ -95,15 +56,9 @@ async function walk(directory, prefix = "", out = []) {
   return out;
 }
 
-/**
- * The pure part: rewrite every project URL in one file's text.
- * Returns the new text and how many URLs changed.
- */
 export function rewrite(text, target) {
   let count = 0;
   const next = text.replace(PROJECT_HOST, (found) => {
-    // A file that already names the target is not a file that changed — the
-    // usage example inside this tool would otherwise report itself forever.
     if (found === target) return found;
     count += 1;
     return target;

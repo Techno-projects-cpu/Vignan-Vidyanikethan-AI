@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import fs from 'node:fs/promises';
 const sql = await fs.readFile(new URL('../supabase/migrations/20261029000000_debate_rooms.sql', import.meta.url), 'utf8');
 process.stdout.write('-- Private online debate rooms: run once in your Supabase SQL editor.\n');

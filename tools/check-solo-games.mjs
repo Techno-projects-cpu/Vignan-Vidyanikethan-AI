@@ -1,4 +1,3 @@
-// Optional Chromium gate: guest-only local gameplay, real chess worker, no AI mock.
 import assert from 'node:assert/strict';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
 const {default:chromium}=await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium');
@@ -43,7 +42,6 @@ try{
  const answer=await page.evaluate(async()=>{const boot=new URL(document.querySelector('script[src*="js/boot.js"]').src);const {SOLO_WORDS}=await import('/js/solo-games.js'+boot.search);return SOLO_WORDS.find(q=>q.prompt===document.querySelector('#solo-prompt').textContent).answer;});
  await click('Hint');await page.type('#solo-answer',answer.toUpperCase());await page.click('#solo-stage form button');assert.match(await page.$eval('#solo-feedback',n=>n.textContent),/Correct.*Hint used/);await click('End solo session');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('vignan.solo.records.v1')));assert.ok(Object.values(saved).some(r=>r.best===5));assert.equal(gameRequests,0,'solo actions never call multiplayer games API');
- // Prove new workers and modules load from the real app cache, not just memory.
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:60000});await page.evaluate(()=>navigator.serviceWorker.ready);await page.setOfflineMode(true);await page.reload({waitUntil:'domcontentloaded'});await page.evaluate(()=>document.querySelector('#startup-skip')?.click());await page.waitForFunction(()=>!document.body.classList.contains('auth-locked'));
  await page.evaluate(()=>{document.querySelector('#home-logo').click();document.querySelector('[data-menu-view="play"]').click();});await page.waitForSelector('#solo-kind');await page.select('#solo-kind','chess');await page.select('#solo-color','b');await click('Start solo game');
  await page.waitForFunction(()=>Boolean(document.querySelector('#solo-chess-moves'))&&document.querySelector('#solo-chess-moves').textContent!=='Moves: None yet',{timeout:15000});

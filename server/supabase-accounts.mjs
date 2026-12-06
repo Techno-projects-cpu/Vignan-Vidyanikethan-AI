@@ -1,14 +1,3 @@
-/**
- * Supabase-backed account store for Vignan Vidyanikethan AI.
- *
- * Uses Supabase Auth for passwords and Postgres for profiles, progress,
- * referrals, sessions and the leaderboard. The service-role key is used only
- * on the server (Render), never in the browser. This module intentionally has
- * no npm dependencies: it talks to Supabase over its REST/Auth HTTP APIs.
- *
- * Apply supabase/migrations/20261027000000_vignan_ai.sql before enabling
- * STUDY_AI_ACCOUNTS_BACKEND=supabase.
- */
 
 import {
   ValidationError,
@@ -70,8 +59,6 @@ export function createSupabaseAccountStore({
 
   async function request(path, { method = "GET", body, service = true, prefer = "" } = {}) {
     const key = service ? serviceRoleKey : anonKey;
-    // Opaque publishable/secret keys are not JWTs. Supabase's gateway accepts
-    // them on apikey only; legacy JWT keys still need the Bearer header.
     const headers = { apikey: key };
     if (!/^sb_(?:publishable|secret)_/.test(key)) headers.Authorization = `Bearer ${key}`;
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -206,12 +193,6 @@ export function createSupabaseAccountStore({
     return leaderboardFromAccounts(rows.map(rowToAccount), limit);
   }
 
-  /**
-   * Every profile, newest first — for the operator console only.
-   *
-   * `select=*` is narrowed to the columns the console prints, so a future
-   * column (a token, a note) is never included by accident.
-   */
   async function list({ limit = 100, search = "" } = {}) {
     const columns = "id,username,age_band,gender,guardian_consent,avatar_seed,xp,streak,best_streak,best,quizzes,total_correct,total_questions,average,referrals,referred_by,created_at";
     const safeLimit = Math.min(500, Math.max(1, Number(limit) || 100));

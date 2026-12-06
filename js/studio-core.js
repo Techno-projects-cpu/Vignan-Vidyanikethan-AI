@@ -1,4 +1,3 @@
-/** Original practice tools, not official competition rules or automated assessment. */
 export const EVENTS = [
   { id: 'chekumuki', name: 'JVV Chekumuki preparation', url: 'https://janavignanavedika.blogspot.com/2007/11/about-us.html', note: 'Historical JVV organiser information; ask your local organiser for the current notice, eligibility, language and stages.', tasks: ['Explain an everyday observation using a scientific principle.', 'Propose a fair test: prediction, variable, control and safety.', 'Discuss an environmental problem with a team and compare solutions.'] },
   { id: 'seminar', name: 'National Science Seminar rehearsal', url: 'https://ncsm.gov.in/events/disket-angma-from-ladakh-was-declared-winner-of-the-national-science-seminar-2022', note: 'NCSM historical event reference, not this year’s notification. Confirm the current theme, eligibility, time limit and rules with the organiser.', tasks: ['State a clear scientific question and why it matters.', 'Explain the evidence, its limitations and one practical example.', 'Prepare visuals with source credits, then rehearse questions from judges.'] },
@@ -37,7 +36,6 @@ export function debateTurnGuide(phase){
  return phase==='Opening' ? 'Define the motion. State one clear claim, explain why it matters and identify evidence to verify.' : phase==='Closing' ? 'Weigh the strongest arguments from both sides. Explain why your side is more convincing; avoid introducing new claims.' : 'Summarise an opposing argument fairly, challenge its reasoning or evidence, then explain how your response supports your side.';
 }
 
-/** Restore only a bounded, complete local practice session; never API credentials. */
 export function restoreDebateSession(value){
  if(!value||typeof value!=='object'||!Array.isArray(value.roster)||value.roster.length<2||value.roster.length>10)return null;
  if(!Number.isInteger(value.rounds)||value.rounds<2||value.rounds>5||!Array.isArray(value.transcript)||value.transcript.length>50||value.turn!==value.transcript.length||value.turn>value.rounds*value.roster.length)return null;

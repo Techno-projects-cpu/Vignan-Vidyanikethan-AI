@@ -1,13 +1,3 @@
-/**
- * A small, complete chess rules engine.
- *
- * The same module runs in the browser (to highlight legal moves) and on the
- * server (to validate every move), so a student cannot submit an illegal or
- * out-of-turn move by editing requests. It has no dependencies and no UI.
- *
- * Squares are 0–63, reading like a text page: 0 is a8 and 63 is h1.
- * Pieces are two-letter codes such as "wp" (white pawn) or "bk" (black king).
- */
 
 export const FILES = "abcdefgh";
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -86,7 +76,6 @@ export function toFen(state) {
   return `${rows.join("/")} ${state.turn} ${castling || "-"} ${ep} ${state.halfmove || 0} ${state.fullmove || 1}`;
 }
 
-/** Reject stored states that were edited or corrupted into an invalid shape. */
 export function normalizeState(raw = {}) {
   const board = Array.isArray(raw.board) ? raw.board.map((cell) => (typeof cell === "string" && VALID_CODE.test(cell) ? cell : "")) : [];
   if (board.length !== 64) throw new Error("A chess board must have 64 squares.");
@@ -144,13 +133,11 @@ function sliding(state, row, col, offsets, color, out) {
 export function isSquareAttacked(state, index, byColor) {
   const row = Math.floor(index / 8);
   const col = index % 8;
-  // Pawns
   for (const [r, c] of movePawnAttacks(row, col, other(byColor))) {
     if (!inside(r, c)) continue;
     const piece = state.board[r * 8 + c];
     if (piece === `${byColor}p`) return true;
   }
-  // Knights and king
   for (const [offsets, type] of [[OFFSETS.n, "n"], [OFFSETS.k, "k"]]) {
     for (const [dr, dc] of offsets) {
       const r = row + dr;
@@ -159,7 +146,6 @@ export function isSquareAttacked(state, index, byColor) {
       if (state.board[r * 8 + c] === `${byColor}${type}`) return true;
     }
   }
-  // Sliders
   for (const [offsets, types] of [[OFFSETS.r, "rq"], [OFFSETS.b, "bq"]]) {
     for (const [dr, dc] of offsets) {
       let r = row + dr;
@@ -227,7 +213,6 @@ function pseudoMoves(state, color) {
           if (r === lastRow) for (const promotion of "qrbn") moves.push({ from: index, to: target, promotion });
           else moves.push({ from: index, to: target });
         } else if (!victim && state.ep === target && victim === "") {
-          // En passant: the captured pawn is beside the destination.
           moves.push({ from: index, to: target, enPassant: true });
         }
       }
@@ -257,7 +242,6 @@ function pseudoMoves(state, color) {
   return moves;
 }
 
-/** Apply a move without checking legality. Used inside move generation. */
 export function applyUnchecked(state, move) {
   const board = [...state.board];
   const piece = board[move.from];
@@ -274,7 +258,6 @@ export function applyUnchecked(state, move) {
   };
   if (type === "p" || board[move.to]) next.halfmove = 0;
 
-  // En passant removes the pawn behind the destination square.
   if (move.enPassant || (type === "p" && state.ep === move.to && !board[move.to] && Math.abs(move.to - move.from) % 8 !== 0)) {
     const captured = move.to + (color === "w" ? 8 : -8);
     if (typeOf(board[captured]) === "p") board[captured] = "";
@@ -291,10 +274,8 @@ export function applyUnchecked(state, move) {
     board[plan.rookFrom] = "";
   }
 
-  // Pawn double push exposes an en-passant target.
   if (type === "p" && Math.abs(move.to - move.from) === 16) next.ep = (move.from + move.to) / 2;
 
-  // Castling rights disappear when a king or rook leaves home, or a rook is taken.
   let castling = next.castling;
   const drop = (flags) => { for (const flag of flags) castling = castling.replace(flag, ""); };
   if (type === "k") drop(castlingFlags(color));
@@ -320,7 +301,6 @@ export function legalMoves(state, from = null) {
   });
 }
 
-/** Terminal checks can stop after the first legal move instead of filtering all. */
 export function hasLegalMove(state) {
   const color=state.turn;
   return pseudoMoves(state,color).some(move=>!inCheck(applyUnchecked(state,move),color));
@@ -330,7 +310,6 @@ export function allLegalMoves(state) {
   return legalMoves(state, null);
 }
 
-/** Validate and apply a move using square indexes. */
 export function playMove(rawState, move = {}) {
   const state = normalizeState(rawState);
   const from = Number(move.from);
@@ -344,7 +323,6 @@ export function playMove(rawState, move = {}) {
   return { state: next, move: { from, to, promotion: chosen.promotion || "", castle: chosen.castle || "", label } };
 }
 
-/** Human-readable coordinate notation, e.g. "e2–e4" or "e7–e8=Q". */
 export function moveLabel(state, move) {
   const piece = state.board[move.from] || "";
   const capture = Boolean(state.board[move.to]) || Boolean(move.enPassant);
@@ -359,7 +337,6 @@ export function insufficientMaterial(state) {
   if (pieces.some((piece) => "pqr".includes(typeOf(piece)))) return false;
   const minors = pieces.filter((piece) => "nb".includes(typeOf(piece)));
   if (minors.length <= 1) return true;
-  // King and bishop against king and bishop on same-coloured squares is dead.
   if (minors.length === 2 && minors.every((piece) => typeOf(piece) === "b")) {
     const squares = state.board.map((piece, index) => (typeOf(piece) === "b" ? index : -1)).filter((index) => index >= 0);
     const colorOfSquare = (index) => (Math.floor(index / 8) + index) % 2;
@@ -368,10 +345,6 @@ export function insufficientMaterial(state) {
   return false;
 }
 
-/**
- * Resolve the position: checkmate, stalemate, draw rules, or still playing.
- * `winner` is the colour that delivered mate, never a user id.
- */
 export function gameStatus(state) {
   const moves = allLegalMoves(state);
   const check = inCheck(state, state.turn);

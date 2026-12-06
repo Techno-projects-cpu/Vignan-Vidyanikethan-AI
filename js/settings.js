@@ -1,4 +1,3 @@
-/** Settings defaults, migration and health checks for the model router. */
 
 import { PROVIDERS, PROVIDER_IDS, defaultProviderConfig } from "./providers.js?v=124";
 import { DEFAULT_LOCAL_MODEL_ID, LOCAL_MODELS } from "./local-ai.js?v=124";
@@ -15,8 +14,6 @@ const DEFAULT_PROVIDER_CONFIGS = Object.fromEntries(
 );
 
 export const DEFAULT_SETTINGS = {
-  // Vignan Vidyanikethan AI is an orchestrator around existing AIs. Each job can be routed to
-  // a different provider; "offline" uses the deterministic local engine.
   routing: {
     answer: "offline",
     quiz: "offline",
@@ -32,34 +29,22 @@ export const DEFAULT_SETTINGS = {
   activeProvider: "webllm",
   localAIModel: DEFAULT_LOCAL_MODEL_ID,
   localAIAutoEnable: true,
-  // New installations can search Wikipedia when books have no match. Explicit
-  // stored choices (including older opt-outs) are preserved by normalization.
   webEnabled: true,
   webMode: "server",
   searchEndpoint: "",
   searchToken: "",
   language: "en",
   theme: "dark",
-  // The look of the app: one of the six styles in js/themes.js.
-  // The default style is a painted room, not the classic base look — see
-  // DEFAULT_STYLE in js/themes.js for why the default is the thing you see.
   style: DEFAULT_STYLE,
   artwork: 'theme',
   solidSurfaces: false,
   profile: "Student",
-  // Monogram avatar (`p0`-`p7`), kept locally so guests get one too.
   avatar: "",
-  // Pro Mode: the JARVIS-style easter egg. Off unless it has been activated.
   pro: false,
-  // The generation of the style default this device has seen. 0 means "written
-  // before the painted themes existed", which is what the migration keys on.
   styleEra: STYLE_ERA,
-  // How long an answer should be: brief, balanced or a model exam answer.
   answerDepth: "balanced",
   disclaimerSeen: false,
   freeRouterDismissed: false,
-  // Offline mode: no web search, no account or social calls.
-  // The device-only study loop keeps working, which is what a demo needs.
   offlineMode: false,
 };
 
@@ -105,8 +90,6 @@ export function normalizeSettings(value = {}) {
   for (const id of PROVIDER_IDS) {
     merged.providers[id] = cleanProviderConfig(raw.providers?.[id], DEFAULT_PROVIDER_CONFIGS[id]);
   }
-  // Retire the old application-supplied guessed Gemini default; other explicit
-  // model IDs remain untouched, and auto can always be replaced manually.
   if(merged.providers.gemini.model==='gemini-3.5-flash-lite')merged.providers.gemini.model='auto';
   merged.studentKeyFallback = raw.studentKeyFallback !== false;
   merged.studentKeys = cleanStudentKeyVault(raw.studentKeys);
@@ -126,9 +109,6 @@ export function normalizeSettings(value = {}) {
   if (!["light", "dark"].includes(merged.theme)) merged.theme = "light";
   if (!LANGUAGE_CODES.includes(merged.language)) merged.language = "en";
   if (!THEMES.some((theme) => theme.id === merged.style)) merged.style = DEFAULT_STYLE;
-  // One question, asked in one place: a device that never picked a style is moved
-  // to the painted default, and a device that did pick one keeps it. The era is
-  // written back so this happens exactly once.
   const style = migrateStyleChoice({ style: merged.style, era: raw.styleEra });
   merged.style = style.style;
   merged.styleEra = style.era;
@@ -138,8 +118,6 @@ export function normalizeSettings(value = {}) {
   merged.offlineMode = raw.offlineMode === true;
   merged.autoRecovery = raw.autoRecovery !== false;
   merged.profile = String(merged.profile || "Student").slice(0, 32);
-  // Only the eight known patterns are accepted, so a stored value can never
-  // become markup or an arbitrary CSS class.
   merged.avatar = /^p[0-7]$/.test(String(raw.avatar || "")) ? String(raw.avatar) : "";
   merged.pro = Boolean(raw.pro);
   merged.answerDepth = ["brief", "balanced", "exam"].includes(raw.answerDepth) ? raw.answerDepth : "balanced";
@@ -209,7 +187,6 @@ export async function serverHealth({ timeout = 4000 } = {}) {
   }
 }
 
-/** Prefer hosted keys for untouched offline defaults; preserve deliberate choices. */
 export function connectHostedDefaults(settings, health) {
   if (!health?.ai || settings.offlineMode) return settings;
   const localRoutes = new Set(["offline", "webllm"]);
@@ -219,8 +196,6 @@ export function connectHostedDefaults(settings, health) {
   return { ...settings, routing, activeProvider: routing.answer, fallback: settings.fallback || "offline" };
 }
 
-/** Pro activation explicitly requests a cloud route, but never overrides Offline
- * mode or invents a working provider. The snapshot contains route names, no keys. */
 export function proCloudRouting(settings, health) {
   if (settings.offlineMode || settings.proRoutingBefore) return settings;
   const current = settings.routing?.answer || "offline";
