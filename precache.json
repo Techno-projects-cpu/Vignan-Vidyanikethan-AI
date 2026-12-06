@@ -1,6 +1,6 @@
 {
   "version": 124,
-  "generatedAt": "2026-12-05T02:30:06.888Z",
+  "generatedAt": "2026-12-06T09:45:54.076Z",
   "urls": [
     "./",
     "./index.html",
@@ -188,6 +188,7 @@
     "./js/docx.js",
     "./js/edit-audio.js",
     "./js/edit-studio.js",
+    "./js/evidence-rule.js",
     "./js/exam-packs.js",
     "./js/external-answer.js",
     "./js/files.js",

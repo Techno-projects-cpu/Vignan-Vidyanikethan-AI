@@ -73,6 +73,7 @@ export async function callProvider({
   maxTokens = 900,
   signal,
   forceStudentKeys = false,
+  kind = "",
 } = {}) {
   if (signal?.aborted) throw Object.assign(new Error("The request was cancelled."), { name: "AbortError" });
   if (settings.offlineMode) return offlineResult();
@@ -109,6 +110,7 @@ export async function callProvider({
     studentKeys,
     studentKeyFallback: forceStudentKeys || settings.studentKeyFallback !== false,
     forceStudentKeys,
+    kind,
   });
   if (!result.content) throw new Error(`${provider.label} returned an empty response.`);
   return {
@@ -132,6 +134,19 @@ export async function callProvider({
  * Call the provider assigned to a task. Falls back to another configured
  * provider (if set) and finally to the offline engine result.
  */
+
+/**
+ * Which requests are cited answers, and which are workshops.
+ *
+ * Only `writing` is exempt from the evidence rule, and only because the studio
+ * genuinely writes essays and debate speeches rather than answering from pages.
+ * Quiz, flashcards, grading and verification all receive retrieved passages, so
+ * they stay grounded — and a change that quietly stripped their context would
+ * now fail at the server instead of silently producing uncited answers.
+ */
+function kindForTask(task) {
+  return task === "writing" ? "writing" : "grounded";
+}
 export async function callRoutedModel({
   task = "answer",
   settings = {},
@@ -174,7 +189,7 @@ export async function callRoutedModel({
     try {
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
-      const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal });
+      const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal, kind: kindForTask(task) });
       // Local model loading/generation must be bounded too; a WebGPU worker
       // that never answers must not hold the composer indefinitely.
       const result = await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });

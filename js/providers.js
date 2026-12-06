@@ -262,6 +262,10 @@ export function buildModelRequest(provider, messages = [], options = {}) {
         temperature,
         max_tokens: maxTokens,
         ...(options.studentKeyFallback ? { studentKeyFallback: true } : {}),
+        // Declares the request's intent to the evidence rule in serve.mjs.
+        // "grounded" answers must cite pages; "writing" is the studio workshop,
+        // which is explicitly not a cited answer.
+        ...(options.kind && options.kind !== "grounded" ? { kind: options.kind } : {}),
         ...(options.forceStudentKeys ? { forceStudentKeys: true } : {}),
         ...(studentKeys.length ? { studentKeys } : {}),
       },
