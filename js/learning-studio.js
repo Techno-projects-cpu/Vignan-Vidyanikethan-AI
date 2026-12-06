@@ -58,7 +58,7 @@ export function initLearningStudio({ getSettings, getUser }) {
     status.textContent = 'Thinking…';
     const timeout = setTimeout(() => active.abort(), 60000);
     try {
-      const result = await callModel({ settings: getSettings(), messages, task: 'answer', maxTokens: compactTask() ? 900 : 2400, temperature: 0.6, signal: active.signal });
+      const result = await callModel({ settings: getSettings(), messages, task: 'writing', maxTokens: compactTask() ? 900 : 2400, temperature: 0.6, signal: active.signal });
       if (active.signal.aborted) throw new Error('Cancelled. Nothing was saved.');
       if (result.offline || !String(result.content || '').trim()) throw new Error('No AI answered. Pick an AI in Settings, or use the offline option. Your work is kept.');
       consume(String(result.content).slice(0, 18000));

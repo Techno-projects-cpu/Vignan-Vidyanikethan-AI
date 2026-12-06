@@ -31,6 +31,7 @@ import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parseSearchResults } from "./js/web.js";
+import { checkRequest as checkEvidence } from "./js/evidence-rule.js";
 import { buildUpstreams, callFreeRouter, getKeyCooldownStatus } from "./server/free-router.mjs";
 import { buildStudentUpstreams } from "./server/student-keys.mjs";
 import { compress, createCompressionCache, isCompressible, pickEncoding } from "./server/compress.mjs";
@@ -697,6 +698,20 @@ async function handleAi(request, response) {
   const messages = cleanMessages(body.messages);
   if (!messages.length) {
     sendError(response, 400, "A messages array is required.");
+    return;
+  }
+
+  // The evidence rule, enforced here rather than only in the browser.
+  //
+  // Until this existed, /api/ai forwarded any messages it was handed, so a
+  // direct caller got a general-purpose assistant — somebody pulled a pancake
+  // recipe out of this endpoint and reasonably concluded the citation promise
+  // was decoration. The rule now lives on the server: a request must carry the
+  // numbered passages retrieval writes, or declare itself a writing workshop.
+  // Checked before a key is selected, so a refused request spends nothing.
+  const evidence = checkEvidence({ messages, kind: body.kind });
+  if (!evidence.ok) {
+    sendError(response, 400, evidence.message, {}, { code: evidence.code });
     return;
   }
 
