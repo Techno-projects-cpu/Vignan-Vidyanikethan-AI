@@ -1,4 +1,3 @@
-// Browser failure-path fixtures. No real API key or production request.
 import assert from 'node:assert/strict';
 import {zipSync,strToU8} from '../vendor/fflate/fflate.js';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
@@ -17,7 +16,7 @@ try{
   const url=new URL(request.url());
   if(url.pathname==='/api/health')return request.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,ai:true,freeRouter:true})});
   if(url.pathname==='/api/ai'){
-   calls++;if(calls<=2)return; // Intentionally stalled requests; must be aborted.
+   calls++;if(calls<=2)return;
    return request.respond({status:200,contentType:'application/json',body:JSON.stringify({content:'A laptop is a portable computer with a screen, keyboard and battery.',model:'fixture-hosted-model'})});
   }
   request.continue();

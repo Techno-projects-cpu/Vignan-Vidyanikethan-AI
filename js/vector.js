@@ -1,11 +1,3 @@
-/**
- * Frugal hybrid retrieval vectors.
- *
- * We do not ship a neural embedding model. Instead each passage gets a cached,
- * hashed TF-IDF vector made of word unigrams, word bigrams and character
- * trigrams. This is tiny, fast on a laptop CPU, works offline, handles typos
- * reasonably well, and is deterministic (important for verifiable answers).
- */
 
 import { bigrams, tokenize } from "./text.js?v=124";
 
@@ -42,7 +34,6 @@ function l2Normalize(vector) {
   return vector;
 }
 
-/** Compute document-frequency statistics for one book's chunks. */
 export function computeStats(chunks) {
   const wordDf = Object.create(null);
   const bigramDf = Object.create(null);
@@ -71,7 +62,6 @@ export function computeStats(chunks) {
   };
 }
 
-/** Build the sparse term frequencies and dense hashed vector for a passage. */
 export function vectorize(text, stats) {
   const words = tokenize(text);
   const tf = counts(words);
@@ -86,7 +76,6 @@ export function vectorize(text, stats) {
     const idf = stats.idf[`b:${pair}`] ?? stats.maxIdf * 1.1;
     addFeature(vector, `b:${pair}`, 0.65 * (1 + Math.log(count)) * idf);
   }
-  // Character trigrams provide typo tolerance and partial Telugu support.
   const joined = words.join(" ");
   for (let i = 0; i < joined.length - 2; i += 1) {
     addFeature(vector, `c:${joined.slice(i, i + 3)}`, 0.06);
@@ -94,7 +83,6 @@ export function vectorize(text, stats) {
   return { tf, vector: l2Normalize(vector), length: words.length };
 }
 
-/** Build a query vector using the book's cached IDF table. */
 export function queryVector(query, stats) {
   return vectorize(query, stats).vector;
 }

@@ -1,13 +1,3 @@
-/**
- * Privacy-conscious student accounts for Vignan Vidyanikethan AI.
- *
- * This is a small, dependency-free account store for a school demo/LAN server.
- * Passwords are salted + hashed with scrypt; plaintext is never written to disk.
- * Exact age is converted to an age band, and gender is optional and private.
- *
- * For a public production deployment, replace this with a managed auth provider
- * (for example Supabase Auth) and keep the same public profile shape.
- */
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -23,7 +13,6 @@ export const GENDERS = ["prefer-not", "girl", "boy", "other"];
 export const DEFAULT_DATA_FILE = path.resolve("server/data/accounts.json");
 
 const USERNAME_RE = /^[a-z0-9_-]{3,20}$/;
-
 
 export class ValidationError extends Error {
   constructor(message, status = 400) {
@@ -52,7 +41,6 @@ export function validatePassword(value) {
   return password;
 }
 
-/** Login must remain compatible with older accounts created under the previous policy. */
 export function validateLoginPassword(value) {
   const password = String(value ?? "");
   if (!password || password.length > 128) {
@@ -187,8 +175,6 @@ export function cleanProgressResult(result = {}) {
   const score = Math.min(total, Math.max(0, Number(result.score) || 0));
   const percent = total ? Math.round((score / total) * 100) : Math.round(Number(result.percent) || 0);
   return {
-    // A result id makes a retried request idempotent. It is optional: older
-    // clients and offline-queued results that never had one still record.
     id: String(result.id || result.resultId || "").slice(0, 120),
     topic: String(result.topic || "Chapter quiz").slice(0, 80),
     percent: Math.min(100, Math.max(0, percent)),
@@ -199,13 +185,9 @@ export function cleanProgressResult(result = {}) {
   };
 }
 
-/** Apply one quiz result to an account. Returns a new account object. */
 export function applyResultToAccount(account, rawResult) {
   const result = cleanProgressResult(rawResult);
   if (!result.total) return account;
-  // Same rule as the Supabase function: an id already in the history is a retry,
-  // not a second quiz. Both backends must agree, or a school switching from the
-  // JSON file to Supabase would see a different count for the same results.
   if (result.id && (account.history || []).some((entry) => (entry.resultId || entry.id) === result.id)) {
     return account;
   }
@@ -225,10 +207,6 @@ export function applyResultToAccount(account, rawResult) {
     bestStreak: Math.max(account.bestStreak || 0, account.streak || 0, streak),
     lastDay: account.lastDay && difference <= 0 ? account.lastDay : result.day,
     history: [
-      // The same fields the device keeps, so a device restored from this account
-      // can rebuild marks-correct and accuracy instead of showing "0 of 0". An
-      // entry written before this change simply lacks them, and the client reads
-      // a missing value as unknown rather than zero.
       {
         topic: result.topic,
         percent: result.percent,
@@ -255,10 +233,6 @@ export function leaderboardFromAccounts(accounts, limit = 20) {
     });
 }
 
-/**
- * Create an account store backed by a JSON file.
- * All writes are queued so parallel requests cannot clobber each other.
- */
 export function createAccountStore(filePath = DEFAULT_DATA_FILE) {
   let queue = Promise.resolve();
   const directory = path.dirname(filePath);
@@ -281,9 +255,6 @@ export function createAccountStore(filePath = DEFAULT_DATA_FILE) {
     await fs.rename(temp, filePath);
   }
 
-  // Serialize the entire read-modify-write transaction, not just the final
-  // file write. A failed write is reported to its caller but doesn't poison
-  // the queue for subsequent requests.
   function serial(operation) {
     const result = queue.then(operation);
     queue = result.then(() => undefined, () => undefined);
@@ -308,7 +279,6 @@ export function createAccountStore(filePath = DEFAULT_DATA_FILE) {
     return data.users.find((user) => user.id === id) || null;
   }
 
-  /** Every account, newest first — for the operator console only. */
   async function list({ limit = 100, search = "" } = {}) {
     const data = await load();
     const query = String(search || "").trim().toLowerCase().slice(0, 40);
@@ -316,7 +286,6 @@ export function createAccountStore(filePath = DEFAULT_DATA_FILE) {
       .filter((account) => !query || String(account.username || "").toLowerCase().includes(query))
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
       .slice(0, Math.min(500, Math.max(1, Number(limit) || 100)))
-      // publicUser is the allow-list: no password hash, ever.
       .map((account) => publicUser(account));
     return rows;
   }

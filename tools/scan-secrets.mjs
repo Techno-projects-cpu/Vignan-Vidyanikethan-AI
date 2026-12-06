@@ -1,20 +1,3 @@
-#!/usr/bin/env node
-/**
- * Secret scanner for Vignan Vidyanikethan AI.
- *
- * The school runs on free tiers with the student's own keys, and a key that
- * reaches Git is a key that must be considered burned: this repository is
- * public. This script reads every tracked file and reports anything that has
- * the shape of a live credential, so a mistake is caught before a push rather
- * than after a bill.
- *
- *   node tools/scan-secrets.mjs           # tracked files
- *   node tools/scan-secrets.mjs --all     # also untracked, non-ignored files
- *   node tools/scan-secrets.mjs --staged  # only what `git add` has staged
- *
- * Exit code 1 means a finding. Documentation placeholders and the test suite's
- * deliberate dummy strings are allowed; see ALLOW below.
- */
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -22,10 +5,6 @@ import path from "node:path";
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 
-/**
- * Each pattern is a real credential format, not a guess. `why` is printed with
- * the finding so the fix is obvious to a student who has never rotated a key.
- */
 const PATTERNS = [
   { name: "Supabase secret key", regex: /\bsb_secret_[A-Za-z0-9_-]{15,}/g, why: "Bypasses row-level security. Revoke it in Supabase → Settings → API Keys, then paste a new one only into Render → Environment." },
   { name: "Supabase publishable key", regex: /\bsb_publishable_[A-Za-z0-9_-]{15,}/g, why: "Public by design, but committing it ties this repository to one project. Keep it in Render → Environment instead." },
@@ -39,10 +18,8 @@ const PATTERNS = [
   { name: "AWS access key", regex: /\bAKIA[0-9A-Z]{16}\b/g, why: "Deactivate the key in IAM and issue a new one." },
 ];
 
-/** Files where a pattern is documentation rather than a secret. */
 const SKIP_FILES = new Set([".env.example", "SECURITY.md", "DEPLOY.md", "README.md", "OPEN_SOURCE_CREDITS.md", "LICENSE"]);
 
-/** Text that looks like a key but is a placeholder or a test fixture. */
 const ALLOW = [
   /sb_secret_YOUR/i,
   /sb_publishable_YOUR/i,
@@ -50,7 +27,7 @@ const ALLOW = [
   /\beyJ[A-Za-z0-9_-]{10,}\.EXAMPLE\./,
   /AIzaSy\.\.\./,
   /x{8,}/i,
-  /<[a-z-]+>/i,      // <your-key> style placeholders
+  /<[a-z-]+>/i,
   /\$\{/,
 ];
 
@@ -78,7 +55,7 @@ function scan(file) {
   } catch {
     return [];
   }
-  if (text.length > 2_000_000) return []; // binaries and bundles are filtered above; never stall
+  if (text.length > 2_000_000) return [];
   const findings = [];
   for (const pattern of PATTERNS) {
     pattern.regex.lastIndex = 0;
@@ -90,7 +67,6 @@ function scan(file) {
         file,
         line,
         kind: pattern.name,
-        // Never print the secret itself: a report is often pasted into a chat or an issue.
         preview: `${match[0].slice(0, 8)}…${match[0].slice(-4)} (${match[0].length} chars)`,
         why: pattern.why,
       });

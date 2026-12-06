@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-// Single-process local development store; writes and compare-and-swap serialize.
 export function createLocalDebateStore(file) {
   let queue = Promise.resolve();
   const transaction = fn => { const task = queue.then(async()=>{ let rows=[]; try { rows=JSON.parse(await fs.readFile(file,'utf8')); } catch(e){ if(e.code!=='ENOENT')throw e; } const result=await fn(rows); if(result.write){await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file+'.tmp',JSON.stringify(rows));await fs.rename(file+'.tmp',file);}return result.value; });queue=task.catch(()=>{});return task; };

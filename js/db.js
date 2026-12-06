@@ -1,9 +1,3 @@
-/**
- * Local persistence. Everything lives in the browser's IndexedDB: books,
- * page text, cached passage vectors, chat history, settings and quiz results.
- * No account, no server-side student database. If IndexedDB is unavailable
- * (some private windows), an in-memory backend keeps the session usable.
- */
 
 import { maskStudentKeyVault } from "./student-keys.js?v=124";
 
@@ -69,7 +63,6 @@ function idbBackend(db) {
   return {
     mode: "indexeddb",
     saveBookIndex: async (index) => {
-      // Book metadata and every chunk must commit or roll back together.
       const transaction = db.transaction(["books", "chunks"], "readwrite");
       const done = transactionDone(transaction);
       try {
@@ -111,7 +104,6 @@ function memoryBackend() {
   return {
     mode: "memory",
     async saveBookIndex(index) {
-      // Validate/clone the entire write before changing any in-memory store too.
       const copy = structuredClone(index);
       if (copy.book?.id == null || copy.chunks.some(chunk => chunk?.id == null)) throw new Error("Invalid book index");
       stores.get("books").set(copy.book.id, copy.book);
@@ -269,7 +261,6 @@ export async function storageSummary() {
   };
 }
 
-/** Drop credentials and query strings from endpoints in a shareable export. */
 function safeExportEndpoint(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -284,7 +275,6 @@ function safeExportEndpoint(value) {
   } catch { return ""; }
 }
 
-/** Export metadata and study history. PDF binaries are intentionally excluded. */
 export async function exportData() {
   const db = await backend();
   const [books, settings, results, messages] = await Promise.all([

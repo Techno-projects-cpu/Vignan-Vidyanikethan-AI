@@ -1,26 +1,6 @@
-#!/usr/bin/env node
 import { APP_ROUTES, viewFromUrl, viewUrl } from "./js/shell.js";
 import { createDebateService } from "./server/debate-rooms.mjs";
 import { createLocalDebateStore, createSupabaseDebateStore } from "./server/debate-store.mjs";
-/**
- * Zero-dependency server for Vignan Vidyanikethan AI.
- *
- * - Serves the Vignan Vidyanikethan AI PWA from the repository root.
- * - Runs a free AI router over several zero-cost upstream providers, with an
- *   offline extractive engine as the final fallback in the browser.
- * - Optionally proxies web-search fallback to a configured JSON endpoint.
- * - Provides student accounts backed by a local JSON file or Supabase, plus
- *   progress sync and a privacy-safe public leaderboard.
- *
- * No server key is ever sent to the browser. Free-tier keys stay on the server,
- * and a single env var may contain several comma/newline-separated keys. Student
- * BYOK keys are per-request only and are never persisted or logged.
- * Passwords are scrypt-hashed (local mode) or handled by Supabase Auth.
- *
- * Quick start:
- *   npm start
- *   STUDY_AI_GEMINI_KEYS='key1,key2' STUDY_AI_GROQ_KEY=... npm start
- */
 
 import http from "node:http";
 import {createCapacityGate,createProviderRotation} from "./server/capacity.mjs";
@@ -78,11 +58,6 @@ const AI_RATE_LIMIT = Math.min(600, Math.max(1, Number(env("AI_RATE_LIMIT") || 6
 const SEARCH_RATE_LIMIT = Math.min(600, Math.max(1, Number(env("SEARCH_RATE_LIMIT") || 30) || 30));
 const SEARCH_URL = env("SEARCH_URL");
 
-// The look a brand-new device starts in. A school sets this once as an
-// environment variable; anything unrecognised falls back to Minimal, so a typo
-// cannot leave the app unstyled.
-// Every style the app ships, including the seven painted rooms. A school may set
-// any of them; a value outside this list is ignored rather than trusted.
 const STYLE_IDS = [
   "glass",
   "minimal", "soft", "editorial", "luxury", "terminal", "brutal",
@@ -91,9 +66,6 @@ const STYLE_IDS = [
 ];
 const SCHOOL_DEFAULT_STYLE = STYLE_IDS.includes(String(process.env.SCHOOL_DEFAULT_STYLE || "").trim())
   ? String(process.env.SCHOOL_DEFAULT_STYLE).trim()
-  // The school default is only a starting point for a device that has never
-  // chosen, and it has to agree with the app's own default or a fresh tablet
-  // paints one room and then restyles itself into another.
   : "glass";
 const WIKIPEDIA_SEARCH = String(env("WIKIPEDIA_SEARCH", "true")).toLowerCase() !== "false";
 const searchCache = new Map();
@@ -113,9 +85,6 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean),
 );
 
-// Supabase renamed its keys: "anon" is now "publishable" (sb_publishable_…)
-// and "service_role" is now "secret" (sb_secret_…). Both formats work, so the
-// same deployment keeps running before, during and after the rename.
 const firstEnv = (...names) => {
   for (const name of names) {
     const value = String(process.env[name] ?? "").trim();
@@ -141,14 +110,11 @@ function plausibleSupabaseUrl(value) {
   } catch { return false; }
 }
 function plausibleSupabaseKey(value) {
-  // Reject empty values, documentation placeholders and characters illegal in HTTP headers.
   return /^[\x21-\x7e]{20,2048}$/.test(value) && !/[<>]/.test(value);
 }
 const useSupabase = requestedAccountsBackend === "supabase" && plausibleSupabaseUrl(SUPABASE_URL) &&
   plausibleSupabaseKey(SUPABASE_ANON_KEY) && plausibleSupabaseKey(SUPABASE_SERVICE_ROLE_KEY);
 const accountsBackend = useSupabase ? "supabase" : requestedAccountsBackend === "supabase" ? "unavailable" : "local";
-// Names only, never values: an operator reading the Render log should know
-// exactly which variable to fix without ever printing a secret.
 const supabaseMissing = [];
 if (!plausibleSupabaseUrl(SUPABASE_URL)) supabaseMissing.push("SUPABASE_URL");
 if (!plausibleSupabaseKey(SUPABASE_ANON_KEY)) supabaseMissing.push("SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY)");
@@ -198,8 +164,6 @@ const sessionStore = useSupabase
       },
     };
 
-// Friends, notifications, chat and games reuse the same session cookie, CSRF
-// token and rate limiter as accounts. Guest mode simply gets a 401.
 const debateService = accounts ? createDebateService({
   store: useSupabase
     ? createSupabaseDebateStore({ url: SUPABASE_URL, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY })
@@ -226,30 +190,16 @@ const socialRouter = socialService
     })
   : null;
 
-// Restrict executable content while keeping the app's offline workers, local
-// model downloads, browser-generated videos and Arena's embedded preview usable.
-
-
-/** The deployment's own Supabase project, if one is configured. */
-
 const CONTENT_SECURITY_POLICY = contentSecurityPolicy({ supabaseUrl: SUPABASE_URL });
 
-/** True when the request reached us over TLS (directly or via a proxy). */
 function isHttps(request) {
   const proto = String(request.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
   return proto === "https" || Boolean(request.socket?.encrypted);
 }
 
-/**
- * Headers every response gets: no sniffing, no framing by strangers, no
- * referrer leakage, no powerful browser APIs, and HSTS once we are on TLS.
- */
 function baseSecurityHeaders(request) {
   const headers = {
     "X-Content-Type-Options": "nosniff",
-    // Framing is deliberately not restricted: the Arena live preview embeds
-    // this page in an iframe. Clickjacking is limited instead by CSRF tokens,
-    // the same-origin check on every mutation and JSON-only writes.
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=()",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -361,15 +311,10 @@ function cleanMessages(messages) {
   }));
 }
 
-/* ----------------------------------------------------------- student auth */
 
 function clientIp(request) {
-  // Only trust a forwarded address when running behind Render or an explicitly
-  // trusted proxy. Use the last appended address, not a client-supplied first hop.
   const trustProxy = String(env("TRUST_PROXY") || process.env.RENDER || "").toLowerCase() === "true";
   if (trustProxy) {
-    // Render's Cloudflare edge overwrites CF-Connecting-IP; never trust it on
-    // a directly exposed or untrusted proxy deployment.
     const cloudflareIp = String(request.headers["cf-connecting-ip"] || "").trim();
     if (String(process.env.RENDER || "").toLowerCase() === "true" && isIP(cloudflareIp)) return cloudflareIp;
     const hops = String(request.headers["x-forwarded-for"] || "").split(",").map((value) => value.trim()).filter(Boolean);
@@ -382,7 +327,6 @@ function clientIp(request) {
 function pruneRateBuckets(now = Date.now()) {
   if (rateBuckets.size < 4000) return;
   for (const [key, value] of rateBuckets) if (value.reset <= now) rateBuckets.delete(key);
-  // Bound memory even when an attacker creates many distinct live buckets.
   while (rateBuckets.size >= 5000) rateBuckets.delete(rateBuckets.keys().next().value);
 }
 
@@ -429,7 +373,7 @@ function parseCookies(request) {
     const key = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
     if (key) {
-      try { output[key] = decodeURIComponent(value); } catch { /* ignore malformed cookies */ }
+      try { output[key] = decodeURIComponent(value); } catch {   }
     }
   }
   return output;
@@ -457,8 +401,6 @@ function cookiePolicy(request) {
   const proto = String(request.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
   const secure = proto === "https" || Boolean(request.socket?.encrypted) || String(env("COOKIE_SECURE") || "").toLowerCase() === "true";
   const host = String(request.headers.host || "").split(":")[0].trim().toLowerCase();
-  // Arena's cross-site HTTPS preview needs partitioned cookies in an iframe.
-  // Normal deployments keep stricter first-party SameSite settings.
   return { secure, partitioned: secure && host.endsWith(".e2b.app") };
 }
 
@@ -534,7 +476,6 @@ function allowedOrigin(request) {
       .trim();
     if (host && parsed.host === host && parsed.protocol === `${proto}:`) return origin;
   } catch {
-    // Malformed Origin: do not reflect it.
   }
   return null;
 }
@@ -701,18 +642,12 @@ async function handleAi(request, response) {
     return;
   }
 
-  // The evidence rule. A request must carry the numbered passages retrieval
-  // writes, or declare itself a writing workshop. Checked before a key is
-  // selected, so a refused request spends nothing.
   const evidence = checkEvidence({ messages, kind: body.kind });
   if (!evidence.ok) {
     sendError(response, 400, evidence.message, {}, { code: evidence.code });
     return;
   }
 
-  // Student keys are per-request only: never written to disk, accounts or logs.
-  // They are appended after all official Render keys, or used alone by the
-  // explicit "test my keys" button in Settings.
   const allowStudentKeys = STUDENT_KEY_FALLBACK && body.studentKeyFallback !== false;
   const studentUpstreams = allowStudentKeys ? buildStudentUpstreams(body.studentKeys) : [];
   const upstreams = body.forceStudentKeys ? studentUpstreams : [...rotateOfficialKeys(AI_UPSTREAMS), ...studentUpstreams];
@@ -774,11 +709,6 @@ async function handleAi(request, response) {
   }
 }
 
-/**
- * Read the top non-encyclopedic results so the answer is built from a real
- * passage instead of a two-line search snippet. Wikipedia already returns a
- * long extract, so it is skipped. Failures are ignored: the snippet stays.
- */
 async function readSearchPassages(results = [], limit = SEARCH_READ_PAGES) {
   if (!limit) return results;
   const candidates = results
@@ -801,7 +731,6 @@ async function readSearchPassages(results = [], limit = SEARCH_READ_PAGES) {
       const passage = text.replace(/\s+/g, " ").trim().slice(0, 3200);
       if (passage.length > 240) result.passage = passage;
     } catch {
-      // Keep the snippet when a page cannot be read.
     }
   }));
   return results;
@@ -843,12 +772,6 @@ async function handleSearch(request, response) {
       const outside = body.kind === "books" ? await searchBooks(query) : await searchOutside(query, { natural, language, braveKey: env("BRAVE_SEARCH_API_KEY"), tavilyKey: env("TAVILY_API_KEY"), serperKey: env("SERPER_API_KEY"), includeKeyless: WIKIPEDIA_SEARCH });
       let results = outside.results;
       if (body.kind !== "books" && body.read !== false) results = await readSearchPassages(results);
-      // "Nothing matched" and "nothing could be asked" are different answers, and a
-      // student deciding whether to trust an empty result needs to know which one
-      // they got. searchOutside() records a reason per failed provider; falling back
-      // to a cheerful "no results" while every provider is unreachable tells the
-      // reader their question has no sources when the truth is that the network is
-      // down. If no provider answered at all, that is reported as a failure.
       const errors = Array.isArray(outside.errors) ? outside.errors : [];
       if (!results.length && !outside.providers.length && errors.length) {
         sendError(
@@ -973,13 +896,6 @@ async function handleFetch(request, response) {
 
 let socialCheckCache = { at: 0, value: null };
 
-/**
- * Ask the social store whether it can actually serve requests.
- *
- * Cached for a minute: it costs one tiny query per table, and health checks are
- * cheap to call. `?social=1` returns the result; the plain health payload stays
- * as small as before.
- */
 async function socialDiagnostics({ fresh = false } = {}) {
   if (!socialStore) return { ok: false, backend: "unavailable", detail: "accounts backend unavailable" };
   if (!fresh && socialCheckCache.value && Date.now() - socialCheckCache.at < 60_000) return socialCheckCache.value;
@@ -995,15 +911,6 @@ async function socialDiagnostics({ fresh = false } = {}) {
   return value;
 }
 
-/**
- * What this process was actually built from.
- *
- * A hosted deploy can be pointed at a branch that stopped moving, and then the
- * site answers every request correctly while being three releases old — which
- * looks exactly like "the deploy is not working". Render exposes the commit and
- * branch it built as environment variables, so the health endpoint can say them
- * out loud. Locally they are empty, which is itself the honest answer.
- */
 function buildInfo() {
   const commit = (process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || "").trim();
   return {
@@ -1018,9 +925,6 @@ function health() {
   return {
     ok: true,
     version: APP_VERSION,
-    // `version` is what the code says; `build` is what the host says it built.
-    // When those two disagree with the repository, the deploy target is wrong,
-    // not the code.
     build: buildInfo(),
     brand: "Vignan Vidyanikethan AI",
     ai: AI_UPSTREAMS.length > 0,
@@ -1040,16 +944,12 @@ function health() {
     linkReading: true,
     accounts: accountsBackend !== "unavailable",
     accountsBackend,
-    // Booleans and variable names only, so a parent can diagnose a deployment
-    // from /api/health without any secret being readable.
     accountsConfig: accountsBackend === "supabase"
       ? { publicKey: true, secretKey: true }
       : { publicKey: plausibleSupabaseKey(SUPABASE_ANON_KEY), secretKey: plausibleSupabaseKey(SUPABASE_SERVICE_ROLE_KEY), url: plausibleSupabaseUrl(SUPABASE_URL), missing: supabaseMissing },
     social: socialStore ? socialStore.backend : "unavailable",
     games: ["chess", "quiz", "math", "word"],
     offlineReady: true,
-    // The style a device uses before anyone has chosen one. Chosen per device,
-    // set per school: a shared classroom tablet should not inherit a taste.
     defaultStyle: SCHOOL_DEFAULT_STYLE,
     localAI: {
       runtime: "webllm",
@@ -1064,13 +964,6 @@ const escapeHtml = (value) => String(value)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/**
- * Describe a key's *shape* without revealing it.
- *
- * Half of all setup failures are a publishable key pasted into the secret
- * variable (or the reverse), and the two formats are distinguishable without
- * printing a single character of the value.
- */
 function keyKind(value) {
   if (!value) return "empty";
   if (/^sb_publishable_/.test(value)) return "publishable key";
@@ -1097,13 +990,6 @@ function supabaseProjectRef() {
   } catch { return ""; }
 }
 
-/**
- * A human-readable setup page.
- *
- * `/api/health` is for machines; this is the page a student or a parent opens
- * when registration is broken. It reports presence and *shape* only — never a
- * key value — and tells them exactly which variable to fix and where.
- */
 function setupPage() {
   const ref = supabaseProjectRef();
   const rows = [
@@ -1126,13 +1012,9 @@ function setupPage() {
       purpose: "The secret key. Server only; bypasses row-level security.",
     },
   ];
-  // `local` is a working backend (JSON store on the server), not a broken one:
-  // only `unavailable` means registration is actually down.
   const usingSupabase = accountsBackend === "supabase";
   const ready = accountsBackend !== "unavailable";
   const wantsSupabase = requestedAccountsBackend === "supabase";
-  // Every problem is reported at once: fixing one variable only to be told
-  // about the next is how an evening disappears.
   const problems = [];
   if (wantsSupabase || usingSupabase) {
     if (!rows[0].ok) {
@@ -1280,20 +1162,13 @@ function sendSetupPage(request, response) {
     ...baseSecurityHeaders(request),
     "Content-Type": "text/html; charset=utf-8",
     "Content-Length": body.length,
-    // Always fresh: the whole point is to see the state after an env change.
     "Cache-Control": "no-store",
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
   });
   response.end(request.method === "HEAD" ? undefined : body);
 }
 
-/* ---------------------------------------------------------------- operator console */
 
-/**
- * The console is off unless STUDY_AI_ADMIN_TOKEN is set to something long.
- * Resolved lazily so a token changed in Render takes effect on redeploy, and so
- * tests can drive it with a bare process.env.
- */
 function adminConfig() {
   return adminState(process.env);
 }
@@ -1305,7 +1180,6 @@ function adminSession(request) {
   return verifyAdminSession(value, config.token) ? value : null;
 }
 
-/** Read a urlencoded form body with a hard cap. */
 async function readForm(request, limit = 8_192) {
   const chunks = [];
   let size = 0;
@@ -1320,15 +1194,6 @@ async function readForm(request, limit = 8_192) {
   return output;
 }
 
-/**
- * The 404 page.
- *
- * Every miss used to answer in plain text, so a mistyped or stale link ended
- * in a blank white page reading "Not found" with no way back — the worst thing
- * to show a visitor who followed a link from somewhere else. The page itself
- * is a static file so it works on Vercel too; if it is missing, the plain-text
- * answer is still correct, just less kind.
- */
 let notFoundPage = null;
 async function sendNotFound(response, request) {
   if (notFoundPage === null) {
@@ -1490,8 +1355,6 @@ async function serveStatic(request, response, pathname) {
     response.writeHead(400).end("Bad path");
     return;
   }
-  // Validate the decoded segments BEFORE resolving a filesystem path. Encoded
-  // separators must not bypass the private-directory check below.
   const segments = decoded.split("/");
   if (decoded.includes("\\") || decoded.includes("\0") || segments.some((segment, index) =>
     segment === ".." || segment === "." ||
@@ -1500,10 +1363,6 @@ async function serveStatic(request, response, pathname) {
     response.writeHead(403, baseSecurityHeaders(request)).end("Forbidden");
     return;
   }
-  // Clean addresses that map onto a real file, without a redirect: a link in a
-  // message stays short, and the worker still caches the file under its real
-  // name. /blog/ already resolves as a directory; the rest are spelled out so
-  // that /blog and /writing work without the trailing slash.
   const requested = decoded.replace(/^\/+/, "");
   const appPath = "/" + requested.replace(/\/$/, "");
   if (appPath === "/ask") {
@@ -1522,28 +1381,19 @@ async function serveStatic(request, response, pathname) {
     "blog/": "blog/index.html",
     "writing/": "blog/index.html",
   };
-  // A directory index must be reached *with* its trailing slash, or every
-  // relative link inside it resolves one level too high: /blog served the index
-  // and its cards pointed at /check-an-ai-answer.html, which is a 404. The clean
-  // address redirects to the canonical one instead.
   const DIRECTORY_ALIASES = { blog: "/blog/", writing: "/blog/" };
   if (Object.hasOwn(DIRECTORY_ALIASES, requested)) {
     response.writeHead(308, { Location: DIRECTORY_ALIASES[requested] }).end();
     return;
   }
-  // Canonical extensionless public pages; preserve query strings and fragments
-  // (fragments stay client-side). Never canonicalise private/source paths.
-  // Background fetch/precache must retain real HTML cache keys; only browser
-  // document navigation (or clients without Fetch Metadata) is canonicalised.
   if (request.headers['sec-fetch-dest'] !== 'empty' && /^(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/i.test(requested) && !/^(android|server|tools|tests|node_modules|supabase)\//.test(requested)) {
     const destination = requested === 'index.html' ? '/' : '/' + requested.replace(/(?:^|\/)index\.html$/, '/').replace(/\.html$/, '');
     response.writeHead(308, { ...baseSecurityHeaders(request), "Content-Security-Policy": CONTENT_SECURITY_POLICY, Location: destination + new URL(request.url,'http://local').search }).end();return;
   }
   let relative = Object.hasOwn(ALIASES, requested) ? ALIASES[requested] : requested;
   if(relative && !path.extname(relative) && !relative.endsWith('/')) {
-    try { if((await fs.stat(path.resolve(ROOT,relative+'.html'))).isFile()) relative += '.html'; } catch { /* normal 404 */ }
+    try { if((await fs.stat(path.resolve(ROOT,relative+'.html'))).isFile()) relative += '.html'; } catch {   }
   }
-  // Never serve account data, backend source, tooling or dotfiles.
   if (
     /^(\.git|android|server|supabase|node_modules|tools|tests)(\/|$)/.test(relative) ||
     relative.startsWith(".env") ||
@@ -1578,16 +1428,9 @@ async function serveStatic(request, response, pathname) {
   const extension = path.extname(target).toLowerCase();
   const contentType = MIME[extension] || "application/octet-stream";
   const noCache = ["sw.js", "index.html", "precache.json", "manifest.webmanifest"].includes(path.basename(target));
-  // A ?v= query is a content address for one release, so it can be cached hard.
-  // Anything else that is part of a release has to be *revalidated*, not cached
-  // for an hour: `max-age=3600` on an unversioned stylesheet is exactly how a
-  // page ends up half one release and half another — a fresh glass layer over a
-  // month-old base sheet, with no way to tell from the outside.
   const revalidate = [".css", ".js", ".mjs", ".html", ".json"].includes(extension);
   const versioned = new URL(request.url || "/", "http://local").searchParams.has("v");
   const buffer = await fs.readFile(target);
-  // Text assets are worth compressing on every release: a phone on school Wi-Fi
-  // gets the whole app in about a fifth of the bytes.
   const encoding = isCompressible(extension, buffer.length)
     ? pickEncoding(request.headers["accept-encoding"])
     : "identity";
@@ -1599,9 +1442,6 @@ async function serveStatic(request, response, pathname) {
         body = compress(buffer, encoding);
         compressionCache.set(target, stat.mtimeMs, encoding, body);
       } catch {
-        // A platform without brotli still has gzip; a platform without either
-        // still serves the file. Compression must never be a single point of
-        // failure.
         body = buffer;
       }
     }
@@ -1616,8 +1456,6 @@ async function serveStatic(request, response, pathname) {
         ? "public, max-age=31536000, immutable"
         : "public, max-age=3600",
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
-    // Caches must key on the encoding, or a gzip copy could be handed to a
-    // client that cannot read it.
     Vary: "Accept-Encoding",
   };
   if (encoding !== "identity" && body !== buffer) headers["Content-Encoding"] = encoding;
@@ -1625,12 +1463,9 @@ async function serveStatic(request, response, pathname) {
   response.end(request.method === "HEAD" ? undefined : body);
 }
 
-/** Compressed copies of the release, keyed by file and mtime. */
 const compressionCache = createCompressionCache();
 
 const server = http.createServer(async (request, response) => {
-  // Remember the request on the response so JSON helpers can pick HSTS/security
-  // headers without threading it through every call site.
   response.__vignanRequest = request;
   let url;
   try {
@@ -1724,9 +1559,6 @@ const server = http.createServer(async (request, response) => {
       await handleFetch(request, response);
       return;
     }
-    // A known endpoint called with the wrong method is a mistake, not a 404.
-    // Say which method it wants and give a body that would actually work, so
-    // opening /api/ai in a browser tab explains itself instead of looking broken.
     const API_METHODS = {
       "/api/health": ["GET"],
       "/api/ai": ["POST"],
@@ -1788,7 +1620,6 @@ const server = http.createServer(async (request, response) => {
       sendError(response, error.status, error.message, authOptions(request));
       return;
     }
-    // Log the cause once, in a form that maps onto the front-end message.
     console.error("[vignan-ai] request failed", apiPath, error?.name || "Error", error?.message || "", error?.code || "", error?.table || "");
     if (!response.headersSent) sendError(response, 500, "The server could not complete the request. Please try again.");
     else response.end();
@@ -1807,8 +1638,6 @@ server.listen(PORT, HOST, () => {
     `Student accounts: ${accountsBackend === "supabase" ? "Supabase Auth + persistent sessions" : accountsBackend === "local" ? "local JSON store (scrypt-hashed)" : "unavailable — check Supabase configuration"}`,
   );
   console.log(`Social layer: ${socialStore ? `friends, chat and 4 games (${socialStore.backend} store)` : "unavailable"}`);
-  // A missing Supabase migration is the one social failure worth shouting about
-  // at boot: everything else recovers by itself.
   socialDiagnostics({ fresh: true })
     .then((check) => {
       if (check?.ok) console.log(`Social store: ${check.detail || check.backend}`);

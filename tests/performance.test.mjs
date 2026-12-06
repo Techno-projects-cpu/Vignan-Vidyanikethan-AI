@@ -81,7 +81,7 @@ test('view reveal finishes geometry reads before writing any reveal classes', as
 test('leaving lite mode removes data-lite instead of an unrelated attribute', () => {
   const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('function applyStyle(');
-  const end = source.indexOf('/** One tile per style', start);
+  const end = source.indexOf('function renderStyleTiles', start);
   const removed = [];
   const root = { dataset: { lite: '1' }, removeAttribute(name) { removed.push(name); if (name === 'data-lite') delete this.dataset.lite; } };
   const context = vm.createContext({

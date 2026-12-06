@@ -1,5 +1,3 @@
-// Optional browser gate; install puppeteer-core and @sparticuz/chromium outside
-// the repo and provide their entry-point URLs in the two MODULE variables.
 import assert from "node:assert/strict";
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || "puppeteer-core");
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || "@sparticuz/chromium");
@@ -13,7 +11,7 @@ for(const width of [390,768,1024,1366]){
  await p.setViewport({width,height:900});await p.goto(origin + "/presentation",{waitUntil:'networkidle0'});
  const layout=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,slides:document.querySelectorAll('.slide').length,images:[...document.images].filter(i=>!i.complete||!i.naturalWidth).length}));assert.equal(layout.overflow,false);assert.equal(layout.slides,7);
  await p.click('#present-next');await new Promise(r=>setTimeout(r,900));assert.match(await p.$eval('#present-progress',e=>e.textContent),/^02/);
- 
+
  console.log('Presentation',width, 'no overflow + navigation PASS');
 }
 await p.setViewport({width:1024,height:768});
@@ -35,7 +33,6 @@ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidt
 for(const view of ['studio','library','quiz','exam','flashcards','code','progress','friends','chat','play','settings','ask']){
  await p.evaluate(view=>document.querySelector(`.start-tools [data-view="${view}"]`).click(),view);
  assert.ok(await p.$eval(`#view-${view}`,e=>e.classList.contains('active')));
- // Return via the drawer's action, not a global setView test hook.
  await p.evaluate(()=>{document.querySelector('#home-logo').click();document.querySelector('[data-menu-view="start"]').click()});
 }
 console.log('Start navigation: all 12 destinations + return PASS');
@@ -45,7 +42,6 @@ for(const width of [390,768,1024,1366]){
  const result=await p.$$eval('.language-tile',nodes=>{const boxes=nodes.map(n=>n.getBoundingClientRect()).filter(r=>r.width);const rows=new Map();for(const b of boxes)rows.set(Math.round(b.top),(rows.get(Math.round(b.top))||0)+1);return {count:boxes.length,rows:[...rows.values()],width:document.documentElement.scrollWidth,viewport:innerWidth}});
  assert.equal(result.count,33);assert.ok(result.rows.every(n=>n===3),JSON.stringify(result));assert.ok(result.width<=result.viewport, 'overflow');console.log('Language grid',width,JSON.stringify(result.rows));
 }
-// Submit through the new Start form; no parallel chat engine.
 await p.evaluate(()=>{document.querySelector('#home-logo').click();document.querySelector('[data-menu-view="start"]').click()});
 await p.type('#start-question','Hello');await p.click('#start-question-form button');await p.waitForFunction(()=>document.querySelector('#view-ask.active'));await p.waitForFunction(()=>[...document.querySelectorAll('.message.user')].some(e=>e.textContent.includes('Hello')));
 console.log('Start prompt → real Chat submission PASS');

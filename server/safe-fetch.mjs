@@ -1,9 +1,3 @@
-/**
- * Fetch a public URL without exposing the server's local network. User URLs
- * are untrusted: every redirect is re-resolved, every DNS answer must be
- * public, and the actual socket is pinned to a checked address. No caller
- * headers, cookies, credentials are forwarded. Compressed bodies are decoded under byte limits.
- */
 import { createGunzip, createInflate, createBrotliDecompress } from "node:zlib";
 import dns from "node:dns/promises";
 import http from "node:http";
@@ -65,7 +59,6 @@ function inV6Range(value, base, bits) {
   return (value >> shift) === (ipv6Number(base) >> shift);
 }
 
-/** Conservative global-unicast classification; mapped and transition IPs are rejected. */
 export function isPublicAddress(address) {
   const family = isIP(address);
   if (family === 4) {
@@ -81,7 +74,6 @@ export function isPublicAddress(address) {
   return false;
 }
 
-/** Only ordinary public web URLs; never include credentials or unusual ports. */
 export function validatePublicUrl(input) {
   let url;
   try { url = new URL(String(input || "").trim()); }
@@ -95,7 +87,6 @@ export function validatePublicUrl(input) {
     throw new PublicFetchError("Private, local and internal addresses are not supported.");
   }
   if (isIP(hostname) && !isPublicAddress(hostname)) throw new PublicFetchError("Private, local and reserved addresses are not supported.");
-  // Signed/private links can contain credentials. Do not relay or save them.
   for (const key of url.searchParams.keys()) {
     if (/^(?:token|access[_-]?token|api[_-]?key|key|credential|session(?:id)?|jwt|auth(?:orization)?|password|passwd|secret|signature|sig|policy|key-pair-id|awsaccesskeyid|googleaccessid|__cf_chl_tk|x-amz-.+|x-goog-.+)$/i.test(key)) {
       throw new PublicFetchError("Please use a public link without access tokens or signed credentials.");
@@ -209,7 +200,6 @@ function requestOnce(url, address, { signal, maxBytes, requestImpl }) {
   });
 }
 
-/** Dependency injection is used only by tests; production uses Node DNS/HTTP. */
 export async function fetchPublicResource(input, { lookup = dns.lookup, requestImpl, maxBytes = MAX_REMOTE_BYTES, timeoutMs = FETCH_TIMEOUT_MS, signal } = {}) {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -236,8 +226,6 @@ export async function fetchPublicResource(input, { lookup = dns.lookup, requestI
   }
 }
 
-/** Recognise repository landing pages only. Do not rewrite arbitrary GitHub
- * paths, private tokens, lookalike hosts or file URLs to a guessed API route. */
 export function githubReadmeTarget(input) {
   const url = validatePublicUrl(input);
   if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return null;
@@ -253,10 +241,6 @@ export function githubReadmeTarget(input) {
   };
 }
 
-/** A repository is not a static article. Read its public README through the
- * GitHub API instead of indexing GitHub's navigation, login prompts and chrome.
- * Never clone, execute code, use the server's GitHub credentials or follow a
- * download_url supplied by the API. All requests retain the guarded transport. */
 export async function fetchReadableResource(input, options = {}) {
   const target = githubReadmeTarget(input);
   if (!target) return fetchPublicResource(input, options);

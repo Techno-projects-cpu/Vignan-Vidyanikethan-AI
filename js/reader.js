@@ -1,4 +1,3 @@
-/** Page-level textbook reader used by every citation. */
 
 import { closeModal, element, openModal, qs, showToast } from "./ui.js?v=124";
 import { t } from "./i18n.js?v=124";
@@ -16,7 +15,6 @@ import {
 
 const LAST_PAGE_PREFIX = "vignan.reader.page.";
 
-/** Where this device stopped reading a book. Citations never use this. */
 export function lastReadPage(bookId, storage) {
   try {
     const value = Number((storage ?? globalThis.localStorage)?.getItem(`${LAST_PAGE_PREFIX}${bookId}`));
@@ -32,11 +30,9 @@ function rememberReadPage(bookId, page, storage) {
     storage?.setItem(`${LAST_PAGE_PREFIX}${bookId}`, String(Number(page) || 1));
     storage?.setItem(`vignan.reader.at.${bookId}`, String(Date.now()));
   } catch {
-    /* private mode: reading still works, it just does not resume */
   }
 }
 
-/** Only saved books actually opened on this device; deleted books never reappear. */
 export function readingShelf(books = [], storage) {
   return books.map(book => {
     try {
@@ -53,14 +49,11 @@ export function readBookmark(bookId, storage) {
   catch { return 0; }
 }
 
-/** Resolve a cited page number, which may not equal its position in pasted notes. */
 export function pageIndexForCitation(pages = [], pageNumber = 1) {
   if (!pages.length) return 0;
   const requested = Number(pageNumber) || 1;
   const match = pages.findIndex((page) => Number(page.page) === requested);
   if (match >= 0) return match;
-  // Legacy pages without labels use their position; a missing explicit page
-  // must not silently open a different page at the end of the book.
   if (pages.some((page) => page.page != null)) return 0;
   return Math.min(Math.max(0, requested - 1), pages.length - 1);
 }
@@ -92,8 +85,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     return;
   }
   const bookId = String(book?.id || book?.title || "book");
-  // A citation must open the page it cites. Opening a book to *read* has no
-  // page in mind, so it continues where this device stopped.
   const citedPage = Number(initialPage) || 0;
   const resumed = citedPage ? 0 : lastReadPage(bookId);
   const startPage = citedPage || resumed || 1;
@@ -117,8 +108,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   const previous = element("button", "button ghost small", t("reader.prev"));
   const next = element("button", "button ghost small", t("reader.next"));
   const pageLabel = element("span", "reader-page-label", "");
-  // Reading happens on phones in bright rooms and on a projector at the back of
-  // a classroom. One fixed size cannot serve both, so the reader keeps its own.
   const SIZES = [13, 14, 16, 18, 21];
   const SIZE_KEY = "vignan.reader.size";
   const readSize = () => {
@@ -135,8 +124,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   sizeUp.type = "button";
   sizeDown.setAttribute("aria-label", t("reader.smaller"));
   sizeUp.setAttribute("aria-label", t("reader.larger"));
-  // Turn reading into asking without retyping: the question is built from the
-  // page in front of the student, so it retrieves that page and nothing else.
   const askPage = element("button", "button ghost small", t("reader.askPage"));
   askPage.type = "button";
   askPage.addEventListener("click", () => {
@@ -212,8 +199,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   const searchStatus = element("span", "reader-search-status", "");
   searchStatus.setAttribute("role", "status");
   searchWrap.append(search, searchStatus);
-  // Opening a citation should answer "where is that passage?" in one click.
-  // The filter is only offered when there is a passage to look for.
   let matchOnly = false;
   let onlyMatch = null;
   if (String(highlight || "").trim()) {
@@ -225,9 +210,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   const pageText = element("div", "reader-page-text");
   const sourceNote = element("div", "reader-note");
 
-  /* ---- My note on this page ------------------------------------------- */
-  // Reading and writing belong on one screen: the sentence a student wants to
-  // remember is on screen when they decide to write it down.
   const storage = notesStorage();
   let notes = readNotes(storage);
   const notesBlock = element("section", "reader-notes");
@@ -268,9 +250,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     return button;
   });
 
-  // Typing a note and then turning the page used to throw the sentence away
-  // silently. A draft per page survives until the reader is closed, and never
-  // outlives it — a draft is not a note.
   const drafts = new Map();
   let shownPage = 0;
 
@@ -317,7 +296,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
 
   noteSave.addEventListener("click", saveNote);
   noteInput.addEventListener("keydown", (event) => {
-    // Ctrl/Cmd+Enter saves without leaving the keyboard.
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       saveNote();
@@ -400,8 +378,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
   onlyMatch?.addEventListener("click", () => {
     matchOnly = !matchOnly;
     applyFilters();
-    // Jump to the page that actually holds the passage rather than making the
-    // student hunt through a filtered list.
     if (!matchOnly) return;
     const target = pageButtons.findIndex((button) => !button.hidden);
     if (target >= 0 && pageButtons[current - 1]?.hidden) render(target + 1, search.value);
@@ -416,7 +392,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
     try {
       localStorage.setItem(SIZE_KEY, String(size));
     } catch {
-      /* storage can be blocked; the size still applies for this visit */
     }
   }
   sizeDown.addEventListener("click", () => {
@@ -430,8 +405,6 @@ export function openReader({ book, pages = [], initialPage = 0, highlight = "" }
 
   previous.addEventListener("click", () => render(current - 1, search.value));
   next.addEventListener("click", () => render(current + 1, search.value));
-  // Arrow keys page through the book, the way every reader a student has used
-  // does — except while they are typing in the search box.
   function onKey(event) {
     if (event.target === search || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;

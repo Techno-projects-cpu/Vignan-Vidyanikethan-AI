@@ -1,4 +1,3 @@
-/** Deterministic, bounded chat commands. No model or network is used here. */
 import { asksAboutCreator, casualReply, conversationReply, isFollowUp, safetyReply } from "./conversation.js?v=124";
 import { chapterReference } from "./text.js?v=124";
 
@@ -15,8 +14,6 @@ function cleanTopic(value) {
   return value
     .replace(/\b(?:please|can|could|would|will|you|i|want|like|to|me|my|a|an|the|make|create|generate|start|prepare|build|write|give|take|test|quiz|quizzes|flashcards?|cards?|mcqs?|questions?|multiple|choice|short|answer|fill|blanks?|mixed|easy|medium|hard|difficult|timed|untimed|on|about|for|from|of|based|using|with|this|that|it|these|those|above|previous|last|new|one|some|exam|exams|paper|papers|model|sample|practice|old|past|year|years|question|topic|topics|uploaded|provided|material|materials|document|documents|pdf|pdfs|thank|thanks)\b/gi, " ")
     .replace(/\b\d+\b/g, " ")
-    // Indic helper words must be whole words: e.g. do not remove "पर"
-    // from परमाणु or "ఒక" from an unrelated Telugu topic.
     .replace(/[?,!।:;]+/g, " ")
     .replace(/(?<!\S)(?:बनाओ|बनाइए|बनाएं|बनाएँ|बना|तैयार|कीजिए|करो|करें|करिए|चाहिए|देना|दीजिए|दे|मेरे|मुझे|एक|प्रश्नों|प्रश्न|सवालों|सवाल|क्विज़|क्विज|फ़्लैश\s*कार्ड|फ्लैश\s*कार्ड|कार्ड|मॉडल|नमूना|पेपर|पत्र|परीक्षा|पुराने|पिछले|विषय|अध्याय|पर|के लिए|से|इस|इसे|इसके|इसका|उस|उसे|उसके|उसी|की|का|के|में)(?=\s|$)/gu, " ")
     .replace(/(?<!\S)(?:తయారు|చేయండి|చేయి|చేయు|చెయ్యి|చెయ్యండి|ఇవ్వండి|ఇవ్వు|ఇవ్వవా|కావాలి|నాకు|ఒక|ప్రశ్నలు|ప్రశ్నల|ప్రశ్న|క్విజ్|ఫ్లాష్\s*కార్డులు|ఫ్లాష్\s*కార్డ్స్|కార్డులు|మోడల్|నమూనా|పేపర్|ప్రశ్నాపత్రం|పాత|గత|గురించి|కోసం|మీద|దీనిపై|దానిపై|దీని|దాని|ఇది|అది|ఈ అంశం|ఆ అంశం)(?=\s|$)/gu, " ")
@@ -26,7 +23,6 @@ function cleanTopic(value) {
     .replace(/\s+/g, " ").trim().slice(0, 160);
 }
 
-/** Return an action only for an explicit command, not a question about quizzes. */
 export function parseChatIntent(input = "") {
   const original = String(input).trim().slice(0, 600);
   if (!original || /https?:\/\//i.test(original)) return null;
@@ -64,7 +60,6 @@ export function parseChatIntent(input = "") {
   return { action, topic, contextual: CONTEXT_REFERENCE.test(text), count, difficulty, type };
 }
 
-/** Recognise a requested answer format without turning an ordinary question into an action. */
 export function requestedChatMode(input = "") {
   const text = String(input).toLowerCase().trim();
   if (/^(?:please\s+)?(?:summari[sz]e|give (?:me )?(?:a )?summary)\b|(?:सारांश|సారాంశం)/u.test(text)) return "summarize";
@@ -73,7 +68,6 @@ export function requestedChatMode(input = "") {
   return "";
 }
 
-/** Latest study answer only: do not fall back through a newer failed/web answer. */
 export function lastCitedStudyContext(history = []) {
   const recent = history.slice(-16);
   for (let index = recent.length - 1; index >= 0; index -= 1) {

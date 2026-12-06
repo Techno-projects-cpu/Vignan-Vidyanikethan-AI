@@ -1,9 +1,3 @@
-/**
- * Social domain rules: friends, notifications, chat and games.
- *
- * This layer validates everything a student sends, decides who may see what,
- * and writes the notifications the other person receives. Routes stay thin.
- */
 
 import {
   GAME_KINDS,
@@ -31,7 +25,6 @@ export class SocialError extends Error {
   }
 }
 
-/** Keep chat text readable on a phone and strip invisible junk. */
 export function cleanMessage(value) {
   const text = String(value ?? "")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, "")
@@ -54,11 +47,6 @@ const isOnline = (profile) => Boolean(profile?.last_seen) && Date.now() - Date.p
 const score = (profile) => ({ xp: Number(profile?.xp) || 0, streak: Number(profile?.streak) || 0 });
 
 export function createSocialService({ store, now = () => Date.now(), lookupByName = null, lookupById = null }) {
-  /**
-   * A student who has never opened the Friends screen has no social profile
-   * row yet. Fall back to the account directory so a fresh classmate can still
-   * be found and added by username.
-   */
   async function findProfile({ username = "", id = "" } = {}) {
     if (username) {
       const rows = await store.searchProfiles(username, 10);
@@ -93,12 +81,6 @@ export function createSocialService({ store, now = () => Date.now(), lookupByNam
     return null;
   }
 
-  /**
-   * Which pattern a student has pinned, if any.
-   *
-   * Accepts only the tiny `p0`–`p7` tokens the picker emits. Anything else is
-   * treated as "no choice" so a stored value can never inject markup or CSS.
-   */
   function cleanAvatarSeed(value) {
     const text = String(value || "").trim().toLowerCase();
     if (!text) return "";
@@ -106,12 +88,6 @@ export function createSocialService({ store, now = () => Date.now(), lookupByNam
     return match ? text : "";
   }
 
-  /**
-   * Refresh the searchable directory row for the signed-in student.
-   *
-   * A pinned avatar wins over the account default; the account value is only a
-   * fallback for rows created before anyone chose one.
-   */
   async function touchProfile(user) {
     const existing = (await store.getProfiles([user.id]))[0];
     const pinned = cleanAvatarSeed(existing?.avatar_seed);
@@ -125,7 +101,6 @@ export function createSocialService({ store, now = () => Date.now(), lookupByNam
     });
   }
 
-  /** Save the avatar a student tapped, and hand back the stored row. */
   async function setAvatar(user, seed) {
     const clean = cleanAvatarSeed(seed);
     if (!clean) throw new SocialError("Pick one of the eight avatars.");
@@ -266,9 +241,6 @@ export function createSocialService({ store, now = () => Date.now(), lookupByNam
       myGames(user),
     ]);
     return {
-      // The student's own streak and points come back with the rest of the
-      // class: a board that leaves the person reading it out of their own class,
-      // or shows them as a zero, is worse than no board.
       self: {
         id: user.id,
         username: user.username,
@@ -325,14 +297,6 @@ export function createSocialService({ store, now = () => Date.now(), lookupByNam
       .slice(0, 12);
   }
 
-  /**
-   * Students to suggest on the Add-a-friend screen.
-   *
-   * Typing a username first was a dead end for most students: nobody knows
-   * anyone's handle when they open the tab. This returns the same `person`
-   * shape as `search()` without needing a query, so the screen can offer a few
-   * classmates with an Add button next to each one.
-   */
   async function suggestions(user, limit = 6) {
     await touchProfile(user);
     const [profiles, friendships, requests] = await Promise.all([

@@ -1,10 +1,3 @@
-/**
- * Convert a student BYOK payload into safe free-router upstreams.
- *
- * The endpoint may only target the same host as the official provider default;
- * this prevents an arbitrary request from becoming a server-side SSRF. Keys
- * are capped, deduplicated, and never included in an id, label, error or log.
- */
 
 import { parseApiKeys, providerKeyVariants } from "../js/key-pool.js";
 import { getStudentProvider, studentProviderCatalog } from "../js/student-keys.js";

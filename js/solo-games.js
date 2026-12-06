@@ -1,4 +1,3 @@
-/** Original solo practice content. Local scores are never multiplayer ranks/XP. */
 export const SOLO_QUIZ = [
  ['Which plant tissue carries water upward?',['Xylem','Phloem','Petals','Pollen'],0,'Xylem transports water and dissolved minerals from the roots.','science'],
  ['Why does a bicycle slow down after you stop pedalling?',['Gravity disappears','Friction and air resistance oppose motion','Its mass increases','The wheels lose all force instantly'],1,'Resistive forces oppose motion and transfer kinetic energy to the surroundings.','science'],
@@ -56,7 +55,6 @@ export function recordSoloResult(records,key,{correct,total,assisted=0}){
  return {...safe,[key]:{played:Math.min(99999,Math.max(0,Number(previous.played)||0)+1),best:Math.max(Math.max(0,Number(previous.best)||0),Math.max(0,Math.min(total,correct))),total,last:correct,assisted}};
 }
 
-/** Adjacent displayed board square; horizontal arrows never wrap to another rank. */
 export function chessBoardNeighbor(index,key,reversed=false){
  if(!Number.isInteger(index)||index<0||index>63)return index;
  const offset=reversed?63-index:index,row=Math.floor(offset/8),col=offset%8;
@@ -66,7 +64,6 @@ export function chessBoardNeighbor(index,key,reversed=false){
  const next=r*8+c;return reversed?63-next:next;
 }
 
-/** Plain-text review with explicit boundaries; never concatenate DOM list text. */
 export function soloReviewText({kind='quiz',responses=[],review=false}={}){
  const score=responses.filter(r=>r.correct).length;
  const header=`Solo ${kind} ${review?'mistake review':'practice review'}\nScore: ${score}/${responses.length}\nHints used: ${responses.filter(r=>r.assisted).length}\nDevice-only practice — no online XP or leaderboard.`;

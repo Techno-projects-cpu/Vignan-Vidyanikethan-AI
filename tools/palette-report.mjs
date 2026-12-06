@@ -1,26 +1,3 @@
-#!/usr/bin/env node
-/**
- * Measure the colour of every painted plate, so the themes can be built on
- * evidence instead of taste.
- *
- *   node tools/palette-report.mjs            # measure and write the JSON
- *   node tools/palette-report.mjs --check    # fail if the JSON is stale
- *
- * For each `assets/paint/*.webp` this samples the pixels, groups them into three
- * clusters in CIELAB (which is where "these colours look the same" is arithmetic),
- * orders the clusters by area, and writes `assets/paint/<name>.palette.json`:
- *
- *   { plate, roles: [{ hex, weight }], balance, separation, ink: { light, dark } }
- *
- * The weights are the pixels each cluster actually covers, so `balance` in the
- * JSON is the 60-30-10 check measured on the painting rather than asserted by
- * whoever wrote the theme.
- *
- * It needs ImageMagick (`convert`) to decode WebP. That is a development tool,
- * not a dependency of the site: the JSON is committed, the site never runs this,
- * and `--check` (used by the test suite) reports a stale file without needing
- * ImageMagick at all.
- */
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
@@ -31,7 +8,6 @@ import { balance, composite, contrast, deltaE, lightness, separation, toLab, toH
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAINT = path.join(REPO, "assets", "paint");
 
-/** Decode a plate to a small raw RGB buffer. Sampling every pixel is pointless. */
 function sample(file, width = 64, height = 36) {
   const raw = execFileSync("convert", [file, "-resize", `${width}x${height}!`, "-depth", "8", "rgb:-"], {
     maxBuffer: 32 * 1024 * 1024,
@@ -41,10 +17,8 @@ function sample(file, width = 64, height = 36) {
   return pixels;
 }
 
-/** Deterministic k-means in Lab: three roles, ordered by the area they cover. */
 function cluster(pixels, k = 3) {
   const labs = pixels.map((rgb) => toLab(toHex(rgb)));
-  // Seed from evenly spaced pixels, so the result is the same on every run.
   let centres = Array.from({ length: k }, (_, i) => labs[Math.floor((i * labs.length) / k)]);
   let assignment = new Array(labs.length).fill(0);
   for (let pass = 0; pass < 24; pass += 1) {
@@ -69,8 +43,6 @@ function cluster(pixels, k = 3) {
   return centres.map((centre, index) => {
     const members = assignment.filter((value) => value === index).length;
     return {
-      // Back to sRGB through the Lab inverse by picking the nearest sampled pixel:
-      // a rounded mean in Lab can fall outside the sRGB gamut.
       hex: nearestHex(pixels.map((rgb) => toHex(rgb)), labs, centre),
       weight: Number(((members / assignment.length) * 100).toFixed(1)),
       chroma: Number(Math.hypot(centre[1], centre[2]).toFixed(1)),
@@ -92,7 +64,6 @@ function nearestHex(hexes, labs, centre) {
   return best;
 }
 
-/** The two inks a theme may use on this plate, and the worst case for each. */
 function inks(roles) {
   const family = roles.map((role) => role.hex);
   const candidates = {
@@ -117,12 +88,9 @@ export function report(file) {
   return {
     plate: path.basename(file).replace(/\.webp$/, ""),
     roles: roles.map(({ hex, weight, chroma, lightness: l }) => ({ hex, weight, chroma, lightness: l })),
-    // What the painting actually does, next to what the theme will claim.
     balance: { share: measured.share, within: measured.within, accentLeads: measured.accentLeads },
     separation: separation(share),
     ink: inks(roles),
-    // Where the type can safely sit: the share of the plate dark enough for cream
-    // ink at AA, and light enough for ink.
     safe: {
       forCream: Number(
         (
@@ -142,13 +110,6 @@ export function report(file) {
   };
 }
 
-/**
- * Measure one plate by name and commit the report beside it.
- *
- * The optimiser calls this after re-encoding, so a plate and its measurement are
- * written together — a re-encoded file with a stale palette is the kind of drift
- * nobody notices until the theme's contrast check starts failing.
- */
 export function reportFor(name, { write = true } = {}) {
   const entry = report(path.join(PAINT, `${name}.webp`));
   entry.measured = true;
@@ -158,7 +119,6 @@ export function reportFor(name, { write = true } = {}) {
   return entry;
 }
 
-/** A frosted panel over this plate: 84% ink, which is what the CSS actually does. */
 export function glassCheck(entry, inkHex = "#f7efdd", panelAlpha = 0.84) {
   const worst = entry.roles
     .map((role) => ({ surface: role.hex, ratio: contrast(inkHex, composite(`#0b0907${Math.round(panelAlpha * 255).toString(16)}`, role.hex)) }))
@@ -168,8 +128,6 @@ export function glassCheck(entry, inkHex = "#f7efdd", panelAlpha = 0.84) {
 
 function main() {
   const check = process.argv.includes("--check");
-  // `-640` and `-1280` are the same painting at another size, so measuring them
-  // would produce three identical reports under three names.
   const plates = readdirSync(PAINT)
     .filter((file) => file.endsWith(".webp") && !/-\d+\.webp$/.test(file))
     .sort();
@@ -185,7 +143,6 @@ function main() {
       entry = report(file);
     } catch (error) {
       if (!check && previous) throw error;
-      // No ImageMagick: --check can still say the committed report exists.
       if (previous) {
         results.push({ ...previous, measured: false });
         continue;

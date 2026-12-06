@@ -1,7 +1,3 @@
-/**
- * Small, dependency-free helpers shared by the Vignan Vidyanikethan AI modules.
- * Everything in this file is safe to import in a browser or in Node.
- */
 
 export const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 
@@ -35,7 +31,6 @@ export function normalizeText(value) {
     .trim();
 }
 
-/** Loose equality for short student answers: case, punctuation and spacing tolerant. */
 export function normalizeAnswer(value) {
   return normalizeText(value)
     .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
@@ -116,7 +111,6 @@ export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Linear interpolation with a smooth ease-out curve. */
 export function easeOut(t) {
   return 1 - Math.pow(1 - clamp(t), 3);
 }
@@ -151,9 +145,6 @@ export function wordOverlap(a, b) {
   return (2 * shared) / (left.size + right.size);
 }
 
-/** Bound a complete network operation, including reading its response body.
- * Race as well as abort: a stalled transport must not keep the chat busy forever.
- */
 export async function withNetworkDeadline(operation, { signal, timeoutMs = 25000 } = {}) {
   const controller = new AbortController();
   let timer;

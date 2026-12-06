@@ -1,12 +1,3 @@
-/**
- * Short conversational replies in every catalogue language.
- *
- * These are the only lines the offline engine writes itself (greeting, thanks,
- * "who are you", a supportive check-in and the safety message). Keeping them
- * local means a student who picks Odia or Urdu is not answered in English.
- * Anything a language has not defined falls back to English in
- * `js/conversation.js`.
- */
 
 export const LOCALE_REPLIES = {
   en: {

@@ -1,7 +1,3 @@
-/** Optional live integration check. Start the app, then run this script.
- * Usage: node tools/check-public-links.mjs [public-repository-url ...]
- * CHAT_URL selects the app origin. No mocks or GitHub credentials are used.
- */
 import assert from "node:assert/strict";
 import { inspectFileBytes } from "../js/files.js";
 import { ingestText } from "../js/ingest.js";

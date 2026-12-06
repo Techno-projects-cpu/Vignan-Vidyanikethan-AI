@@ -1,11 +1,3 @@
-/**
- * Grounded, extractive answer composer (the default offline engine).
- *
- * It does not pretend to be a generative model: it selects the most relevant
- * sentences from retrieved pages and attaches a citation to each one. If the
- * evidence is weak it refuses to answer. Optional web results are always
- * labelled as being outside the textbooks.
- */
 
 import { salientSentences, splitSentences } from "./text.js?v=124";
 import { truncate } from "./util.js?v=124";
@@ -43,8 +35,6 @@ function citation(n) {
 }
 
 function intro(query, mode, language = "en") {
-  // The question mark stays: a heading that reads "why does it matter" looks
-  // like a statement, and this heading is also what an exported answer shows.
   const topic = truncate(String(query || "").replace(/\s+/g, " ").replace(/[!]+$/, "").trim(), 90);
   if (language === "te") return `**మీ పుస్తకాల నుండి — ${topic}**`;
   if (language === "hi") return `**आपकी किताबों से — ${topic}**`;
@@ -68,15 +58,6 @@ function webBlock(webResults = []) {
   ].join("\n");
 }
 
-/**
- * Name what was missing, so a refusal is useful instead of polite.
- *
- * A student cannot act on "I could not find this". They can act on "I could not
- * find *entropy* or *carnot* in your books" — that tells them which chapter to
- * add, or that they meant a different word. The near-miss line is drawn only
- * from pages retrieval actually returned, so nothing is implied that was not
- * read. English only: a half-translated diagnostic is worse than none.
- */
 export function evidenceNote({ query = "", hits = [], reason = "not-in-books" } = {}) {
   if (!hits.length) return "";
   const missing = missingTerms(query, hits);
@@ -135,8 +116,6 @@ export function notFoundMessage(reason, webResults = [], webEnabled = false, lan
     headline +=
       "\n\nWeb fallback is on, but no outside results were returned. Try a shorter question or check your connection.";
   }
-  // Only English gets the diagnostic: it is built from the student's own words
-  // and cannot be translated honestly on the fly.
   const note = context.hits?.length && language === "en" ? evidenceNote({ ...context, reason }) : "";
   return `${headline}${note ? `\n\n${note}` : ""}${webBlock(webResults)}`;
 }
@@ -159,7 +138,6 @@ function extractiveLines(query, sources, mode) {
 }
 
 
-/** Imported web pages must stay labelled on every line, not only in a header. */
 function origin(source) {
   return source?.sourceUrl ? "Web import: " : "";
 }
@@ -169,14 +147,12 @@ function location(source) {
   return source.sourceUrl && source.sourceKind !== "pdf" ? `section ${source.page}` : `p. ${source.page}`;
 }
 
-/** The source a sheet entry came from, so its citation number is the right one. */
 function sourceForEntry(sources, entry) {
   return sources.find((source) => String(source.page) === String(entry.page) && source.title === entry.title)
     || sources.find((source) => String(source.page) === String(entry.page))
     || sources[0];
 }
 
-/** The term a student actually asked about, not merely the first one on the page. */
 function pickLeadTerm(terms = [], query = "") {
   const words = new Set(
     String(query).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((word) => word.length > 3),
@@ -205,15 +181,6 @@ function sameSentence(a = "", b = "") {
   return left.startsWith(right.slice(0, 60)) || right.startsWith(left.slice(0, 60));
 }
 
-/**
- * A definition may open the answer only when the question names it.
- *
- * Without this, a page's most "definition-like" sentence wins the headline even
- * when it has nothing to do with the question: asking about Newton's second law
- * once produced the headline "Every other unit - derived from these". The
- * bullets still carried the right sentences; the headline did not. A teacher
- * opens with the definition of the thing you asked about, or with nothing.
- */
 function leadNamesQuery(term, query = "") {
   const label = String(term?.term || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
   if (!label) return false;
@@ -223,11 +190,6 @@ function leadNamesQuery(term, query = "") {
   return label.split(/\s+/).filter((word) => word.length > 3).some((word) => [...words].some((entry) => entry.includes(word) || word.includes(entry)));
 }
 
-/**
- * The offline answer, shaped like a teacher wrote it: lead with the definition,
- * then the cited points, then a formula if the page has one. Every line still
- * comes from a page — this only changes the order and the framing.
- */
 function teacherAnswer(evidenceQuery, sources, depth = "balanced") {
   const sheet = buildStudySheet(sources, { topic: evidenceQuery });
   const brief = depth === "brief";
@@ -240,17 +202,12 @@ function teacherAnswer(evidenceQuery, sources, depth = "balanced") {
   const lead = best && leadNamesQuery(best, evidenceQuery) ? best : null;
   if (lead) {
     const source = sourceForEntry(sources, lead);
-    // The extractor can return a term from mid-sentence; a headline starts with
-    // a capital letter.
     const label = lead.term.charAt(0).toUpperCase() + lead.term.slice(1);
     blocks.push(`**${label}** — ${lead.definition.replace(/[.。]$/, "")}. _(${origin(source)}${source.title}, ${location(source)})_ ${citation(source.n)}`);
     used.add(lead.quote);
     if (!brief) blocks.push("");
   }
 
-  // A formula only belongs in this answer if the question's own words appear in
-  // the sentence that carries it — otherwise every page with an equation would
-  // add one to every question about that page.
   const queryWords = new Set(
     String(evidenceQuery).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((word) => word.length > 3),
   );
@@ -259,8 +216,6 @@ function teacherAnswer(evidenceQuery, sources, depth = "balanced") {
     const haystack = `${entry.quote} ${entry.formula}`.toLowerCase();
     return [...queryWords].some((word) => haystack.includes(word));
   }) || null;
-  // Points should answer the question: prefer sentences that use its words, and
-  // only fall back to general salience when the page has none.
   const onTopic = (sentence) => !queryWords.size || [...queryWords].some((word) => sentence.toLowerCase().includes(word));
   const candidates = [];
   for (const source of sources.slice(0, 4)) {
@@ -271,8 +226,6 @@ function teacherAnswer(evidenceQuery, sources, depth = "balanced") {
     }
   }
   const onTopicRows = candidates.filter((row) => onTopic(row.sentence));
-  // If nothing on the page talks about the question, a definition alone is a
-  // better answer than padding it with unrelated sentences from the same page.
   const ordered = onTopicRows.length ? onTopicRows : lead ? [] : candidates;
   const points = [];
   for (const { sentence, source } of ordered) {
@@ -294,7 +247,6 @@ function teacherAnswer(evidenceQuery, sources, depth = "balanced") {
   if (exam && sources[0]) {
     blocks.push("", `_Check ${sources[0].title}, ${location(sources[0])} before the exam — this answer only quotes what those pages say._`);
   }
-  // Collapse accidental double blank lines so the rendered answer stays tight.
   return blocks.filter((line, index) => line !== "" || blocks[index - 1] !== "");
 }
 
@@ -310,10 +262,6 @@ function practiceQuestions(query, sources) {
   return questions;
 }
 
-/**
- * Compose an offline answer from retrieved passages.
- * @returns {{text:string, sources:Array, webSources:Array, flashcards:Array, grounded:boolean}}
- */
 export function composeGroundedAnswer({
   query,
   evidenceQuery = query,
@@ -326,9 +274,6 @@ export function composeGroundedAnswer({
   language = "en",
   depth = "balanced",
   partial = false,
-  // The pages retrieval considered but did not stand behind. They are the only
-  // honest basis for a refusal that says "the closest page was…", because the
-  // grounded hits are empty by the time a refusal is written.
   contextHits = [],
 } = {}) {
   const sources = sourcesFromHits(hits);
@@ -375,9 +320,6 @@ export function composeGroundedAnswer({
     if (shaped.length) {
       parts.push(...shaped);
       if (partial) {
-        // Retrieval already judged this a partial match. Saying so in the answer
-        // body, not only in a small tag, is the difference between a study aid
-        // and a confident guess.
         parts.push(
           "",
           "_Only part of your question is covered by these pages. The rest is not in your books, so I have not filled the gap from memory — check the citations first._",
@@ -404,7 +346,6 @@ export function composeGroundedAnswer({
   };
 }
 
-/** Used by the UI to decide whether to show the "low confidence" hint. */
 export function confidenceLabel(confidence) {
   if (confidence >= 0.62) return "Strong match in your books";
   if (confidence >= 0.34) return "Partial match — verify the pages";

@@ -1,14 +1,6 @@
-/**
- * Shared API-key pool helpers for Vignan Vidyanikethan AI.
- *
- * Used by both the Node free router and the browser provider adapters. Key
- * VALUES never appear in logs, health responses, exports or error identifiers;
- * only short, non-reversible fingerprints are used for cooldown bookkeeping.
- */
 
 const KEY_SEPARATOR = /[\n\r,;]+/;
 
-/** Split a textarea / env value into unique, trimmed API keys. */
 export function parseApiKeys(value) {
   const parts = Array.isArray(value)
     ? value.flatMap((item) => parseApiKeys(item))
@@ -19,7 +11,6 @@ export function parseApiKeys(value) {
   return [...new Set(cleaned)];
 }
 
-/** Small FNV-1a style fingerprint. Not cryptographic; just a cooldown label. */
 export function fingerprintKey(value) {
   let hash = 2166136261;
   const text = String(value ?? "");
@@ -29,11 +20,6 @@ export function fingerprintKey(value) {
   return (hash >>> 0).toString(36).slice(0, 7);
 }
 
-/**
- * Expand one provider definition into one request variant per API key.
- * A keyless provider still yields one variant. A key-required provider with no
- * keys yields none, so the caller can show a helpful setup message.
- */
 export function providerKeyVariants(provider = {}, namespace = provider.keyNamespace || provider.id || "provider") {
   const keys = parseApiKeys([provider.apiKeys, provider.apiKey].join("\n"));
   if (!keys.length) {
@@ -67,12 +53,6 @@ export function isQuotaFailure(status, message = "") {
   );
 }
 
-/**
- * In-memory cooldown tracker. When a key returns a quota/auth error, skip it
- * for a short window so the next request goes straight to a working key. If
- * every key is cooling down (e.g. quotas reset early), clear the cooldowns and
- * try the whole pool again.
- */
 export class KeyCooldowns {
   constructor({ cooldownMs = 60_000, now = () => Date.now(), store = new Map() } = {}) {
     this.cooldownMs = Math.max(1000, Number(cooldownMs) || 60_000);

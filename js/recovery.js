@@ -1,4 +1,3 @@
-/** Session-only resilience state. Never retain prompts, URLs, keys or error text. */
 const circuits = new Map();
 const listeners = new Set();
 let recent = [];
@@ -16,8 +15,6 @@ export function classifyFailure(error) {
   return 'unavailable';
 }
 
-// A non-persisted fingerprint changes when endpoint/model/keys change.
-// Fingerprints are internal routing identifiers, never included in diagnostics.
 export function routeIdentity(provider) {
   const value = JSON.stringify([provider?.id, provider?.endpoint, provider?.model, provider?.apiKey, provider?.apiKeys]);
   let hash = 2166136261;
@@ -45,7 +42,7 @@ export function reportRecovery(kind, providerId = 'offline') {
   const kinds = ['timeout', 'credentials', 'quota', 'service', 'empty-response', 'unavailable', 'cooldown', 'network-offline', 'recovered', 'offline-fallback', 'online', 'runtime-error', 'reset', 'primary-success'];
   recent.push({ kind: kinds.includes(kind) ? kind : 'unavailable', providerId: allowed.includes(providerId) ? providerId : 'custom' });
   recent = recent.slice(-8);
-  for (const listener of listeners) { try { listener(recoverySnapshot()); } catch { /* diagnostics must not break study */ } }
+  for (const listener of listeners) { try { listener(recoverySnapshot()); } catch {   } }
 }
 export function subscribeRecovery(listener) {
   listeners.add(listener);
@@ -60,7 +57,6 @@ export function initRecoveryMonitoring(target = globalThis) {
   if (monitoring || !target.addEventListener) return;
   monitoring = true;
   const runtime = () => { runtimeErrors++; reportRecovery('runtime-error'); };
-  // Observe only: do not suppress errors, resend questions or auto-reload a form.
   target.addEventListener('error', runtime);
   target.addEventListener('unhandledrejection', runtime);
   target.addEventListener('offline', () => reportRecovery('network-offline'));

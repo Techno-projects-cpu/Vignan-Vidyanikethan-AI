@@ -1,12 +1,3 @@
-/**
- * The focus lock overlay.
- *
- * Draws the full-screen block and keeps it until the session ends. Rules about
- * lengths and time live in focus-mode.js; this file owns the screen.
- *
- * The overlay is the last child of <body>, Escape and Back do not close it, and
- * Stop must be held for FOCUS_HOLD_MS.
- */
 import {
   FOCUS_HOLD_MS,
   FOCUS_LIMIT,
@@ -30,7 +21,6 @@ let holdFrame = 0;
 let onDone = null;
 let awayBound = false;
 
-/** Build the overlay once, hidden. */
 function ensure() {
   if (root) return root;
   root = document.createElement("section");
@@ -101,7 +91,6 @@ function ensure() {
   return root;
 }
 
-/** Escape must not unlock the session. */
 function swallow(event) {
   if (event.key === "Escape") {
     event.preventDefault();
@@ -109,7 +98,6 @@ function swallow(event) {
   }
 }
 
-/** Count a departure, but only for a session that is actually running. */
 function onVisibility() {
   if (!session?.running) return;
   if (document.hidden) {
@@ -127,7 +115,6 @@ function render() {
   const fill = root.querySelector(".focus-lock-fill");
   const left = root.querySelector("#focus-lock-left");
   const meta = root.querySelector("#focus-lock-meta");
-  // Never throw: a crash here would leave no working way out. Every write is optional.
   if (fill) {
     const circumference = 2 * Math.PI * 54;
     fill.style.strokeDasharray = String(circumference);
@@ -164,7 +151,6 @@ async function enterFullscreen() {
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
   } catch {
-    // Full screen is a convenience, not a condition. The overlay still blocks the app.
   }
 }
 
@@ -172,11 +158,9 @@ async function leaveFullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen?.();
   } catch {
-    // Nothing to undo.
   }
 }
 
-/** Ask the screen not to sleep while a session runs. */
 let wakeLock = null;
 async function holdWake() {
   try {
@@ -189,12 +173,10 @@ function releaseWake() {
   try {
     wakeLock?.release?.();
   } catch {
-    // Already gone.
   }
   wakeLock = null;
 }
 
-/** Start a session and cover the app. `done` receives the finished result. */
 export function startFocus(minutes, { done } = {}) {
   const node = ensure();
   session = startSession(minutes);
@@ -214,7 +196,6 @@ export function startFocus(minutes, { done } = {}) {
   return session;
 }
 
-/** Lift the block and record the session. `reason` is "completed" or "stopped". */
 export function endFocus(reason = "stopped") {
   if (!session) return null;
   window.clearTimeout(timer);
@@ -240,12 +221,10 @@ export function endFocus(reason = "stopped") {
   return finished;
 }
 
-/** True while the app is blocked, for anything that must not run behind it. */
 export function focusRunning() {
   return Boolean(session?.running);
 }
 
-/** The report shown after a session, in one line. */
 export function reportFor(result) {
   if (!result) return "";
   return `${summaryLine(result)}. ${verdict(result)}`;

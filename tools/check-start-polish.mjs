@@ -1,4 +1,3 @@
-// Local SVG rendering and responsive Start regression; no API or account fixtures.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');

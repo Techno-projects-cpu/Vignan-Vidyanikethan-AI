@@ -1,4 +1,3 @@
-// Local interaction latency, not internet latency. Hardware/browser-dependent.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {default:puppeteer}=await import(process.env.PUPPETEER_MODULE||'puppeteer-core');
@@ -52,7 +51,6 @@ try{
  }
  assert.equal(await page.evaluate(()=>window.workerCount),1,'reuse one chess worker for repeated turns');
  assert.doesNotMatch(await page.$eval('#solo-status',n=>n.textContent),/unavailable/);
- // A stalled worker must not lock a game indefinitely: watchdog chooses a basic legal fallback.
  await page.evaluate(()=>[...document.querySelectorAll('#solo-stage button')].find(n=>n.textContent==='New solo game').click());
  await page.evaluate(()=>{window.Worker=class{postMessage(){}terminate(){}};});
  await page.click('[data-solo-start="chess"]');await page.click('[data-square="e2"]');await page.click('[data-square="e4"]');

@@ -1,4 +1,3 @@
-/** Inert DOCX text only: bounded ZIP parts, no HTML rendering, macros or relationships. */
 import {unzipSync} from '../vendor/fflate/fflate.js';
 const MAX_XML_BYTES=8*1024*1024;
 function decodeXml(text){
@@ -31,7 +30,6 @@ export function extractDocx(bytes){
    if(!xml.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'))throw new Error('Only standard, non-macro DOCX documents are supported.');
    continue;
   }
-  // Read Word text nodes only. Relationships, images, objects and scripts are never opened.
   for(const match of xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<\/w:p\s*>|<w:(?:tab|br|cr)\b[^>]*\/?\s*>/g))text+=match[1]!==undefined?decodeXml(match[1]):'\n';
  }
  text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();

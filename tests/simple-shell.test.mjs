@@ -343,7 +343,9 @@ test("the keyboard cannot walk out of an open menu or sheet", () => {
   assert.match(app, /const open = !\$\("#app-menu"\)\?\.hidden/);
   assert.match(app, /nextFocusTarget\(\{\s*\n\s*items: focusableWithin\(open\),/);
   // Escape closes the menu first, then the attach sheet, then the other sheets.
-  const esc = app.slice(app.indexOf('// Escape closes the menu first'), app.indexOf('// Escape closes the menu first') + 600);
+  const escStart = app.indexOf('if (event.key !== "Escape") return;');
+  assert.ok(escStart > -1, "there is an Escape handler");
+  const esc = app.slice(escStart, escStart + 400);
   assert.match(esc, /if \(closeAppMenu\(\)\)/);
   assert.match(esc, /if \(closeAttach\(\)\)/);
   assert.match(esc, /"history-overlay", "install-overlay"/);

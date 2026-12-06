@@ -1,21 +1,3 @@
-/**
- * The starter shelf.
- *
- * The library is empty until a student adds pages, and an empty library makes
- * every grounded feature look broken: questions come back as "add a book", the
- * exam packs have nothing to draw from, and a judge sees a screen that refuses
- * to work. Publishers of the real textbooks have not given permission, and this
- * project must not become a copy of them, so the answer is not somebody else's
- * book. It is our own.
- *
- * Everything below was written for this project: plain explanatory prose about
- * standard scientific facts, in our own words. It is not a reproduction of any
- * textbook, and it does not claim to be one. Each page is a normal library page,
- * so it is cited, searched, quizzed and graded exactly like a student upload,
- * and a student can delete it the moment they add their real book.
- *
- * Pure data and pure functions: no DOM, no imports, no network, ASCII only.
- */
 
 export const STARTER_NOTE =
   "Starter pages written for this project, not a published textbook. They are ordinary pages: cited, searchable and replaceable.";
@@ -259,7 +241,6 @@ const BOOKS = [
   },
 ];
 
-/** The starter books, copied so a caller cannot edit the shipped content. */
 export function shelfBooks() {
   return BOOKS.map((book) => ({
     ...book,
@@ -271,7 +252,6 @@ export function isStarterBookId(id = "") {
   return BOOKS.some((book) => book.id === id) || /^starter-/.test(String(id));
 }
 
-/** Turns one starter book into the markdown a pasted note would be. */
 export function shelfMarkdown(book = {}) {
   const lines = [];
   const pages = Array.isArray(book.pages) ? book.pages : [];
@@ -284,7 +264,6 @@ export function shelfMarkdown(book = {}) {
   return lines.join("\n").trim();
 }
 
-/** Book and page counts, for the interface and for tests. */
 export function shelfSummary() {
   const books = BOOKS.length;
   const pages = BOOKS.reduce((total, book) => total + book.pages.length, 0);

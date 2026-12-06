@@ -1,4 +1,3 @@
-/** A once-per-tab, explicitly dismissible introduction before the entry gate. */
 export const STARTUP_SEEN_KEY = "vignan-ai:startup:v1";
 
 export function setupStartup({ screen, gate, enter, skip, focusTarget, storage = null, schedule = (fn) => requestAnimationFrame(fn) }) {
@@ -14,7 +13,7 @@ export function setupStartup({ screen, gate, enter, skip, focusTarget, storage =
     if (!isOpen) return;
     isOpen = false;
     seenInMemory = true;
-    try { storage?.setItem(STARTUP_SEEN_KEY, "1"); } catch { /* Session storage may be blocked. */ }
+    try { storage?.setItem(STARTUP_SEEN_KEY, "1"); } catch {   }
     screen.hidden = true;
     gate.inert = false;
     if (!gate.hidden) schedule(() => focusTarget?.()?.focus());

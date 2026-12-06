@@ -1,30 +1,16 @@
-/**
- * Page notes — the student's own words, pinned to a page.
- *
- * Why this exists: the reader opens at exactly the page a student needs, and
- * then there was nowhere to write "this is the line the examiner wants". The
- * notes stay on this device, next to the page, and can leave the app as a
- * Markdown file. Nothing here is sent to a server or to a model.
- *
- * The storage functions take the storage object as an argument, so the same
- * code runs in a browser and in a test without a window.
- */
 
 export const NOTES_KEY = "vignan.reader.notes";
 export const NOTE_LIMIT = 300;
 export const NOTE_MAX_LENGTH = 280;
 
-/** One note per page plus the page it sits on; stable across reloads. */
 export function noteKey(bookId, page) {
   return `${String(bookId || "")}::${Number(page) || 1}`;
 }
 
-/** A note is one clean line: newlines and runs of spaces are not information. */
 export function normalizeNote(text = "") {
   return String(text || "").replace(/\s+/g, " ").trim().slice(0, NOTE_MAX_LENGTH);
 }
 
-/** Anything read from disk is checked before it reaches the page. */
 export function normalizeNotes(value) {
   if (!Array.isArray(value)) return [];
   const seen = new Set();
@@ -49,7 +35,6 @@ export function normalizeNotes(value) {
   return notes.slice(0, NOTE_LIMIT);
 }
 
-/** Add or replace the note on one page. Returns a new list. */
 export function addNote(notes = [], { bookId, page, text, createdAt = "" } = {}) {
   const clean = normalizeNote(text);
   if (!clean || !bookId) return normalizeNotes(notes);
@@ -61,7 +46,6 @@ export function addNote(notes = [], { bookId, page, text, createdAt = "" } = {})
   ]);
 }
 
-/** Remove one note by id. Returns a new list. */
 export function removeNote(notes = [], id = "") {
   return normalizeNotes(notes).filter((note) => note.id !== String(id));
 }
@@ -77,10 +61,6 @@ export function notesForBook(notes = [], bookId = "") {
     .sort((a, b) => (Number(a.page) || 0) - (Number(b.page) || 0));
 }
 
-/**
- * A note file that reads like a list of pages, not like a database dump.
- * Page numbers lead, because that is how a student finds them again in the book.
- */
 export function notesMarkdown(notes = [], { title = "Notes" } = {}) {
   const rows = normalizeNotes(notes).sort((a, b) => (Number(a.page) || 0) - (Number(b.page) || 0));
   if (!rows.length) return "";
@@ -93,7 +73,6 @@ export function notesMarkdown(notes = [], { title = "Notes" } = {}) {
 
 const memory = { value: null };
 
-/** localStorage, or an in-memory stand-in when the browser blocks storage. */
 export function notesStorage(scope = globalThis) {
   try {
     const storage = scope?.localStorage;
@@ -104,7 +83,6 @@ export function notesStorage(scope = globalThis) {
       return storage;
     }
   } catch {
-    /* private mode or a blocked origin */
   }
   return {
     getItem: () => memory.value,
@@ -121,7 +99,6 @@ export function readNotes(storage = notesStorage()) {
   }
 }
 
-/** Writes are best-effort: a full disk must not break the reader. */
 export function writeNotes(notes = [], storage = notesStorage()) {
   const clean = normalizeNotes(notes);
   try {

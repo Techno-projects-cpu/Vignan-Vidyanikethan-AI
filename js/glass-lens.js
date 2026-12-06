@@ -25,49 +25,32 @@
  */
 
 
+
 export const LENS_DEFAULTS = {
-  // The widest the rim gets, in CSS pixels. Small surfaces narrow it to a
-  // third and a half of their short side, so they keep a flat middle.
   rim: 40,
-  // How far inward the very edge samples the scene, in rim widths.
   edge: 1.1,
-  // How fast the bend falls off across the rim: (1 - d / rim) ^ power.
   power: 2.6,
-  // Red bends this much further and blue this much less; 0 for one pass.
   dispersion: 0.15,
-  // The corner's radius in pixels and its superellipse exponent (2 is a
-  // circle, 2^k is CSS superellipse(k)); read from the element when null.
   radius: null,
   corner: null,
-  // Turns the lens off without destroying it.
   enabled: true,
-  // The custom property the filter goes in.
   property: '--glass-lens',
 };
 
-// A circular corner's exponent (CSS corner-shape: round).
 export const ROUND_CORNER = 2;
 
-// Too small a surface has no flat middle to look through.
 const LENS_MIN_PX = 32;
 
-// While the rim keeps changing (a slider being dragged, a window being
-// resized), the lens already there bends to the new width and the new
-// tiles are built once it has been still this long.
 const SETTLE_MS = 140;
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-// Only Chromium draws url() in backdrop-filter. Firefox parses it and draws
-// nothing; Safari (and every browser on iOS) draws none of it either.
 export function isLensSupported() {
   if (typeof CSS === 'undefined' || !CSS.supports?.('backdrop-filter', 'url(#a)')) return false;
   const ua = navigator.userAgent;
   return /Chrome\//.test(ua) && !/Firefox\//.test(ua);
 }
 
-// The superellipse exponent of a computed CSS corner-shape. round is a
-// circle and squircle is superellipse(2); anything else reads as round.
 export function cornerExponent(shape) {
   const value = String(shape || '').trim();
   if (value === 'squircle') return 4;
@@ -76,18 +59,10 @@ export function cornerExponent(shape) {
   return Number.isFinite(k) && k >= 0 ? 2 ** k : ROUND_CORNER;
 }
 
-// ---------- The map ----------
-
-// How much of the rim's bend a point keeps, `depth` of the way across it.
 function rimStrength(depth, power) {
   return depth >= 1 ? 0 : (1 - Math.max(0, depth)) ** power;
 }
 
-// The rim's contours run from the outline (depth 0) to the rim's inner edge
-// (depth 1), each the outline inset by that share of the rim. A corner
-// tighter than the rim widens its inner contours toward one as wide as the
-// rim, so the bend turns the corner smoothly instead of snapping along the
-// diagonal (a seam the color split would light).
 function contourRadius(depth, radius, bezel) {
   if (radius >= bezel) return radius - depth * bezel;
   return (1 - depth) * (radius + (bezel - radius) * depth * (2 - depth));
@@ -102,15 +77,12 @@ function isWithinContour(x, y, depth, radius, bezel, corner) {
   return ((center - x) / curve) ** corner + ((center - y) / curve) ** corner <= 1;
 }
 
-// The inward bend at a point `x` and `y` from a corner's two edges.
 function bendNearCorner(x, y, radius, bezel, corner, power) {
   if (isWithinContour(x, y, 1, radius, bezel, corner)) return [0, 0];
   let depth = 0;
   if (isWithinContour(x, y, 0, radius, bezel, corner)) {
-    // The contours are nested, so the depth a point lies at is found by halving.
     let low = 0;
     let high = 1;
-    // 14 halvings place a point within 1/16000 of the rim: finer than a pixel.
     for (let step = 0; step < 14; step += 1) {
       const middle = (low + high) / 2;
       if (isWithinContour(x, y, middle, radius, bezel, corner)) low = middle;
@@ -122,7 +94,6 @@ function bendNearCorner(x, y, radius, bezel, corner, power) {
   const curve = contourRadius(depth, radius, bezel);
   const center = depth * bezel + curve;
   if (x < center && y < center && curve > 0) {
-    // Across the corner's curve: along its normal.
     const nx = Math.max(0, (center - x) / curve) ** (corner - 1);
     const ny = Math.max(0, (center - y) / curve) ** (corner - 1);
     const length = Math.hypot(nx, ny) || 1;
@@ -131,8 +102,6 @@ function bendNearCorner(x, y, radius, bezel, corner, power) {
   return x < y ? [strength, 0] : [0, strength];
 }
 
-// Inward offset at a point: unit direction times strength (1 at the rim's
-// outer edge, 0 in the flat middle).
 export function rimDisplacement(x, y, width, height, { bezel, radius, corner = ROUND_CORNER, power = LENS_DEFAULTS.power }) {
   const rim = Math.min(bezel, height / 2, width / 2);
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
@@ -141,8 +110,6 @@ export function rimDisplacement(x, y, width, height, { bezel, radius, corner = R
   return [x < width / 2 ? inwardX : -inwardX, y < height / 2 ? inwardY : -inwardY];
 }
 
-// Where each tile sits on a surface of this size: corners (top left, top
-// right, bottom left, bottom right) then edges (top, bottom, left, right).
 function lensLayout(width, height, size) {
   const across = Math.max(1, width - size * 2);
   const down = Math.max(1, height - size * 2);
@@ -158,8 +125,6 @@ function lensLayout(width, height, size) {
   ];
 }
 
-// The tiles' pixels, read off a probe surface one pixel wider than two
-// tiles. Red is the sideways bend and green the vertical one, 128 none.
 function tilePixels(radius, bezel, corner, power) {
   const size = Math.max(1, Math.ceil(Math.max(radius, bezel)));
   const probe = size * 2 + 1;
@@ -183,8 +148,6 @@ function tilePixels(radius, bezel, corner, power) {
   };
 }
 
-// Tiles for one rim, as decoded PNG data URLs: a filter whose images are
-// still decoding draws without its blur, so no surface points at one early.
 const tileCache = new Map();
 const TILE_CACHE_MAX = 48;
 
@@ -192,14 +155,11 @@ function lensTiles(radius, bezel, corner, power) {
   const key = `${radius}:${bezel}:${corner.toFixed(3)}:${power.toFixed(3)}`;
   let entry = tileCache.get(key);
   if (entry) {
-    // Most recently used last.
     tileCache.delete(key);
     tileCache.set(key, entry);
     return entry;
   }
   const { size, tiles } = tilePixels(radius, bezel, corner, power);
-  // Encoded with toBlob, which compresses off the main thread, and kept as
-  // object URLs for as long as the page lives (a rim's tiles are small).
   entry = Promise.all(tiles.map((tile) => {
     const canvas = document.createElement('canvas');
     canvas.width = tile.width;
@@ -221,8 +181,6 @@ function lensTiles(radius, bezel, corner, power) {
   return entry;
 }
 
-// ---------- The filter ----------
-
 function node(tag, attrs, parent) {
   const el = document.createElementNS(SVG, tag);
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
@@ -232,12 +190,6 @@ function node(tag, attrs, parent) {
 
 let filterCount = 0;
 
-// The lens tiles over a flat flood make the map; the backdrop is displaced
-// by it once, or once per color channel by its own share of the bend, the
-// three added back together (screen on single channels is a sum). Each
-// filter gets an <svg> of its own: adding one to an <svg> that holds others
-// can make Chrome reload all their images, and a backdrop naming a filter
-// whose images are reloading drops its blur.
 function buildFilter(width, height, tiles, split) {
   const id = `liquid-glass-lens-${++filterCount}`;
   const host = node('svg', {
@@ -264,7 +216,6 @@ function buildFilter(width, height, tiles, split) {
   if (split) {
     ['r', 'g', 'b'].forEach((name, channel) => {
       pass();
-      // Keeps this channel and alpha: a 1 on the 4x5 matrix's diagonal.
       const keep = Array.from({ length: 20 }, (_, cell) => Number(cell === channel * 6 || cell === 18)).join(' ');
       node('feColorMatrix', { type: 'matrix', values: keep, result: name }, filter);
     });
@@ -289,17 +240,10 @@ function placeFilter(lens, width, height) {
   });
 }
 
-// ---------- A surface ----------
-
-/*
- * Gives `el` a rim lens in its --glass-lens property and keeps it fitted as
- * the element resizes. Returns { supported, bezel, update(options),
- * refresh(), destroy() }.
- */
 export function liquidGlass(el, options = {}) {
   let opts = { ...LENS_DEFAULTS, ...options };
   const supported = isLensSupported();
-  let current = null; // { key, lens, width, height }
+  let current = null;
   let token = 0;
   let frame = 0;
   let lastChange = 0;
@@ -316,7 +260,6 @@ export function liquidGlass(el, options = {}) {
     destroy,
   };
   if (!supported) {
-    // Nothing to draw: every call is a no-op.
     api.update = () => {};
     api.refresh = () => {};
     api.destroy = () => {};
@@ -378,8 +321,6 @@ export function liquidGlass(el, options = {}) {
       settle = setTimeout(schedule, SETTLE_MS);
       return;
     }
-    // New tiles can take a few frames; until then the lens in use covers
-    // the new size, so no part of the surface goes without it.
     if (current && (current.width !== width || current.height !== height)) {
       placeFilter(current.lens, width, height);
       current.width = width;
@@ -394,7 +335,6 @@ export function liquidGlass(el, options = {}) {
     const previous = current;
     current = { key, lens, width, height };
     el.style.setProperty(opts.property, `url(#${lens.id})`);
-    // Let the new filter draw before the old one goes.
     if (previous) requestAnimationFrame(() => requestAnimationFrame(() => previous.lens.host.remove()));
   }
 
@@ -416,13 +356,6 @@ export function liquidGlass(el, options = {}) {
   return api;
 }
 
-/* ==================================================================== */
-/* The part this project adds: which surfaces get a lens, and when       */
-/* ==================================================================== */
-
-/** The surfaces that are a slab of glass, most important first. A lens on a
- *  one-pixel hairline is wasted work, so only the boxes that are large enough
- *  to see the bend are listed. */
 export const GLASS_SELECTOR = [
   ".gg-seg",
   ".app-menu-panel",
@@ -436,20 +369,13 @@ export const GLASS_SELECTOR = [
   ".friends-panel",
   ".play-panel",
   ".exam-panel",
-  // The tiles that carry a screen's own name. They were the content left lying
-  // straight on the painting, so they had no glass at all — see §13 of
-  // `styles-glass.css`, which gives them the same material as everything else.
   ".section-toolbar",
   ".premium-hero",
   ".page-head",
 ].join(", ");
 
-/** How many lenses may exist at once. Each is one SVG filter and one backdrop
- *  pass; past this the page is spending more on the look than on the answer. */
 const MAX_LENSES = 24;
 
-/* A device that asked for cheap mode, or a reader who asked for less
-   transparency, gets the CSS glass and no filter at all. */
 function lensesAllowed() {
   if (typeof document === "undefined") return false;
   const root = document.documentElement;
@@ -457,25 +383,12 @@ function lensesAllowed() {
   if (root.dataset.style !== "glass") return false;
   try {
     if (window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches) return false;
-  } catch { /* no matchMedia: treat as normal */ }
+  } catch {   }
   return true;
 }
 
 let controller = null;
 
-/**
- * Fit a lens to every glass surface currently in the document, now and as the
- * list changes.
- *
- * Called on boot and whenever the style changes. Returns a function that tears
- * everything down — used when the reader picks another look, because 24 SVG
- * filters left behind would keep costing frames for a theme that no longer
- * shows them.
- *
- * `root` is the part of the document to watch; the app passes its shell so that
- * hidden screens (which are `hidden`, so they have no size) are not visited
- * until they are shown, at which point the observer catches them.
- */
 export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, options = {} } = {}) {
   stopGlass();
   if (!lensesAllowed() || !isLensSupported()) return stopGlass;
@@ -493,7 +406,7 @@ export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, opti
     if (el?.isConnected && el.offsetWidth && el.offsetHeight && getComputedStyle(el).visibility !== "hidden") {
       try {
         lenses.set(el, liquidGlass(el, { rim: 38, edge: 1.3, power: 2.2, dispersion: 0.26, ...options }));
-      } catch { /* a filter that cannot be built must not stop the app */ }
+      } catch {   }
     }
     if (pending.size) frame = requestAnimationFrame(drain);
   };
@@ -502,7 +415,6 @@ export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, opti
     if (!el.offsetWidth || !el.offsetHeight) return;
     if (getComputedStyle(el).visibility === "hidden") return;
     pending.add(el);
-    // A single queue actually spreads filter construction across frames.
     if (!frame) frame = requestAnimationFrame(drain);
   };
 
@@ -510,7 +422,7 @@ export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, opti
     pending.delete(el);
     const lens = lenses.get(el);
     if (!lens) return;
-    try { lens.destroy(); } catch { /* already gone */ }
+    try { lens.destroy(); } catch {   }
     lenses.delete(el);
   };
 
@@ -535,7 +447,6 @@ export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, opti
 
   const mutations = new MutationObserver((records) => {
     if (!active) return;
-    // Chat text and SVG filter updates should not rescan every hidden screen.
     for (const record of records) {
       for (const added of record.addedNodes) scan(added);
     }
@@ -565,7 +476,6 @@ export function fitGlass(root = document.body, { selector = GLASS_SELECTOR, opti
   return controller;
 }
 
-/** Tear down every lens and stop watching. Safe to call when nothing is fitted. */
 export function stopGlass() {
   if (controller) {
     const run = controller;

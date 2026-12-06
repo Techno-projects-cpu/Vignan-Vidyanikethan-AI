@@ -1,21 +1,7 @@
-/**
- * Real on-device AI for Vignan Vidyanikethan AI.
- *
- * A vendored WebLLM runtime runs open-weight instruct models inside a Web
- * Worker using WebGPU. We do not train or fine-tune anything: Vignan's own
- * textbook-grounding rules are prepended to every prompt. The model file is
- * downloaded once on first use and cached by the browser, so later runs work
- * without an API key or an internet connection.
- *
- * If WebGPU is unavailable, callers fall back to the deterministic extractive
- * engine (or Ollama / LM Studio configured as separate providers).
- */
-
 
 
 export const LOCAL_RUNTIME = "WebLLM 0.2.85 · Apache-2.0";
 
-/** Prebuilt MLC model IDs from WebLLM's official model catalogue. */
 export const LOCAL_MODELS = [
   {
     id: "SmolLM2-135M-Instruct-q0f16-MLC",
@@ -91,7 +77,6 @@ export function localModelLabel(id) {
   return localModel(id)?.label || id || "No local model";
 }
 
-/** Vignan's own rules are always applied to the open-weight model. */
 export const VIGNAN_LOCAL_RULES = `You are Vignan Vidyanikethan AI, a careful school learning assistant.
 LOCAL MODEL RULES:
 1. Follow the task rules supplied below: textbook question answering, essay coaching and debate are DIFFERENT tasks.
@@ -203,12 +188,10 @@ function emit() {
     try {
       listener(snapshot);
     } catch {
-      // A UI listener must never break inference.
     }
   }
 }
 
-/** Replace the worker factory (used by tests and non-browser hosts). */
 export function setLocalAIWorkerFactory(factory) {
   for (const pending of [...state.pending.values()]) pending.reject(abortError());
   state.workerFactory = typeof factory === "function" ? factory : null;
@@ -216,7 +199,6 @@ export function setLocalAIWorkerFactory(factory) {
     try {
       state.worker.terminate?.();
     } catch {
-      // Ignore teardown errors from fake workers.
     }
   }
   state.worker = null;
@@ -261,7 +243,7 @@ function ensureWorker() {
   worker.onerror = (event) => {
     if (state.worker !== worker) return;
     state.worker = null;
-    try { worker.terminate?.(); } catch { /* already stopped */ }
+    try { worker.terminate?.(); } catch {   }
     const error = new Error(event?.message || "The local AI worker crashed.");
     state.error = error.message;
     state.ready = false;
@@ -328,12 +310,10 @@ function sendWorker(type, payload = {}, { onProgress, signal } = {}) {
     let settled = false;
     const onAbort = () => {
       if (settled) return;
-      // Reject before posting: a worker can immediately acknowledge an abort.
       cleanupPending(id)?.reject(abortError());
       try {
         worker.postMessage({ type: "abort", id });
       } catch {
-        // The worker may already be gone.
       }
     };
     const entry = {
@@ -371,7 +351,6 @@ function isCompatibilityError(error) {
   return /f16|shader|feature|compile|device|gpu|webgpu|adapter/i.test(String(error?.message || error || ""));
 }
 
-/** Download / load a model into the worker. Returns the model actually used. */
 export async function loadLocalModel(modelId = DEFAULT_LOCAL_MODEL_ID, { onProgress, signal } = {}) {
   const requested = localModel(modelId) || recommendedLocalModel();
   const caps = deviceCapabilities();
@@ -422,7 +401,6 @@ export async function loadLocalModel(modelId = DEFAULT_LOCAL_MODEL_ID, { onProgr
   return attempt(requested);
 }
 
-/** Generate text with the local open-weight model and Vignan's rules. */
 export async function generateWithLocalAI({
   messages = [],
   temperature = 0.2,
@@ -487,7 +465,6 @@ export async function testLocalAI(modelId) {
   return result.content.slice(0, 120);
 }
 
-/** Ask the worker whether a model is already in the browser cache. */
 export async function refreshLocalAIStatus(modelId = DEFAULT_LOCAL_MODEL_ID) {
   const target = localModel(modelId) || recommendedLocalModel();
   const caps = deviceCapabilities();

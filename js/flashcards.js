@@ -1,7 +1,3 @@
-/**
- * Flashcard generation and a tiny Leitner spaced-repetition scheduler.
- * Cards are derived from retrieved passages and always carry a page citation.
- */
 
 import { questionCopy } from "./question-copy.js?v=124";
 import { localDay, truncate, uid } from "./util.js?v=124";
@@ -45,7 +41,6 @@ function clozeCard(sentence, language = "en") {
   if (!term || sentence.length < 35) return null;
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let blanked = sentence.replace(new RegExp(`\\b${escaped}\\b`, "i"), "________");
-  // JavaScript's \\b is ASCII-oriented; retain words in Telugu/Hindi scripts.
   if (blanked === sentence) blanked = sentence.replace(new RegExp(escaped, "iu"), "________");
   if (blanked === sentence) return null;
   return {
@@ -54,7 +49,6 @@ function clozeCard(sentence, language = "en") {
   };
 }
 
-/** Build up to `count` cards from ranked passages. */
 export function buildFlashcards(hits = [], count = 6, { language = "en" } = {}) {
   const cards = [];
   const seen = new Set();
@@ -147,6 +141,5 @@ export function writeProgress(progress, storage) {
     const target = storage === undefined ? globalThis.localStorage : storage;
     target?.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch {
-    // Storage may be disabled; the in-memory copy still works for this session.
   }
 }

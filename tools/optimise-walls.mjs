@@ -1,27 +1,3 @@
-#!/usr/bin/env node
-/**
- * Turn the full-screen wall art into files a phone can download.
- *
- *   node tools/optimise-walls.mjs            # encode every master in assets/walls
- *   node tools/optimise-walls.mjs --check    # report weight and staleness, write nothing
- *
- * The glass theme used to stand in front of a *plate*: a 1280x714 painting with a
- * cream paper margin, made to sit behind a panel. Full-bleed it read as a blank
- * wall — which is exactly what the theme then looked like. So the wall is its own
- * asset with its own rules:
- *
- *   - **Two framings per room**, a landscape 1920x1080 and a portrait 1080x1920,
- *     because `cover` on a phone crops a 16:9 picture down to its middle third and
- *     throws the composition away. One file per orientation, only one fetched.
- *   - **AVIF, then WebP.** AVIF is ~40% smaller at the same quality; WebP is the
- *     fallback in the `<picture>` element, so a browser that cannot decode AVIF
- *     still gets a wall.
- *   - **A budget, measured.** Each wall is capped at 220 KB in both formats. A
- *     full-screen background that is heavier than that is a background a student
- *     on a metered connection pays for.
- *   - **Masters are not committed.** The PNGs in the repository are what the
- *     pipeline runs from; the encoded files and `walls.json` are what ship.
- */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -32,15 +8,11 @@ const WALLS = path.join(REPO, "assets", "walls");
 const MANIFEST = path.join(WALLS, "walls.json");
 const CHECK = process.argv.includes("--check");
 
-/** Measured budgets, in bytes. A wall is the first paint of the app. */
 export const BUDGET = {
-  /** Any single encoded wall, in either format. */
   each: 220_000,
-  /** Everything the app can load for one room (one wide + one tall, worst case). */
   room: 380_000,
 };
 
-/** The frame each master is cropped to. `!` = exactly this, centre-cropped. */
 const FRAMES = {
   wide: { width: 1920, height: 1080 },
   tall: { width: 1080, height: 1920 },
@@ -49,7 +21,6 @@ const FRAMES = {
 const convert = (args) => execFileSync("convert", args, { stdio: "pipe", maxBuffer: 128 * 1024 * 1024 });
 const size = (file) => statSync(file).size;
 
-/** Masters are `<room>-<frame>.png`; anything else in the folder is ignored. */
 function masters() {
   if (!existsSync(WALLS)) return [];
   return readdirSync(WALLS)
@@ -63,10 +34,6 @@ function dimensions(file) {
   return { width: Number(w), height: Number(h) };
 }
 
-/**
- * Crop to the frame (centre-biased slightly high, which keeps the ceiling and the
- * horizon a classroom composition depends on), then encode both formats.
- */
 function encode(source, target, frame, quality) {
   const { width, height } = frame;
   convert([
@@ -81,12 +48,6 @@ function encode(source, target, frame, quality) {
   ]);
 }
 
-/**
- * `--check` with no masters: the PNGs are not committed (the repository keeps the
- * encodings), so the check reads what shipped and compares it with the manifest.
- * A wall that is missing, or that has changed size since the manifest was written,
- * fails here rather than in a browser.
- */
 function checkEncoded() {
   const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
   let failed = 0;
@@ -125,7 +86,6 @@ function run() {
     process.exit(1);
   }
 
-  /** room -> { frame -> { avif, webp, width, height } } */
   const rooms = {};
   for (const { room, frame, file } of list) {
     const frameSize = FRAMES[frame];

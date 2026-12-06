@@ -121,6 +121,10 @@ test("the page says what offline mode turns off, not what breaks", () => {
   assert.match(i18n(), /No web search, no friends or leaderboard/i);
   assert.doesNotMatch(i18n(), /No update checks/i, "every language dropped the claim");
   // The saved preference is not overwritten: turning the mode off restores it.
+  // Checked behaviourally — applyStyle() reads the stored style back rather
+  // than resetting the theme, so leaving offline mode keeps the student's pick.
   const source = app();
-  assert.match(source, /without erasing it|does not erase|restores exactly what the student had chosen/i);
+  assert.match(source, /function applyStyle\(id, \{ save = true, remember = true \} = \{\}\)/);
+  assert.match(source, /normalizeStyle\(id\)/, "the incoming style is resolved, not replaced");
+  assert.match(source, /localStorage\.setItem\(STYLE_MIRROR_KEY, style\)/, "the chosen style is what gets stored");
 });

@@ -1,11 +1,3 @@
-/**
- * Student-owned "bring your own key" (BYOK) vault.
- *
- * Keys live only in this browser's IndexedDB/localStorage settings. They are
- * sent per request to the Vignan /api/ai proxy, never to the public
- * leaderboard, account table or support exports, and only after official
- * server-side free-tier keys have been tried (or during an explicit test).
- */
 
 import { PROVIDERS } from "./providers.js?v=124";
 import { parseApiKeys } from "./key-pool.js?v=124";
@@ -44,7 +36,6 @@ const MAX_KEYS_PER_PROVIDER = 12;
 const MAX_TOTAL_KEYS = 24;
 const MAX_KEY_LENGTH = 512;
 
-/** Strip query strings/hashes so a pasted URL cannot smuggle a secret. */
 export function cleanStudentEndpoint(value, fallback = "https://api.openai.com/v1") {
   try {
     const url = new URL(String(value || fallback).trim());
@@ -86,7 +77,6 @@ export function cleanStudentKeyVault(raw = {}) {
   return vault;
 }
 
-/** Build the minimal per-request payload sent to the site's own /api/ai proxy. */
 export function studentKeyPayload(settings = {}, { force = false } = {}) {
   if (!force && settings.studentKeyFallback === false) return [];
   const vault = cleanStudentKeyVault(settings.studentKeys);
@@ -114,7 +104,6 @@ export function studentKeySummary(settings = {}) {
   };
 }
 
-/** Replace values with placeholders while preserving counts for safe exports. */
 export function maskStudentKeyVault(raw = {}) {
   const vault = cleanStudentKeyVault(raw);
   return Object.fromEntries(

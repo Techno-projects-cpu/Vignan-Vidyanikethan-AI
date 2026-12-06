@@ -1,18 +1,3 @@
-#!/usr/bin/env node
-/**
- * Printable QR posters for the two addresses that matter.
- *
- *   node tools/make-qr.mjs
- *
- * Uses the encoder already vendored for the story card (vendor/qr/qrcode.js,
- * MIT), so there is no third-party service, no account and no watermark. Both
- * outputs are drawn here: SVG is vector and stays sharp at poster size, PNG is
- * a high-resolution raster for slides and chat.
- *
- * Scan safety beats decoration: dark ink on the paper colour, a four-module
- * quiet zone on every side, error correction M, and nothing drawn inside the
- * symbol or its margin.
- */
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -26,7 +11,6 @@ const OUT_DIR = path.join(REPO, "qr");
 const INK = "#14110d";
 const PAPER = "#fdf7f2";
 
-/** The two addresses, each with the label a student reading a poster needs. */
 export const TARGETS = [
   {
     slug: "vignan-website",
@@ -46,7 +30,6 @@ export const TARGETS = [
   },
 ];
 
-/** Build the module matrix once, at the smallest version that fits. */
 export function buildMatrix(url, level = "M") {
   const code = qrcode(0, level);
   code.addData(url);
@@ -64,10 +47,6 @@ export function buildMatrix(url, level = "M") {
 const esc = (value) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * Poster SVG: 1200 wide, the symbol on top and the words underneath. The QR
- * itself is drawn from rectangles with no rounding, so a scanner sees squares.
- */
 export function posterSvg({ eyebrow, title, caption, note, url }, { count, rows }, { size = 1200 } = {}) {
   const quiet = 4;
   const modules = count + quiet * 2;
@@ -83,7 +62,6 @@ export function posterSvg({ eyebrow, title, caption, note, url }, { count, rows 
       if (!rows[row][column]) continue;
       const x = symbolX + (column + quiet) * moduleSize;
       const y = symbolY + (row + quiet) * moduleSize;
-      // Merge horizontal runs so the file stays small without changing a pixel.
       let run = 1;
       while (column + run < count && rows[row][column + run]) run += 1;
       rects += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(run * moduleSize).toFixed(2)}" height="${moduleSize.toFixed(2)}"/>`;
@@ -105,9 +83,6 @@ export function posterSvg({ eyebrow, title, caption, note, url }, { count, rows 
 `;
 }
 
-// ---------------------------------------------------------------------------
-// A minimal PNG writer. Node ships zlib, so a raster QR needs no dependency.
-// ---------------------------------------------------------------------------
 
 const CRC_TABLE = (() => {
   const table = new Int32Array(256);
@@ -134,12 +109,11 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-/** RGBA PNG from a function that returns [r,g,b] for a pixel. */
 export function writePng(width, height, pixelAt) {
   const raw = Buffer.alloc((width * 3 + 1) * height);
   let offset = 0;
   for (let y = 0; y < height; y += 1) {
-    raw[offset] = 0; // filter: none
+    raw[offset] = 0;
     offset += 1;
     for (let x = 0; x < width; x += 1) {
       const [r, g, b] = pixelAt(x, y);
@@ -152,8 +126,8 @@ export function writePng(width, height, pixelAt) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // colour type: truecolour
+  ihdr[8] = 8;
+  ihdr[9] = 2;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -171,10 +145,6 @@ const hex = (value) => [
   parseInt(value.slice(5, 7), 16),
 ];
 
-/**
- * Square, quiet-zoned PNG. Each module becomes `scale` pixels and the margin is
- * a real four modules, so the file scans from a printed page or a screen.
- */
 export function qrPng({ count, rows }, { scale = 14, ink = INK, paper = "#ffffff" } = {}) {
   const quiet = 4;
   const modules = count + quiet * 2;

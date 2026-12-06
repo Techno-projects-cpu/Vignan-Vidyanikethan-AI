@@ -1,11 +1,4 @@
 import { viewUrl } from "./shell.js?v=124";
-/**
- * Student accounts for Vignan Vidyanikethan AI.
- *
- * The browser never receives password hashes. Sessions are HttpOnly cookies
- * set by the small Node server; when that server is unavailable (for example
- * a purely static export) the app continues as a guest with local progress.
- */
 
 import * as ui from "./ui.js?v=124";
 import { blockInOfflineMode } from "./offline-mode.js?v=124";
@@ -17,10 +10,6 @@ const REQUEST_TIMEOUT = 12000;
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 const CSRF_COOKIE = "vignan_csrf";
 
-/**
- * Offline mode must stop account calls before a request is made, and with a
- * sentence the interface can show. Callers already handle a thrown error.
- */
 function refuseWhenOffline() {
   const blocked = blockInOfflineMode();
   if (blocked) throw blocked;
@@ -37,7 +26,6 @@ function csrfToken() {
       if (key === CSRF_COOKIE) return decodeURIComponent(rest.join("="));
     }
   } catch {
-    // Ignore malformed cookies.
   }
   return "";
 }
@@ -61,7 +49,6 @@ let csrfRefresh = null;
 
 async function ensureCsrf() {
   if (csrfToken()) return;
-  // Share the bootstrap request when two forms/actions start at the same time.
   if (!csrfRefresh) {
     csrfRefresh = request("auth/me").finally(() => { csrfRefresh = null; });
   }
@@ -72,7 +59,6 @@ async function ensureCsrf() {
 async function request(path, { method = "GET", body, timeout = REQUEST_TIMEOUT, signal } = {}) {
   if (signal?.aborted) throw new Error("The account request was cancelled.");
   if (method !== "GET") await ensureCsrf();
-  // CSRF bootstrap can outlive the user's choice to leave the form.
   if (signal?.aborted) throw new Error("The account request was cancelled.");
   const controller = new AbortController();
   const cancelRequest = () => controller.abort();
@@ -142,9 +128,6 @@ export async function syncProgress(result = {}) {
     xp: Number(result.xp) || 0,
     day: localDay(result.date ? new Date(result.date) : new Date()),
   };
-  // The id travels with the result so the account can tell a retry from a second
-  // quiz. Without it, a request that reached the server but whose reply was lost
-  // would count the same quiz twice on the next attempt.
   const id = String(result.id || "").slice(0, 120);
   if (id) payload.id = id;
   const data = await request("progress", { method: "POST", body: { result: payload } });
@@ -167,7 +150,6 @@ export function clearReferral() {
     url.searchParams.delete("invite");
     history.replaceState(null, "", url);
   } catch {
-    // Non-browser or file URL; nothing to clean.
   }
 }
 
@@ -512,11 +494,6 @@ function formView({ initialTab, referral, onAuthenticated }) {
   return wrap;
 }
 
-/**
- * Open the Roblox-inspired account modal.
- * If `account` is null, a tabbed Log in / Register form is shown; otherwise a
- * profile with referral link and logout is shown.
- */
 export function openAuthModal({
   account = null,
   mode = "login",

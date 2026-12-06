@@ -1,30 +1,6 @@
-/**
- * Colour, as arithmetic.
- *
- * The painted edition gave this site six pigments and one rule: a colour outside
- * the palette fails the build. That was enough for one page. It is not enough for
- * a theme gallery, where every appearance is built from a different painting and
- * the claim being made is "these look right together" — which is either measured
- * or it is a matter of taste dressed up as a rule.
- *
- * So this module is the measurement, with no DOM and no dependencies:
- *
- *   hex → sRGB → linear → XYZ → CIELAB, and back
- *   WCAG contrast, and the larger-text threshold
- *   the 60-30-10 balance of a palette, with the use it needs
- *   which colour a white label must be on to stay legible over a glass panel
- *   alpha compositing twice, which is what `backdrop-filter` actually does
- *
- * Everything here is checked in `tests/colour.test.mjs` against published values:
- * known Lab coordinates for pure primaries, and contrast ratios anyone can
- * confirm in a browser inspector. If this file is wrong, every theme is wrong in
- * the same direction, so it is worth being boring about.
- */
 
-/** Parse `#rgb`, `#rrggbb` (and with alpha) into [r, g, b, a] with 0-255 / 0-1. */
 export function parseHex(input) {
   const value = String(input || "").trim().replace(/^#/, "");
-  // `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` — and nothing else.
   if (!/^(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) {
     throw new Error(`not a hex colour: ${input}`);
   }
@@ -36,12 +12,10 @@ export function parseHex(input) {
   return [r, g, b, a === undefined ? 1 : Number((a / 255).toFixed(3))];
 }
 
-/** [r, g, b] 0-255 → `#rrggbb`. */
 export function toHex([r, g, b]) {
   return `#${[r, g, b].map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** sRGB transfer function, the real one — not a gamma of 2.2. */
 export function toLinear(channel) {
   const value = channel / 255;
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -53,25 +27,21 @@ export function fromLinear(value) {
   return srgb * 255;
 }
 
-/** D65 relative luminance, the quantity WCAG contrast is defined on. */
 export function luminance(hex) {
   const [r, g, b] = parseHex(hex);
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
-/** WCAG 2.2 contrast ratio between two opaque colours: 1 to 21. */
 export function contrast(a, b) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Does this pair clear the threshold for its use? Body text needs 4.5:1. */
 export function passesContrast(a, b, { large = false, level = "AA" } = {}) {
   const floor = level === "AAA" ? (large ? 4.5 : 7) : large ? 3 : 4.5;
   return contrast(a, b) >= floor;
 }
 
-/** sRGB → CIEXYZ (D65, 2° observer), scaled 0-100. */
 export function toXyz(hex) {
   const [r, g, b] = parseHex(hex).slice(0, 3).map(toLinear);
   return [
@@ -83,7 +53,6 @@ export function toXyz(hex) {
 
 const WHITE_D65 = [95.047, 100.0, 108.883];
 
-/** CIELAB, the space where "these two colours look 20 apart" is meaningful. */
 export function toLab(hex) {
   const [x, y, z] = toXyz(hex);
   const f = (value) => (value > 0.008856 ? Math.cbrt(value) : 7.787 * value + 16 / 116);
@@ -91,13 +60,6 @@ export function toLab(hex) {
   return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
 }
 
-/**
- * CIEDE2000, on two Lab triples.
- *
- * Kept separate from `deltaE` so it can be checked against the published test
- * data (Sharma, Wu & Dalal 2005), which is stated in Lab. A formula that is only
- * ever compared with itself is not tested.
- */
 export function deltaEFromLab([L1, a1, b1], [L2, a2, b2]) {
   const rad = (deg) => (deg * Math.PI) / 180;
   const C1 = Math.hypot(a1, b1);
@@ -143,38 +105,20 @@ export function deltaEFromLab([L1, a1, b1], [L2, a2, b2]) {
   );
 }
 
-/** CIEDE2000 between two colours: under 2 is invisible, 10 is obvious. */
 export function deltaE(a, b) {
   return deltaEFromLab(toLab(a), toLab(b));
 }
 
-/** Perceived lightness 0-100, for checking that a theme's steps are even. */
 export function lightness(hex) {
   return toLab(hex)[0];
 }
 
-/**
- * Composite a translucent colour over an opaque one.
- *
- * This is what the eye does through a frosted panel: the plate behind survives at
- * the panel's alpha. Text is only legible if it clears the threshold against the
- * *composited* result, not against the panel's nominal colour, which is the
- * mistake that makes a glass card look fine in isolation and unreadable on a
- * bright painting.
- */
 export function composite(over, under) {
   const [r1, g1, b1, a] = parseHex(over);
   const [r2, g2, b2] = parseHex(under);
   return toHex([r1 * a + r2 * (1 - a), g1 * a + g2 * (1 - a), b1 * a + b2 * (1 - a)]);
 }
 
-/**
- * Does this ink clear the threshold over every opaque colour it might land on?
- *
- * `surfaces` is the list of plates' dominant colours a panel can sit over. The
- * worst case is the one that matters: a label that is legible on the dark shelf
- * and invisible on the lamp needs to be changed, not averaged.
- */
 export function worstContrast(ink, surfaces, options = {}) {
   let worst = { surface: "", ratio: Infinity };
   for (const surface of surfaces) {
@@ -184,19 +128,6 @@ export function worstContrast(ink, surfaces, options = {}) {
   return worst;
 }
 
-/**
- * The 60-30-10 rule, measured.
- *
- * A palette passes when one colour carries roughly 60% of the area, a second
- * roughly 30%, and a third roughly 10%, with a tolerance that keeps the check
- * from being a straightjacket: ±8 points on the two large roles and ±5 on the
- * accent, and the accent must be the most saturated of the three, because an
- * accent that is not the most saturated colour is just a third background.
- *
- * `weights` are the areas you actually paint with. In this repository they come
- * from the plates themselves (`assets/paint/*.palette.json`), measured by
- * `tools/palette-report.mjs`, so they are evidence rather than a claim.
- */
 export function balance([dominant, secondary, accent]) {
   const weights = [dominant.weight, secondary.weight, accent.weight];
   const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
@@ -211,37 +142,25 @@ export function balance([dominant, secondary, accent]) {
   return {
     share: share.map((value) => Number(value.toFixed(1))),
     within: off.every((value, index) => value <= tolerance[index]),
-    // The accent has to be the liveliest colour, or it is not an accent.
     accentLeads: chroma[2] >= Math.max(chroma[0], chroma[1]),
     chroma: chroma.map((value) => Number(value.toFixed(1))),
   };
 }
 
-/** Lab chroma: how colourful a colour is, 0 for a neutral grey. */
 export function chroma(hex) {
   return Math.hypot(...toLab(hex).slice(1));
 }
 
-/** Lab hue angle in degrees, 0-360. Meaningless for a near-neutral, hence chroma. */
 export function hue(hex) {
   const [, a, b] = toLab(hex);
   return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
 }
 
-/**
- * The circular difference between two hues, in degrees (0-180).
- *
- * This is the measurement a theme needs and CIEDE2000 cannot give: a glass panel
- * is the same pigment as the painting's mid-tone with less light behind it, so it
- * is far away in ΔE and identical in hue. Comparing hue is how "same colour,
- * darker" is distinguished from "a different colour".
- */
 export function hueDelta(a, b) {
   const difference = Math.abs(hue(a) - hue(b)) % 360;
   return difference > 180 ? 360 - difference : difference;
 }
 
-/** How far apart the three roles are, perceptually. A palette needs contrast. */
 export function separation([a, b, c]) {
   return {
     dominantSecondary: Number(deltaE(a.hex, b.hex).toFixed(1)),
@@ -250,16 +169,9 @@ export function separation([a, b, c]) {
   };
 }
 
-/**
- * Inline-SVG grain, as a data URI, so a frosted panel can have a tooth without a
- * request. Returns the URL only — the markup lives in the stylesheet as a token
- * so the CSP never has to allow anything for it.
- */
 export function noiseDataUri({ size = 140, opacity = 0.05, seed = 7 } = {}) {
   let state = seed;
   const random = () => {
-    // A tiny deterministic PRNG: same grain every build, so screenshots and
-    // tests do not drift.
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };

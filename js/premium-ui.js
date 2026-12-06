@@ -1,10 +1,3 @@
-/**
- * Premium minimal shell: command menu, engine status and hero actions.
- *
- * All original feature IDs remain in index.html. This module only adds a
- * second, calmer way to reach them; the underlying app keeps its own event
- * wiring. Motion is limited to opacity/transform and respects reduced motion.
- */
 
 import { aiProfile } from "./ai-nicknames.js?v=124";
 import { pulseElement } from "./motion.js?v=124";
@@ -74,7 +67,6 @@ export function openCommandMenu() {
   overlay.inert = false;
   overlay.setAttribute("aria-hidden", "false");
   requestAnimationFrame(() => {
-    // A quick close can happen before this animation frame runs.
     if (overlay.hidden || overlay.getAttribute("aria-hidden") === "true") return;
     overlay.classList.add("open");
     filterCommands($("#command-search")?.value || "");
@@ -159,7 +151,6 @@ function bind() {
   document.addEventListener("click", (event) => {
     const command = event.target.closest?.(".command-item");
     if (command) {
-      // Restore the workspace before an action opens a new modal or auth gate.
       closeCommandMenu();
       if (command.dataset.view) callbacks.onView?.(command.dataset.view);
       else if (command.dataset.action) callbacks.onAction?.(command.dataset.action, command.dataset);

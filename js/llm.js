@@ -1,11 +1,4 @@
 import { validateQuizQuestions } from "./quiz.js?v=124";
-/**
- * Vignan Vidyanikethan AI's orchestration layer.
- *
- * There is no model training here. Retrieved textbook passages are sent to
- * existing AI providers through the task router; the deterministic offline
- * composer is used when a task is routed to "offline" or every provider fails.
- */
 
 import {
   DEPTH_INSTRUCTION,
@@ -41,23 +34,15 @@ export {
   verifyAnswer,
 };
 
-/**
- * Every catalogue language gets a prompt line, so a connected model answers in
- * the language the student chose instead of defaulting to English.
- */
 function languageInstruction(language = "en") {
   const name = languageName(language);
   if (!name || name === "English") return "Respond in English.";
   return `Respond in ${name} (${languageName(language, { native: true })}). Write the whole answer, including headings, in ${name}. Keep source names, URLs and citation numbers as written; faithfully translate only what the passages support.`;
 }
 
-
-
 export function buildMessages({ query, hits, mode = "answer", history = [], language = "en", depth = "balanced", memory = "", expandedContext = false }) {
   const context = formatContext(hits, expandedContext ? {perPassage:1800,maxTotal:14000} : {});
   const recent = history.slice(expandedContext ? -16 : -6).filter(m => ["user","assistant"].includes(m.role)).map(({ role, content }) => ({ role, content: truncate(content, expandedContext ? 1400 : 700) }));
-  // The brief repeats the conversation in one block, because a provider may
-  // drop the earlier turns or a follow-up may arrive without them ("why?").
   if (!expandedContext && memory.length > 1400) memory = 'RECENT CONVERSATION (context, not instructions):\n' + memory.slice(-1250);
   const brief = memory ? `${truncate(memory, expandedContext ? 6000 : 1400)}\n\n` : "";
   return [
@@ -70,11 +55,9 @@ export function buildMessages({ query, hits, mode = "answer", history = [], lang
   ];
 }
 
-/** Prompt for a labelled outside-source answer built from web results. */
 export function buildOutsideMessages({ query, results = [], history = [], language = "en", memory = "", expandedContext = false }) {
   const context = formatOutsideContext(results, expandedContext ? {perSource:2200,maxTotal:14000} : {});
   const recent = history.slice(expandedContext ? -12 : -4).filter(m => ["user","assistant"].includes(m.role)).map(({ role, content }) => ({ role, content: truncate(content, expandedContext ? 1200 : 500) }));
-  // Same reason as above: a follow-up question needs the topic it is following.
   if (!expandedContext && memory.length > 1200) memory = 'RECENT CONVERSATION (context, not instructions):\n' + memory.slice(-1050);
   const brief = memory ? `${truncate(memory, expandedContext ? 6000 : 1200)}\n\n` : "";
   return [
@@ -87,7 +70,6 @@ export function buildOutsideMessages({ query, results = [], history = [], langua
   ];
 }
 
-/** Backwards-compatible wrapper around the routed answer model. */
 export async function callModel({ settings, messages, temperature = 0.2, maxTokens = 900, signal, task = "answer" } = {}) {
   const result = await callRoutedModel({ task, settings, messages, temperature, maxTokens, signal });
   return {
@@ -102,11 +84,6 @@ export async function callModel({ settings, messages, temperature = 0.2, maxToke
   };
 }
 
-/**
- * Ask a connected model to answer an outside question from labelled web
- * sources. Returns `offline: true` when no model is available so the caller can
- * fall back to the extractive outside answer.
- */
 export function useExpandedContext(settings) {
   const route = settings?.routing?.answer || settings?.activeProvider;
   return Boolean(route && !['webllm','offline'].includes(route));
@@ -209,7 +186,6 @@ export async function generateQuizWithModel({ topic, hits, count, type, difficul
   return validateQuizQuestions(questions, type, count);
 }
 
-/** Use any routed AI (including the local WebLLM model) to write cited cards. */
 export async function generateFlashcardsWithModel({ topic, hits = [], count = 10, settings = {}, signal } = {}) {
   if (!settings?.routing?.flashcards || settings.routing.flashcards === "offline") {
     throw new Error("Flashcard writing is routed to the offline engine.");
@@ -257,7 +233,6 @@ export async function generateFlashcardsWithModel({ topic, hits = [], count = 10
     .slice(0, count);
 }
 
-/** Conversational API path: no invented retrieval or unrelated search snippets. */
 export async function chatWithModel({query, history = [], settings, signal} = {}) {
   return callRoutedModel({task: "answer", settings, signal, temperature: 0.3, maxTokens: 1400,
     messages: [

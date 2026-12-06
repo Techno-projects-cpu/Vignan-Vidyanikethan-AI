@@ -1,11 +1,3 @@
-/**
- * Tiny dependency-free motion layer for the premium shell.
- *
- * Inspired by open-source animation work in AOS, Motion One, Motion
- * Primitives and css-motion (see docs/OPEN_SOURCE_CREDITS.md). No third-party code
- * is copied: this module only uses IntersectionObserver, CSS classes and a
- * reduced-motion check. It degrades to fully visible content.
- */
 
 const REVEALED = "is-revealed";
 let observer = null;
@@ -19,7 +11,6 @@ function markAll(root) {
   root?.querySelectorAll?.("[data-reveal]").forEach((element) => element.classList.add(REVEALED));
 }
 
-/** Pause decorative CSS work without disabling functional progress indicators. */
 export function watchBackgroundVisibility(doc = globalThis.document) {
   if (!doc?.documentElement) return () => {};
   const update = () => { doc.documentElement.dataset.backgroundPaused = doc.hidden ? "1" : "0"; };
@@ -61,7 +52,6 @@ export function initMotion({ root = globalThis.document } = {}) {
   return () => { observer?.disconnect(); stopBackground(); };
 }
 
-/** Reveal anything already on screen (useful after switching hidden views). */
 export function revealVisible(root = globalThis.document) {
   if (!root || reducedMotion || !observer) {
     markAll(root);
@@ -75,14 +65,12 @@ export function revealVisible(root = globalThis.document) {
       visible.push(element);
     }
   });
-  // Finish layout reads before classes can invalidate geometry.
   for (const element of visible) {
     element.classList.add(REVEALED);
     observer.unobserve(element);
   }
 }
 
-/** One subtle attention pulse without colour, used after an AI switch. */
 export function pulseElement(element) {
   if (!element || reducedMotion) return;
   element.classList.remove("premium-pulse");

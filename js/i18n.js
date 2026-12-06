@@ -1,18 +1,3 @@
-/**
- * Interface localisation.
- *
- * English, Telugu and Hindi have the long tail of help text. Every other
- * language in `js/languages.js` ships the core strings in
- * `js/translations-core.js` (navigation, screen titles, the ask composer,
- * appearance settings and outside-source labels) plus the essential main-UI
- * strings in `js/ui-essential.js` (Start screen, Library/Quiz buttons, Play
- * controls, Settings tabs) so the picker visibly translates the main app in
- * all 33 languages. Anything a language has not translated yet falls back to
- * English, so the interface is never blank. Standalone presentation, judge
- * and legal pages are intentionally not translated.
- * Offline textbook excerpts stay in the source language — citations always
- * point at the original passage.
- */
 
 import { CORE_STRINGS } from "./translations-core.js?v=124";
 import { LANGUAGE_CATALOGUE, LANGUAGE_CODES, isRtlLanguage, languageMeta } from "./languages.js?v=124";
@@ -614,13 +599,6 @@ const HI = {
   "knowledge.keepReading": "अधिक स्रोत:",
 };
 
-/**
- * The reader talks to the student in their own language too.
- *
- * These keys live here rather than inside EN/TE/HI because they arrived with
- * later features; merging them at the end keeps one place to look and lets
- * every other language fall back to English without a half-translated button.
- */
 const EXTRA_STRINGS = {
   en: {
     "reader.title": "Reader — {title}",
@@ -750,33 +728,16 @@ Object.assign(HI, {"start.title": "आज आप क्या सीखेंग
 
 const FULL_DICTIONARIES = { en: EN, te: TE, hi: HI };
 
-// `t()` falls back to the raw EN table, so English has to actually contain the
-// reader keys — otherwise a language without them shows "reader.notesTitle"
-// instead of a sentence.
 Object.assign(EN, EXTRA_STRINGS.en);
-// The essential main-UI strings are the fallback too, but only where English
-// has no wording yet. A blanket Object.assign here used to overwrite 25
-// curated English strings with their shorter essential versions — losing the
-// past-paper explanation, the "not an exam prediction" caveat, and DOCX/PPTX
-// in the drop hint. Curated English always wins; essentials only fill gaps.
 for (const [key, value] of Object.entries(UI_ESSENTIAL.en)) {
   if (!(key in EN)) EN[key] = value;
 }
 
-/** Every catalogue language, with its core strings merged over English. */
 export const LANGUAGES = Object.fromEntries(
   LANGUAGE_CATALOGUE.map(({ code }) => {
     const core = CORE_STRINGS[code] || {};
     const full = FULL_DICTIONARIES[code] || {};
-    // The reader keys are merged for the three long-tail languages, and every
-    // other language quietly keeps the English ones.
     const extra = EXTRA_STRINGS[code] || {};
-    // Essential main-UI strings sit under the curated dictionaries so all 33
-    // languages translate the Start screen, Play controls and Settings tabs.
-    // The full EN/TE/HI dictionaries win first, then the essential set fills
-    // in whatever they do not define; the core set is the last resort for
-    // keys the essential table does not carry at all. Standalone
-    // presentation/judge/legal pages are deliberately untouched.
     const essential = UI_ESSENTIAL[code] || {};
     return [code, { ...essential, ...core, ...full, ...extra }];
   }),
@@ -798,13 +759,11 @@ export function currentLanguageMeta() {
   return languageMeta(current);
 }
 
-/** Language names for prompts and pickers. */
 export function languageName(code, { native = false } = {}) {
   const meta = languageMeta(code);
   return native ? meta.native : meta.name;
 }
 
-/** Apply `lang`/`dir` to the document element (RTL for Urdu, Arabic, Persian). */
 export function applyLanguageDirection(root = globalThis.document) {
   if (!root?.documentElement) return;
   root.documentElement.lang = current;
@@ -847,7 +806,6 @@ export function setLanguage(language, { storage, root = globalThis.document } = 
     const target = storage === undefined ? globalThis.localStorage : storage;
     target?.setItem(LANGUAGE_KEY, current);
   } catch {
-    // Ignore storage errors.
   }
   applyTranslations(root);
   return current;

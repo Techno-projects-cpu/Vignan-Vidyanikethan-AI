@@ -1,4 +1,3 @@
-/** Bounded, key-scoped Gemini text model discovery. Never persists credentials. */
 import { fingerprintKey } from './key-pool.js?v=124';
 const cache=new Map();
 export function rankGeminiModels(models=[]){

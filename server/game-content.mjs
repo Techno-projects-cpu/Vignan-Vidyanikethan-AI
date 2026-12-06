@@ -1,14 +1,6 @@
-/**
- * Academic content for the multiplayer mini games.
- *
- * Every question and clue here was written for this project, so nothing is
- * copied from a textbook or a coaching material. Questions stay inside the
- * school syllabus (science, maths, social studies, English) for classes 6–10.
- */
 
 export const SUBJECTS = ["science", "maths", "social", "english"];
 
-// Each item is [prompt, correct answer, wrong answer, wrong answer, wrong answer, subject]
 const RAW_QUESTIONS = [
   ["Which part of the plant carries water from the roots to the leaves?", "Xylem", "Phloem", "Cambium", "Stomata", "science"],
   ["What gas do plants take in during photosynthesis?", "Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen", "science"],
@@ -117,7 +109,6 @@ export const QUESTIONS = RAW_QUESTIONS.map(([prompt, answer, ...rest], index) =>
   };
 });
 
-// A clue plus the answer students type. The answer is scrambled for the round.
 const RAW_TERMS = [
   ["The green pigment that traps sunlight in leaves.", "chlorophyll", "science"],
   ["The force that pulls objects towards Earth.", "gravity", "science"],
@@ -158,7 +149,6 @@ export const TERMS = RAW_TERMS.map(([clue, answer, subject], index) => ({
   subject,
 }));
 
-// Small deterministic PRNG so a game can be rebuilt from its seed on the server.
 export function seededRandom(seed) {
   let value = Number(seed) >>> 0 || 0x9e3779b9;
   return () => {

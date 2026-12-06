@@ -1,13 +1,3 @@
-/**
- * Built-in knowledge for questions about this school, this project and a few
- * evergreen outside-world facts.
- *
- * This is not a textbook and not a trained model: it is a small, hand-written
- * reference that lets the assistant answer the questions a visitor asks first
- * ("what is this school?", "who made this?") without searching anywhere. Every
- * answer is labelled, and anything outside this pack still goes to the
- * clearly-marked web fallback instead of being invented.
- */
 
 import { tokenize } from "./text.js?v=124";
 
@@ -100,7 +90,6 @@ const TOPICS = [
   },
 ];
 
-/** Short, stable facts that are true for years, for offline outside-the-book questions. */
 const QUICK_FACTS = [
   { keys: ["capital", "india"], match: /\bcapital (?:city )?of india\b/i, answer: "The capital of India is **New Delhi**. Parliament, the Supreme Court and the central government are there." },
   { keys: ["capital", "australia"], match: /\bcapital (?:city )?of australia\b/i, answer: "The capital of Australia is **Canberra** (not Sydney)." },
@@ -134,7 +123,6 @@ function pick(copy, language) {
   return copy[language] || copy.en;
 }
 
-/** Is this question about the school, the project or how to use it? */
 export function knowledgeTopic(query = "") {
   const text = String(query).toLowerCase().replace(/\s+/g, " ").trim();
   if (!text || text.length > 400) return null;
@@ -157,10 +145,6 @@ function emptyAnswerBase() {
   };
 }
 
-/**
- * Answer about the school, this project or how to use it. These topics are not
- * in any textbook, so they take precedence over library retrieval.
- */
 export function knowledgeTopicAnswer(query = "", language = "en") {
   const topic = knowledgeTopic(query);
   if (!topic) return null;
@@ -176,11 +160,6 @@ export function knowledgeTopicAnswer(query = "", language = "en") {
   };
 }
 
-/**
- * A short evergreen fact (capitals, constants, national symbols…). Used only
- * when the library and the web search produced nothing, so a textbook page
- * always wins over this pack.
- */
 export function knowledgeFactAnswer(query = "", language = "en") {
   const facts = factsFor(query);
   if (!facts.length) return null;
@@ -196,14 +175,12 @@ export function knowledgeFactAnswer(query = "", language = "en") {
   };
 }
 
-/** Combined helper kept for callers that want either kind of built-in answer. */
 export function knowledgeAnswer(query = "", language = "en") {
   const topic = knowledgeTopicAnswer(query, language);
   if (topic) return topic;
   return knowledgeFactAnswer(query, language);
 }
 
-/** Titles live in the i18n dictionary; fall back to English wording. */
 function plainTitle(key, language) {
   const fallback = {
     "knowledge.schoolTitle": "About the school",

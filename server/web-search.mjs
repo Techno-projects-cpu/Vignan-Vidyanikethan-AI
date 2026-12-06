@@ -1,14 +1,3 @@
-/**
- * Keyless outside-the-books search.
- *
- * Wikipedia is only one of the sources now. A question first goes to the
- * Wikipedia edition for the interface language, then to the DuckDuckGo Instant
- * Answer API (abstracts, definitions and related pages), with a Simple English
- * Wikipedia pass when the English edition has nothing. Results from all
- * providers are merged, de-duplicated and clearly labelled as outside sources.
- * Every endpoint is fixed and allowlisted; nothing is scraped from arbitrary
- * URLs here.
- */
 
 import { parseSearchResults } from "../js/web.js?v=18";
 import { wikipediaLanguage } from "../js/languages.js?v=18";
@@ -35,7 +24,6 @@ export function parseWikipediaResults(data, language = "en", { host = null } = {
     .filter((page) => page && !page.missing && typeof page.title === "string")
     .sort((left, right) => (left.index ?? 999) - (right.index ?? 999))
     .map((page) => {
-      // Build article links ourselves instead of trusting URLs in a response.
       const title = page.title.trim();
       return {
         title,
@@ -57,7 +45,6 @@ export function duckDuckGoUrl(query) {
   return url.href;
 }
 
-/** DDG returns an abstract plus a tree of related topics; flatten it safely. */
 export function parseDuckDuckGo(data = {}) {
   const entries = [];
   const abstract = String(data.AbstractText || "").trim();
@@ -85,7 +72,6 @@ export function parseDuckDuckGo(data = {}) {
   return parseSearchResults(entries);
 }
 
-/** Merge provider lists, keeping the first (best) copy of each URL. */
 export function mergeSearchResults(lists = [], limit = 6) {
   const merged = [];
   const seen = new Set();
@@ -153,18 +139,11 @@ export async function searchDuckDuckGo(query, { fetchImpl = fetch, signal = Abor
   return parseDuckDuckGo(data);
 }
 
-/**
- * Run the keyless providers in parallel and keep whatever answers came back.
- * One provider failing never hides the others, and a total failure is reported
- * to the caller instead of inventing results.
- */
 export async function searchOutside(query, { natural = "", language = "en", fetchImpl = fetch, timeoutMs = 12_000, includeSimpleEnglish = true, braveKey = "", tavilyKey = "", serperKey = "", includeKeyless = true } = {}) {
   const trimmed = String(query || "").trim().slice(0, 300);
   if (!trimmed) return { results: [], providers: [], errors: ["empty-query"] };
   const signal = AbortSignal.timeout(timeoutMs);
   const edition = wikipediaLanguage(language);
-  // Wikipedia ranks keywords better; an instant-answer API understands the full
-  // question. Send each provider the query shape it works best with.
   const spoken = String(natural || trimmed).trim().slice(0, 300) || trimmed;
   const tasks = [
     ...(braveKey ? [["Brave Web Search",searchBrave(trimmed,{fetchImpl,signal,key:braveKey})]] : []),
@@ -174,7 +153,6 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
     ["DuckDuckGo", searchDuckDuckGo(spoken, { fetchImpl, signal })]] : []),
   ];
   if (includeKeyless && edition !== "en" && includeSimpleEnglish) {
-    // A non-English question benefits from an English encyclopedic article too.
     tasks.push(["Wikipedia (English)", searchWikipedia(trimmed, { fetchImpl, signal, language: "en" })]);
   }
   const settled = await Promise.allSettled(tasks.map(([, promise]) => promise));
@@ -191,8 +169,6 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
       errors.push(`${label}: ${outcome.reason?.message || "unavailable"}`);
     }
   });
-  // Interleave successful sources: six results from the first index must not
-  // suppress every other configured index. Deduplicate after interleaving.
   const interleaved=[];
   for(let rank=0;rank<6;rank++)for(const list of lists)if(list[rank])interleaved.push(list[rank]);
   let results = mergeSearchResults([interleaved], 6);
@@ -212,7 +188,6 @@ export async function searchOutside(query, { natural = "", language = "en", fetc
 
 export { limitedText, MAX_SEARCH_BYTES, USER_AGENT };
 
-/** Full web results when a server-owned Brave key is configured. Never sent to clients. */
 export async function searchBrave(query,{fetchImpl=fetch,signal=AbortSignal.timeout(9000),key=''}={}){
  if(!key)return [];
  const url=new URL('https://api.search.brave.com/res/v1/web/search');url.searchParams.set('q',String(query).slice(0,300));url.searchParams.set('count','6');
@@ -221,7 +196,6 @@ export async function searchBrave(query,{fetchImpl=fetch,signal=AbortSignal.time
  const data=JSON.parse(await limitedText(response));return parseSearchResults((data.web?.results||[]).map(r=>({...r,provider:'Brave Web Search'})),6);
 }
 
-/** Keyless catalogue of public-domain books. No search snippets are imported as books. */
 export async function searchBooks(query,{fetchImpl=fetch,signal=AbortSignal.timeout(10000)}={}){
  const url=new URL('https://gutendex.com/books/');url.searchParams.set('search',String(query).trim().slice(0,300));url.searchParams.set('copyright','false');
  const data=await getJson(url,{fetchImpl,signal});
@@ -238,8 +212,6 @@ export async function searchBooks(query,{fetchImpl=fetch,signal=AbortSignal.time
  return {results,providers:['Project Gutenberg via Gutendex'],errors:[]};
 }
 
-
-/** Broad-web JSON APIs; keys never enter URLs or returned results. */
 async function postSearchJson(endpoint,body,{fetchImpl=fetch,signal,key,header}){
  const response=await fetchImpl(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',[header]:key},body:JSON.stringify(body),signal,redirect:'error'});
  if(!response.ok)throw new Error(`Search source returned HTTP ${response.status}`);

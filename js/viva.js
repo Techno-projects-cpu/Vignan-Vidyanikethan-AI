@@ -1,15 +1,3 @@
-/**
- * Viva: an examiner who asks, probes, and marks out of ten.
- *
- * A written quiz forgives vagueness: half a sentence can still match a keyword.
- * A viva does not, which is why competitive exams and school practicals use one.
- * This module is the examiner's rulebook, and it is deliberately simple and
- * deterministic so the same answer always earns the same mark and a student can
- * see exactly why.
- *
- * Everything here is pure. The questions come from the student's own pages, and
- * every line the examiner says points back at the page it came from.
- */
 
 export const VIVA_MARKS = 10;
 
@@ -28,7 +16,6 @@ const NOISE = new Set([
   "about", "between", "through", "being", "been", "were", "was", "are", "its", "for",
 ]);
 
-/** The words that carry the meaning of a sentence, for fair keyword marking. */
 export function keyTerms(sentence = "", limit = 7) {
   const words = String(sentence || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
   const seen = new Set();
@@ -42,13 +29,6 @@ export function keyTerms(sentence = "", limit = 7) {
   return terms;
 }
 
-/**
- * One viva question, built from a sentence the student's own page contains.
- *
- * A viva does not ask you to pick an option: it hands you a statement and asks
- * you to explain it. Marking therefore checks the meaning-bearing words of that
- * statement, which a student can verify by reading the page.
- */
 export function vivaQuestionFrom({ sentence = "", source = {}, topic = "", index = 0 } = {}) {
   const text = String(sentence || "").replace(/\s+/g, " ").trim();
   if (!text) return null;
@@ -70,7 +50,6 @@ export function vivaQuestionFrom({ sentence = "", source = {}, topic = "", index
   };
 }
 
-/** Turn retrieved sentences into a viva, one question per page where possible. */
 export function vivaQuestionsFromSentences(rows = [], { count = 5 } = {}) {
   const wanted = Math.max(1, Number(count) || 5);
   const built = [];
@@ -87,7 +66,6 @@ export function vivaQuestionsFromSentences(rows = [], { count = 5 } = {}) {
   return built;
 }
 
-/** Questions a viva can ask: anything a student has to explain, not just pick. */
 export function vivaQuestions(questions = [], count = 5) {
   const asked = (questions || [])
     .filter((question) => question && (question.type === "short" || question.type === "fill" || question.type === "mcq"))
@@ -95,19 +73,12 @@ export function vivaQuestions(questions = [], count = 5) {
   return asked.map((question, index) => ({ ...question, vivaIndex: index }));
 }
 
-/** What the examiner says before the student answers. */
 export function examinerLine(question = {}) {
   const topic = String(question.topic || question.source?.section || "").trim();
   const name = topic && topic !== "General" ? ` on ${topic}` : "";
   return `Examiner${name}: ${String(question.prompt || "").trim()}`;
 }
 
-/**
- * The follow-up question, or null when the examiner is satisfied.
- *
- * One probe per question, not a loop: a viva that asks "are you sure" three
- * times teaches nothing except that the examiner is annoying.
- */
 export function probeFor({ question = {}, answer = "", awarded = 0, probes = 0 } = {}) {
   if (Number(probes) >= 1) return null;
   const said = String(answer || "").trim();
@@ -127,13 +98,6 @@ export function probeFor({ question = {}, answer = "", awarded = 0, probes = 0 }
   return { kind: "reread", line: `Examiner: that is not what the page says. Open ${title}, ${page}, read the quoted sentence, and say it in your own words.` };
 }
 
-/**
- * Why the answer was wrong, named precisely.
- *
- * "Wrong" teaches nothing. Naming the exact confusion — a word from the same
- * sentence, a missing step, an answer that never arrived — is the part a viva
- * is for.
- */
 export function nameMisconception({ question = {}, submitted = "", awarded = 0 } = {}) {
   const said = String(submitted || "").trim();
   const page = question.source?.page ? `page ${question.source.page}` : "the cited page";
@@ -158,13 +122,6 @@ function bandFor(percent) {
   return BANDS.find((band) => marks >= band.at) || BANDS[BANDS.length - 1];
 }
 
-/**
- * The report card.
- *
- * `rows` is one entry per question: `{ question, submitted, awarded }`.
- * The honesty line is not decoration: a viva marked by a program is practice,
- * and saying so is the difference between a study tool and a false promise.
- */
 export function vivaReport(rows = []) {
   const list = (rows || []).filter(Boolean);
   const total = list.length;

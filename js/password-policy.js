@@ -1,4 +1,3 @@
-/** Shared checks for new passwords. Existing passwords remain valid for login. */
 const COMMON_PASSWORDS = new Set([
   "password123", "password1234", "1234567890", "12345678901", "qwerty12345",
   "letmein1234", "iloveyou123", "abc1234567", "student1234", "vignanai123",

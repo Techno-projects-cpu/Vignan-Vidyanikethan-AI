@@ -1,32 +1,5 @@
-/**
- * Code learning mode — the arithmetic behind a programming lesson.
- *
- * Most of this school's students have no laptop and no code editor. They have a
- * phone and a textbook. So this mode is built to work with nothing but the page
- * already loaded:
- *
- *   1. Twelve short lessons that we wrote ourselves, in three languages, each
- *      with one idea, one example and one thing to try.
- *   2. A line-by-line explainer for code the student types or pastes. It reads
- *      the code the way a teacher reads it aloud: what this line does, why the
- *      punctuation is there, and which mistake beginners make on that line.
- *   3. A "predict the output" check for programs whose answer is certain. It
- *      never guesses: if a program depends on input or a random number, it says
- *      so instead of inventing an answer.
- *
- * Everything here is deterministic and offline. No model is involved, nothing is
- * sent anywhere, and a student on a school Wi-Fi that has just died still gets
- * the same explanation as one at home.
- */
 
-/* -------------------------------------------------------------------------- */
-/* The lessons                                                                 */
-/* -------------------------------------------------------------------------- */
 
-/**
- * The languages we teach. `glyph` is a native-script/one-character mark rather
- * than a logo: no external images, and it reads at 14px.
- */
 export const LANGUAGES = [
   {
     id: "python",
@@ -51,10 +24,6 @@ export const LANGUAGES = [
   },
 ];
 
-/**
- * The lessons, written for this project. Short on purpose: one idea, one
- * example, one thing to try, one mistake to avoid.
- */
 export const LESSONS = {
   python: [
     {
@@ -220,12 +189,10 @@ export const LESSONS = {
   ],
 };
 
-/** Lessons for one language, or an empty list for a language we do not teach. */
 export function lessonsFor(language = "python") {
   return LESSONS[language] ? LESSONS[language].slice() : [];
 }
 
-/** The lesson with this id, in any language. */
 export function lessonById(id) {
   for (const [language, lessons] of Object.entries(LESSONS)) {
     const lesson = lessons.find((entry) => entry.id === id);
@@ -234,18 +201,13 @@ export function lessonById(id) {
   return null;
 }
 
-/** How many lessons the mode ships, for the screen and for the tests. */
 export function lessonCount() {
   return Object.values(LESSONS).reduce((total, lessons) => total + lessons.length, 0);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Reading code aloud, line by line                                            */
-/* -------------------------------------------------------------------------- */
 
 const QUOTED = /(["'`])(?:\\.|(?!\1).)*\1/;
 
-/** Friendly words for the comparison operators a beginner meets. */
 function comparisonWords(text = "") {
   return String(text)
     .replace(/===/g, " is exactly equal to ")
@@ -260,7 +222,6 @@ function comparisonWords(text = "") {
     .trim();
 }
 
-/** "the text “Hello, ”" — how a person would point at a value. */
 function describeValue(expression = "") {
   const text = String(expression).trim().replace(/;$/, "").replace(/\)$/, "");
   if (!text) return "nothing";
@@ -352,10 +313,6 @@ const JS_RULES = [
   { re: /^\}\s*\)?;?$/, say: () => "This closes the block opened further up. Every { needs its }." },
 ];
 
-/**
- * HTML and CSS share a language tab, so the explainer decides which it is
- * looking at by whether the line is inside a <style> block.
- */
 const HTML_TAGS = {
   html: "the whole page",
   head: "the part the browser reads but does not show",
@@ -387,8 +344,6 @@ const HTML_TAGS = {
 function explainHtmlLine(line, insideStyle) {
   const text = line.trim();
   if (!text) return "";
-  // The two style tags themselves are markup, even though one of them turns the
-  // CSS reading on and the other turns it off.
   if (/^<style\b/i.test(text)) return "Starts a block of CSS inside the page, so no separate file is needed.";
   if (/^<\/style>/i.test(text)) return "Ends the CSS block. Everything after this is ordinary page content again.";
   if (insideStyle) return explainCssLine(text);
@@ -418,12 +373,11 @@ function explainHtmlLine(line, insideStyle) {
     const withContent = rest ? `${withAttributes}. Between the tags, the reader sees: "${rest}".` : `${withAttributes}.`;
     return withContent;
   }
-  return ""; // plain text between tags
+  return "";
 }
 
 function explainCssLine(text) {
   if (/^\}$/.test(text)) return "Closes the CSS rule opened above.";
-  // A whole rule on one line: `h1 { color: #111; }`
   const inline = text.match(/^([^{}]+)\{([^{}]*)\}$/);
   if (inline) {
     const selector = inline[1].trim();
@@ -474,17 +428,6 @@ function explainCssLine(text) {
   return "";
 }
 
-/**
- * Explain a program line by line.
- *
- * Never throws and never invents: a line the rules do not recognise is reported
- * as unrecognised instead of being guessed at, because a confident wrong
- * explanation teaches the wrong thing.
- *
- * @param {string} code
- * @param {string} language
- * @returns {{lines: Array<{number: number, text: string, explain: string, kind: string}>, summary: string, notes: string[], recognised: number, total: number}}
- */
 export function explainCode(code, language = "python") {
   const source = String(code ?? "").replace(/\r\n?/g, "\n");
   const rawLines = source.split("\n");
@@ -514,7 +457,7 @@ export function explainCode(code, language = "python") {
       if (/^<!--/.test(trimmed)) kind = "comment";
       if (!explain) kind = "text";
       if (explain) {
-        if (/^Starts <|^Starts the whole|^Starts the part|^Starts a block/.test(explain)) { /* markup, not counted */ }
+        if (/^Starts <|^Starts the whole|^Starts the part|^Starts a block/.test(explain)) {   }
       }
       if (/^<h[1-6]\b/i.test(trimmed)) kind = "heading";
     } else {
@@ -531,7 +474,6 @@ export function explainCode(code, language = "python") {
       if (/^def\b|^function\b|=>\s*/.test(trimmed)) functions += 1;
       if (/^print\s*\(|^console\.log\s*\(/.test(trimmed)) prints += 1;
       if (!explain) {
-        // A bare closing brace or an indented continuation is still worth a word.
         if (/^[})\];]+$/.test(trimmed)) explain = "Closes a block or a call that was opened above.";
         else explain = "";
         kind = explain ? "punctuation" : "unknown";
@@ -546,7 +488,6 @@ export function explainCode(code, language = "python") {
     lines.push({ number, text, explain, kind });
   });
 
-  // Mistakes a teacher would point at, checked once for the whole program.
   const joined = rawLines.join("\n");
   if (language === "python") {
     if (/^\s*(?:if|elif|for|while|def|else)\b.*[^:]\s*$/m.test(joined) && !/:\s*#/.test(joined)) {
@@ -595,7 +536,6 @@ export function explainCode(code, language = "python") {
   return { lines, summary, notes, recognised: spoken, total };
 }
 
-/** The explanation as the markdown the chat renders (numbers, bold, no HTML). */
 export function codeExplanationMarkdown(result, { title = "Code, line by line" } = {}) {
   if (!result || !result.lines) return "";
   const rows = result.lines
@@ -612,17 +552,6 @@ export function codeExplanationMarkdown(result, { title = "Code, line by line" }
   ].filter(Boolean).join("\n");
 }
 
-/* -------------------------------------------------------------------------- */
-/* Predicting the output of a small program                                    */
-/* -------------------------------------------------------------------------- */
-
-/**
- * A very small expression evaluator.
- *
- * Deliberately tiny: numbers, quoted text, + - * / % with the usual precedence
- * and brackets. It exists so "predict the output" can be marked exactly, not to
- * run a student's program. Anything outside this subset returns ok: false.
- */
 function evaluateExpression(expression, variables) {
   const tokens = String(expression).match(/(["'])(?:\\.|(?!\1).)*\1|\d+(?:\.\d+)?|[A-Za-z_$][\w$]*|[+\-*/%()]/g);
   if (!tokens) return { ok: false, reason: "empty" };
@@ -702,15 +631,6 @@ const ASSIGN_LINE = {
   javascript: /^(?:let|const|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+?);?$/,
 };
 
-/**
- * Work out what a program prints, when the answer is certain.
- *
- * Only straight-line programs are accepted: assignments and print lines, with
- * simple expressions. A loop, a decision, input() or prompt() makes the output
- * depend on something we cannot see, and the honest answer is to say so.
- *
- * @returns {{ok: true, output: string, lines: string[]} | {ok: false, reason: string}}
- */
 export function predictOutput(code, language = "python") {
   const source = String(code ?? "").replace(/\r\n?/g, "\n");
   const printPattern = PRINT_LINE[language] || PRINT_LINE.python;
@@ -749,7 +669,6 @@ export function predictOutput(code, language = "python") {
   return { ok: true, output: lines.join("\n"), lines };
 }
 
-/** The sentence shown when a program is outside the predictable subset. */
 export function unpredictableReason(reason = "") {
   switch (reason) {
     case "control":
@@ -769,13 +688,6 @@ export function unpredictableReason(reason = "") {
   }
 }
 
-/**
- * Mark a student's prediction.
- *
- * Trailing spaces and blank lines are forgiven; the text itself is not. A
- * nearly-right answer is told exactly which line differs, because "wrong" with
- * no detail teaches nothing.
- */
 export function checkPrediction(code, guess, language = "python") {
   const expected = predictOutput(code, language);
   if (!expected.ok) {
@@ -799,17 +711,6 @@ export function checkPrediction(code, guess, language = "python") {
   return { checkable: true, correct, expected: wanted, hint };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Recognising code in a message                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Does this message contain a program rather than a question about school?
- *
- * A student pastes code in two ways: in a fenced block, or as a few lines that
- * are plainly not sentences. Both are recognised; prose that merely mentions a
- * word like "print" is not.
- */
 export function looksLikeCode(text = "") {
   const source = String(text ?? "");
   if (!source.trim()) return false;
@@ -819,14 +720,11 @@ export function looksLikeCode(text = "") {
   const shaped = lines.filter((line) => codeSignals.test(line));
   if (shaped.length >= 2) return true;
   if (lines.length === 1 && /[;{}]|\w+\([^)]*\)\s*$/.test(lines[0]) && shaped.length === 1) {
-    // One line only counts when it is clearly a statement, not a sentence that
-    // happens to end with a bracket.
     return /[;{}]$|^\s*(?:print|console\.log|def|function|for|while|if|let|const|var)\b/.test(lines[0]);
   }
   return false;
 }
 
-/** The code inside a fenced block, or the whole message when there is none. */
 export function extractCode(text = "") {
   const source = String(text ?? "");
   const fenced = source.match(/```[a-zA-Z0-9+#]*\n?([\s\S]*?)```/);
@@ -834,10 +732,6 @@ export function extractCode(text = "") {
   return source.trim();
 }
 
-/**
- * Which language is this code? Only used to pick the right reading rules; a
- * wrong guess produces honest "I do not recognise this line" marks, not a crash.
- */
 export function guessLanguage(text = "") {
   const source = String(text ?? "");
   if (/<!doctype|<html|<body|<\/[a-z][a-z0-9]*>|<style\b|<(?:h[1-6]|p|div|ul|ol|li|a|img|table|br)\b/i.test(source)) return "html";
@@ -845,18 +739,9 @@ export function guessLanguage(text = "") {
   return "python";
 }
 
-/**
- * The lesson a question is asking for, e.g. "teach me loops in python".
- *
- * Returns null when the question is not about programming, so the normal
- * textbook path is untouched.
- */
 export function requestedCodeLesson(query = "") {
   const text = String(query ?? "").toLowerCase();
   if (!text.trim()) return null;
-  // Deliberately narrow. "List the parts of a flower" and "the functions of the
-  // heart" are school questions, not programming ones: a language name or an
-  // unmistakably technical word has to be there before a lesson takes over.
   const wantsCode = /\b(?:python|javascript|js|html|css|coding|code|program|programming|loops?|algorithm|debug|bug|syntax)\b/.test(text);
   const wantsLearning = /\b(?:learn|teach|lesson|explain|how (?:do|does|to)|start|beginner|basics?|practice|example|what is|what's)\b/.test(text);
   if (!wantsCode) return null;
@@ -864,8 +749,6 @@ export function requestedCodeLesson(query = "") {
     : /\b(?:html|css)\b/.test(text) ? "html"
     : /\bpython\b/.test(text) ? "python"
     : null;
-  // Most specific first: "loops" must win over "first program", and a question
-  // about functions must not be answered with a lesson on variables.
   const topics = [
     { key: "js-functions", test: /\b(?:functions?|return|method|methods)\b/ },
     { key: "py-lists", test: /\b(?:lists?|arrays?|items?|sum|len)\b/ },
@@ -879,7 +762,6 @@ export function requestedCodeLesson(query = "") {
   ];
   const topic = topics.find((entry) => entry.test.test(text));
   if (!wantsLearning && !topic) return null;
-  // A named topic decides the language; otherwise the named language, in order.
   const byTopic = topic ? lessonById(topic.key) : null;
   if (byTopic && (!language || byTopic.language === language)) return byTopic;
   if (language) {
@@ -891,7 +773,6 @@ export function requestedCodeLesson(query = "") {
   return byTopic;
 }
 
-/** A lesson, written the way the chat renders: headings, code, one thing to try. */
 export function lessonMarkdown(lesson) {
   if (!lesson) return "";
   const language = LANGUAGES.find((entry) => entry.id === lesson.language);

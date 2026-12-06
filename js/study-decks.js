@@ -1,4 +1,3 @@
-/** Saved, device-local revision decks. No accounts or network are required. */
 
 import { dueCards, reviewCard } from "./flashcards.js?v=124";
 import { localDay, truncate, uid } from "./util.js?v=124";
@@ -70,7 +69,6 @@ export function reviewDeck(collection, deckId, cardId, remembered, today = local
   };
 }
 
-/** Keep the next due card in order when a remembered card leaves the queue. */
 export function nextReviewIndex(before, currentId, after) {
   if (!after.length) return 0;
   const stillDue = after.findIndex((card) => card.id === currentId);
@@ -85,7 +83,6 @@ function mistakeItems(result = {}) {
   );
 }
 
-/** Convert incorrect or partially correct quiz answers into cited revision cards. */
 export function cardsFromMistakes(result = {}) {
   return mistakeItems(result).map((item) => {
       const question = item.question;
@@ -101,7 +98,6 @@ export function cardsFromMistakes(result = {}) {
     .filter((card) => card.front && card.back);
 }
 
-/** A small, honest next step based only on work already on this device. */
 export function nextStudyStep(collection, results = [], today = localDay()) {
   const current = normalizeDeckCollection(collection);
   const due = current.decks.map((deck) => ({ deck, count: dueCards(deck.cards, deck.progress, today).length })).filter((item) => item.count > 0);

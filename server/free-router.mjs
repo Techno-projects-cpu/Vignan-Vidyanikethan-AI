@@ -1,17 +1,4 @@
 import { discoverGeminiModel } from "../js/gemini-models.js";
-/**
- * $0 AI failover router for Vignan Vidyanikethan AI.
- *
- * Each provider may have multiple official free-tier API keys. Paste them into
- * one Render env var separated by commas/newlines, or use a plural *_KEYS
- * variable. A key that returns a quota/auth error is cooled down in memory so
- * the next request goes straight to the next key. Student-owned keys can be
- * appended after all server keys; they are never persisted by this module.
- *
- * Both STUDY_AI_* (backwards compatible) and VIGNAN_AI_* prefixes are
- * accepted. Secrets stay on the server; only provider IDs, key indexes and
- * short non-reversible key fingerprints appear in errors and health output.
- */
 
 import { isQuotaFailure, KeyCooldowns, parseApiKeys, providerKeyVariants } from "../js/key-pool.js";
 
@@ -33,11 +20,8 @@ function readEnv(env, name, fallback = "") {
   return String(value ?? "").trim();
 }
 
-/** Read one or more singular/plural env vars as a unique key list. */
 function readKeys(env, ...names) {
   const values = names.map((name) => readEnv(env, name));
-  // Numbered slots share the usual prefix precedence, sorted numerically.
-  // Match exact known credential names only: never ingest MODEL/ENDPOINT vars.
   for (const name of names) {
     const prefixes = [`STUDY_AI_${name}_`, `VIGNAN_AI_${name}_`, `${name}_`];
     const slots = new Set();
@@ -101,11 +85,6 @@ function expandTemplate(providerId, template, keys, source = "server") {
   }));
 }
 
-/**
- * Build one upstream per API key for each configured provider.
- * `id` stays the provider ID so the UI sees "gemini"; `keyId` is unique for
- * cooldown bookkeeping. No key value is copied into a label or id.
- */
 export function buildUpstreams(env = process.env) {
   const catalog = {};
 
@@ -215,15 +194,6 @@ export function buildUpstreams(env = process.env) {
     readKeys(env, "ARENA_KEY", "ARENA_KEYS", "ARENA_API_KEY"),
   );
 
-  // Bytez: one OpenAI-compatible door onto a catalogue of open-weight models
-  // (Qwen, Llama, Mistral, Gemma …). The chat route is NOT the usual
-  // `/chat/completions` at the root: it lives under /models/v2/openai/v1, which
-  // is why the endpoint below carries the whole prefix. Bytez bills per call in
-  // credits rather than offering a free tier, so it sits after the free
-  // providers in the fallback order and only answers when a key is present.
-  // Pick a model id from <https://bytez.com/models> and put it in
-  // STUDY_AI_BYTEZ_MODEL; the default is the one Bytez documents in its chat
-  // example.
   catalog.bytez = expandTemplate(
     "bytez",
     {
@@ -328,7 +298,7 @@ function sensitiveValues(upstreams) {
       const url = new URL(upstream.endpoint);
       for (const [name, value] of url.searchParams) if (/key|token|secret/i.test(name)) add(value);
       if (url.password) add(decodeURIComponent(url.password));
-    } catch { /* an invalid endpoint will be handled by the router */ }
+    } catch {   }
   }
   return [...values].sort((a, b) => b.length - a.length);
 }
@@ -354,10 +324,6 @@ export function resetKeyCooldownsForTests() {
   defaultCooldowns.clear();
 }
 
-/**
- * Try each active server key, then any student keys appended by /api/ai.
- * A quota failure cools that key down; the next request skips it entirely.
- */
 export async function callFreeRouter({
   upstreams = [],
   messages = [],
@@ -387,15 +353,12 @@ export async function callFreeRouter({
   const exhaustedKeys = new Set();
   let attempts = 0;
 
-  // One budget for the entire key pool, below the browser's 35s deadline.
   const deadline = performance.now() + timeoutMs;
   for (const upstream of active) {
     const remaining = Math.ceil(deadline - performance.now());
     if (remaining <= 0) break;
     attempts += 1;
     const label = upstream.keyId || upstream.id;
-    // Keep a useful window for a different provider instead of letting the
-    // first network stall consume the entire request. Tiny total budgets stay intact.
     const attemptBudget = Math.max(1, Math.min(remaining, active.length>1 ? attemptTimeoutMs : remaining));
     const requestSignal = AbortSignal.timeout(attemptBudget);
     try {

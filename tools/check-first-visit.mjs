@@ -1,4 +1,3 @@
-// Fresh profiles deliberately do NOT dismiss onboarding in localStorage.
 import assert from 'node:assert/strict';
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const { default: chromium } = await import(process.env.CHROMIUM_MODULE || '@sparticuz/chromium');
@@ -22,7 +21,6 @@ try {
     await page.waitForFunction(() => !document.querySelector('#first-run').hidden);
     for (let step = 0; step < 8; step++) {
       await page.waitForFunction(step => document.querySelector('#first-run').dataset.step === String(step), {}, step);
-      // Allow highlight scrolling/animations to settle before inspecting hit areas.
       await new Promise(resolve => setTimeout(resolve, 450));
       const boxes = await page.evaluate(() => {
         const card = document.querySelector('#first-run');

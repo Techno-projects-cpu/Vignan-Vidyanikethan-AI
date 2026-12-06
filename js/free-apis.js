@@ -1,12 +1,3 @@
-/**
- * Official places to create your OWN free-tier AI credentials.
- *
- * Vignan Vidyanikethan AI deliberately ships with zero API keys. Public or
- * leaked keys are unsafe: they can expose private data, burn someone else's
- * quota, and create surprise bills. These links only open the provider's own
- * key page; the resulting secret belongs in Render / Supabase environment
- * variables, never in Git or in a student's browser.
- */
 
 export const FREE_API_WARNING =
   "No API keys are bundled. Create your own keys, then paste one or more into each Render → Environment secret (comma/newline separated). Vignan rotates to the next key on quota limits. Students can also add their own keys below, used only after the Render pool is exhausted. Never use a key found in a public repo, video, or chat.";

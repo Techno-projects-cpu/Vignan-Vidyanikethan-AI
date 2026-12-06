@@ -1,10 +1,3 @@
-/**
- * Web Worker host for Vignan Vidyanikethan AI's local WebLLM engine.
- *
- * Keeping the 6 MB runtime and all inference inside a worker means the chat,
- * quiz and flashcard views stay responsive on phones. The main thread talks to
- * this worker with a tiny JSON message protocol; no API key ever exists here.
- */
 
 import {
   CreateMLCEngine,
@@ -112,7 +105,6 @@ async function clearModel(id, payload) {
   try {
     await engine?.unload?.();
   } catch {
-    // A lost GPU device can make unload fail; clearing the cache is still useful.
   }
   engine = null;
   loadedModelId = "";
@@ -151,8 +143,6 @@ async function dispatch(message) {
   }
 }
 
-// WebGPU engines cannot safely reload/unload while another command generates.
-// Keep abort out of the queue so Stop can interrupt an active generation.
 let commands = Promise.resolve();
 let activeId = null;
 const queued = new Set();
@@ -162,7 +152,7 @@ globalThis.onmessage = (event) => {
   if (message.type === "abort") {
     if (queued.has(message.id)) cancelled.add(message.id);
     if (activeId === message.id) {
-      try { engine?.interruptGenerate?.(); } catch { /* already stopped */ }
+      try { engine?.interruptGenerate?.(); } catch {   }
     }
     return;
   }

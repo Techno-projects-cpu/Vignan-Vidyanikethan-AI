@@ -1,8 +1,3 @@
-/**
- * A small, responsive entry screen. The larger study app is loaded only after
- * a student logs in, registers, or chooses guest mode. Guest mode is available
- * even when the account server is asleep or the device is offline.
- */
 import { clearReferral, getSession, login, register } from "./auth.js?v=124";
 import { newPasswordProblem } from "./password-policy.js?v=124";
 import { setupStartup } from "./startup.js?v=124";
@@ -17,7 +12,7 @@ const registerForm = document.getElementById("gate-register-form");
 const loginTab = document.getElementById("gate-login-tab");
 const registerTab = document.getElementById("gate-register-tab");
 let startupStorage = null;
-try { startupStorage = globalThis.sessionStorage; } catch { /* Private browsing can block the getter. */ }
+try { startupStorage = globalThis.sessionStorage; } catch {   }
 const startup = setupStartup({
   screen: document.getElementById("startup-screen"), gate,
   enter: document.getElementById("startup-enter"), skip: document.getElementById("startup-skip"),
@@ -32,18 +27,16 @@ let flowGeneration = 0;
 let interacted = false;
 let pendingAuth = null;
 
-// app.js can also be loaded directly in development; the entry screen owns
-// initialization when it is present.
 globalThis.__VIGNAN_BOOT__ = true;
 
 function guestChosen() {
   try { return sessionStorage.getItem(GUEST_SESSION_KEY) === "1"; } catch { return false; }
 }
 function rememberGuest() {
-  try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); } catch { /* storage may be disabled */ }
+  try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); } catch {   }
 }
 function forgetGuest() {
-  try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch { /* storage may be disabled */ }
+  try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch {   }
 }
 function setStatus(message) {
   const status = document.getElementById("gate-status");
@@ -133,7 +126,7 @@ function removeAuthParameter() {
     const url = new URL(location.href);
     url.searchParams.delete("auth");
     history.replaceState(null, "", url);
-  } catch { /* optional URL cleanup */ }
+  } catch {   }
 }
 function loadApp() {
   if (!appModulePromise) {
@@ -161,8 +154,8 @@ async function unlock({ user = null, guest = false } = {}) {
   if (unlocking) return;
   unlocking = true;
   const previousInert = gate.inert;
-  gate.inert = true; // Prevent a second entry choice while the workspace starts.
-  gateGeneration += 1; // A late session check must never reopen the gate.
+  gate.inert = true;
+  gateGeneration += 1;
   setStatus("Preparing your study space…");
   try {
     const module = await loadApp();
@@ -362,8 +355,6 @@ async function boot() {
     startup.show();
   }
 
-  // Prefetch only on devices that have not requested data savings. No app
-  // initialization or textbook indexing happens until the user continues.
   if (!navigator.connection?.saveData) {
     const prefetch = () => loadApp().catch(() => {});
     if ("requestIdleCallback" in window) window.requestIdleCallback(prefetch, { timeout: 1500 });

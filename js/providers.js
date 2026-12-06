@@ -1,17 +1,5 @@
 import { discoverGeminiModel } from "./gemini-models.js?v=124";
 import { withNetworkDeadline } from "./util.js?v=124";
-/**
- * Provider adapters for existing AI services.
- *
- * Vignan Vidyanikethan AI is an orchestrator, not a trained model. It can call any of
- * these providers for answers, quiz writing, grading or verification. The
- * recommended production path is the local server proxy: it keeps API keys off
- * student devices and avoids browser CORS limits. Direct browser calls are
- * supported for providers/endpoints that allow them.
- *
- * A provider config may hold multiple keys (comma/newline separated). Requests
- * rotate to the next key on quota/auth/network failures.
- */
 
 import { isQuotaFailure, parseApiKeys, providerKeyVariants } from "./key-pool.js?v=124";
 
@@ -244,7 +232,6 @@ function splitSystem(messages = []) {
   return { system, messages: messages.filter((message) => message.role !== "system") };
 }
 
-/** Build a provider-specific HTTP request without exposing secrets in URLs. */
 export function buildModelRequest(provider, messages = [], options = {}) {
   if (!provider) throw new Error("No AI provider selected.");
   const { temperature = 0.2, maxTokens = 900 } = options;
@@ -262,9 +249,6 @@ export function buildModelRequest(provider, messages = [], options = {}) {
         temperature,
         max_tokens: maxTokens,
         ...(options.studentKeyFallback ? { studentKeyFallback: true } : {}),
-        // Declares the request's intent to the evidence rule in serve.mjs.
-        // "grounded" answers must cite pages; "writing" is the studio workshop,
-        // which is explicitly not a cited answer.
         ...(options.kind && options.kind !== "grounded" ? { kind: options.kind } : {}),
         ...(options.forceStudentKeys ? { forceStudentKeys: true } : {}),
         ...(studentKeys.length ? { studentKeys } : {}),
@@ -389,7 +373,6 @@ function modelRequestError(data, status) {
   return error;
 }
 
-/** Try each configured key in order; quota/auth/network failures roll over. */
 async function postModelRequestInternal(provider, messages, options = {}) {
   const variants = providerKeyVariants(provider);
   if (!variants.length) throw new Error("Add at least one API key for this provider in Settings.");

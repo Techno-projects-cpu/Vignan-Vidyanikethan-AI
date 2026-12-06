@@ -1,8 +1,3 @@
-/**
- * Result edit studio: an original, locally rendered 9:16 story. It never
- * changes the student's score and does not need a server or music download.
- * Bundled fonts, the QR code and the optional synth beat stay on this device.
- */
 
 import { clamp, easeOut, truncate } from "./util.js?v=124";
 import { startEditBeat } from "./edit-audio.js?v=124";
@@ -15,7 +10,6 @@ const frameCache = new WeakMap();
 export const EDIT_DURATION = 8000;
 export const PROJECT_LINK = "https://zero-vast.vercel.app/";
 
-// Generated once, locally. The four-module quiet zone is drawn around it.
 const projectQR = qrcode(0, "M");
 projectQR.addData(PROJECT_LINK);
 projectQR.make();
@@ -27,7 +21,6 @@ export const EDIT_STYLES = Object.freeze({
   mono: { label: "Mono", description: "Clean & classic", bg: "#080808", glow: "#343434", accent: "#ffffff", second: "#bdbdbd", ink: "#fafafa", muted: "#aaaaaa" },
 });
 
-/** Quiz percentages use a 0–100 scale, not the default 0–1 clamp. */
 export function scorePercent(value) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.round(clamp(number, 0, 100)) : 0;
@@ -109,7 +102,6 @@ function backdrop(ctx, palette, time, reducedMotion) {
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.globalAlpha = 1;
 
-  // Restrained texture rather than rapid flashes: safe and inexpensive on phones.
   ctx.save();
   ctx.globalAlpha = 0.08;
   const shift = reducedMotion ? 0 : time * 110;
@@ -229,11 +221,11 @@ function drawBrand(ctx, palette, image) {
   if (image?.complete && image.naturalWidth && "filter" in ctx) {
     try {
       ctx.save();
-      ctx.filter = "invert(1)"; // The supplied logo is black on transparent.
+      ctx.filter = "invert(1)";
       ctx.drawImage(image, 80, 1793, 185, 185 * image.naturalHeight / image.naturalWidth);
       ctx.restore();
       return;
-    } catch { ctx.restore(); /* Text fallback below. */ }
+    } catch { ctx.restore();   }
   }
   text(ctx, "NEZAAD INDUSTRIES", 80, 1822, { size: 22, weight: 800, color: palette.ink });
 }
@@ -291,8 +283,6 @@ function finalScene(ctx, palette, result, progress, share, options, time) {
   star(ctx, 963, 1696, 24, palette.accent, Math.PI / 4);
 }
 
-// Cache the textured backdrop and static scenes per canvas. This avoids
-// re-rasterising large gradients and text 24 times a second on mobile devices.
 function cachedLayers(canvas, { width, height, palette, result, progress, share, options }) {
   const createLayer = () => {
     if (typeof globalThis.OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
@@ -334,13 +324,10 @@ function cachedLayers(canvas, { width, height, palette, result, progress, share,
     frameCache.set(canvas, cached);
     return cached;
   } catch {
-    // Offscreen canvases may be unavailable or memory-constrained. Direct
-    // rendering remains fully functional, just a little more expensive.
     return null;
   }
 }
 
-/** Draw a frame. animation is linear 0–1; reduced motion displays the final card. */
 export function drawPerformanceCard(canvas, options = {}) {
   if (!canvas) throw new Error("A canvas is required to draw the edit video frame.");
   const { result = {}, progress = {}, profile = "Student", account = null, share = {}, animation = 1, renderWidth = WIDTH, reducedMotion = false } = options;
@@ -391,13 +378,11 @@ export function drawPerformanceCard(canvas, options = {}) {
     ctx.restore();
   }
   if (!reducedMotion) {
-    // Gentle beat-synced accents add movement without rapid full-screen flashes.
     ctx.save();
     ctx.globalAlpha = 0.8;
     const pulse = 1 + 0.12 * Math.sin(time * Math.PI * 32);
     star(ctx, 965, 670, 24 * pulse, palette.second, time * 4);
     star(ctx, 133, 1120, 14 * pulse, palette.accent, -time * 3);
-    // A subtle timeline makes the three scenes feel like one continuous edit.
     ctx.fillStyle = palette.accent;
     ctx.fillRect(78, 207, 924 * time, 4);
     ctx.restore();
@@ -408,9 +393,6 @@ export function drawPerformanceCard(canvas, options = {}) {
 
 export function videoMimeCandidates({ withAudio = false } = {}) {
   if (!globalThis.MediaRecorder?.isTypeSupported) return [""];
-  // Prefer a broadly shareable H.264/AAC MP4. A generic MP4 on some Chrome
-  // builds contains VP9/Opus, which many social apps cannot play; prefer the
-  // faster VP8 WebM before that ambiguous container if H.264/AAC isn't offered.
   const candidates = withAudio
     ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm", "video/mp4"]
     : ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1.42E01E", "video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm", "video/mp4"];
@@ -445,7 +427,6 @@ function waitForAudio(beat, signal) {
     const onAbort = () => finish(false);
     if (signal?.aborted) { finish(false); return; }
     signal?.addEventListener("abort", onAbort, { once: true });
-    // A suspended mobile audio context should never leave the studio stuck.
     timer = setTimeout(() => finish(false), 1500);
     Promise.resolve(beat.ready).then((ready) => finish(Boolean(ready)), () => finish(false));
   });
@@ -457,8 +438,6 @@ function recordOnce({ canvas, frameOptions, duration, onProgress, signal, beat, 
     let videoTrack;
     let manualFrames = false;
     try {
-      // Set the output dimensions before capture; resizing an active canvas
-      // track can produce missing frames or an incomplete video on mobile.
       drawPerformanceCard(canvas, { ...frameOptions, animation: 0 });
       try { stream = canvas.captureStream?.(0); } catch { stream = null; }
       videoTrack = stream?.getVideoTracks?.()[0];
@@ -468,11 +447,11 @@ function recordOnce({ canvas, frameOptions, duration, onProgress, signal, beat, 
         stream = canvas.captureStream?.(24);
         videoTrack = stream?.getVideoTracks?.()[0];
       }
-    } catch { /* handled below */ }
+    } catch {   }
     if (!stream || !videoTrack) { reject(new Error("This browser cannot record a canvas. Download the PNG poster instead.")); return; }
     const audioTrack = beat?.stream?.getAudioTracks?.()[0];
     if (audioTrack) {
-      try { stream.addTrack(audioTrack); } catch { /* record silently if adding audio is unsupported */ }
+      try { stream.addTrack(audioTrack); } catch {   }
     }
     const hasAudio = Boolean(audioTrack && stream.getAudioTracks?.().includes(audioTrack));
     let audible = hasAudio;
@@ -513,7 +492,7 @@ function recordOnce({ canvas, frameOptions, duration, onProgress, signal, beat, 
     const fail = (error) => {
       if (settled) return;
       settled = true;
-      try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* already stopped */ }
+      try { if (recorder.state !== "inactive") recorder.stop(); } catch {   }
       cleanup();
       reject(error);
     };
@@ -551,7 +530,6 @@ function recordOnce({ canvas, frameOptions, duration, onProgress, signal, beat, 
         if (settled) return;
         try {
           const linear = clamp((now - started) / duration);
-          // Cap drawing at 24 fps so recording stays usable on phones.
           if (now - lastDraw >= 1000 / 24 || linear === 1) {
             drawPerformanceCard(canvas, { ...frameOptions, animation: linear });
             if (manualFrames) videoTrack.requestFrame();
@@ -572,14 +550,12 @@ function recordOnce({ canvas, frameOptions, duration, onProgress, signal, beat, 
   });
 }
 
-/** Record in real time. Sound is optional; unsupported audio falls back to silence. */
 export async function createPerformanceVideo({ canvas, result, progress, profile, account, share, style = "nezaad", includeName = false, includeInvite = false, includeLink = true, brandImage = null, reducedMotion = false, renderWidth = 720, music = true, duration = EDIT_DURATION, onProgress = () => {}, onRetry = () => {}, signal } = {}) {
   if (!globalThis.MediaRecorder || !canvas?.captureStream) {
     throw new Error("Video recording is not supported here. Download the PNG poster instead.");
   }
   if (signal?.aborted) throw cancelledError();
   const length = clamp(Number(duration) || EDIT_DURATION, 200, 30000);
-  // This is intentionally created before the first await, directly from a tap.
   let beat = music ? startEditBeat({ duration: length, record: true, defer: true }) : null;
   let audioPhase = Boolean(beat);
   let attempts = 0;
@@ -609,8 +585,6 @@ export async function createPerformanceVideo({ canvas, result, progress, profile
         attempts += 1;
         if (error.noMoreFormats || attempts >= 3) {
           if (!audioPhase) throw error;
-          // Some browsers can record video but cannot encode any audio track.
-          // Retry video-only rather than leaving the student without an edit.
           beat?.stop();
           beat = null;
           audioPhase = false;
@@ -621,7 +595,6 @@ export async function createPerformanceVideo({ canvas, result, progress, profile
         }
         onRetry({ silent: false });
         beat?.stop();
-        // A second audio context might be blocked after the original tap.
         beat = audioPhase ? startEditBeat({ duration: length, record: true, defer: true }) : null;
         if (audioPhase && !beat) {
           audioPhase = false;
