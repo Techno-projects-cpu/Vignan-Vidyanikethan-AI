@@ -44,10 +44,61 @@ function appendInline(parent, text, { sources = [], webSources = [], onSource, o
   }
 }
 
+const LATEX_SYMBOLS = [
+  [/\\times\b/g, "×"],
+  [/\\div\b/g, "÷"],
+  [/\\cdot\b/g, "·"],
+  [/\\pm\b/g, "±"],
+  [/\\mp\b/g, "∓"],
+  [/\\neq\b|\\ne\b/g, "≠"],
+  [/\\leq\b|\\le\b/g, "≤"],
+  [/\\geq\b|\\ge\b/g, "≥"],
+  [/\\approx\b/g, "≈"],
+  [/\\equiv\b/g, "≡"],
+  [/\\infty\b/g, "∞"],
+  [/\\pi\b/g, "π"],
+  [/\\theta\b/g, "θ"],
+  [/\\alpha\b/g, "α"],
+  [/\\beta\b/g, "β"],
+  [/\\gamma\b/g, "γ"],
+  [/\\delta\b/g, "δ"],
+  [/\\Delta\b/g, "Δ"],
+  [/\\sigma\b/g, "σ"],
+  [/\\lambda\b/g, "λ"],
+  [/\\mu\b/g, "μ"],
+  [/\\rightarrow\b|\\to\b/g, "→"],
+  [/\\leftarrow\b/g, "←"],
+  [/\\Rightarrow\b/g, "⇒"],
+  [/\\degree\b|\\circ\b/g, "°"],
+  [/\\percent\b|\\%/g, "%"],
+  [/\\,/g, " "],
+  [/\\;|\\:|\\!/g, ""],
+  [/\\quad\b|\\qquad\b/g, " "],
+  [/\\left\b|\\right\b/g, ""],
+];
+
+function cleanMathText(input) {
+  let text = String(input || "");
+  text = text.replace(/\\\[\s*/g, "").replace(/\s*\\\]/g, "");
+  text = text.replace(/\\\(\s*/g, "").replace(/\s*\\\)/g, "");
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, "$1");
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/\\(?:boxed|text|mathrm|mathbf|mathit|operatorname)\{([^{}]*)\}/g, "$1");
+    text = text.replace(/\\sqrt\{([^{}]*)\}/g, "√($1)");
+    text = text.replace(/\\(?:d?frac)\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
+  } while (text !== prev);
+  for (const [pattern, replacement] of LATEX_SYMBOLS) {
+    text = text.replace(pattern, replacement);
+  }
+  return text;
+}
+
 export function renderRichText(container, text, options = {}) {
   if (!container) return;
   container.replaceChildren();
-  const lines = String(text || "").split("\n");
+  const lines = cleanMathText(text).split("\n");
   let list = null;
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
