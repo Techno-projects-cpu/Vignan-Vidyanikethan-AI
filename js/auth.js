@@ -6,7 +6,7 @@ import { truncate } from "./util.js?v=124";
 import { newPasswordProblem } from "./password-policy.js?v=124";
 
 const API_BASE = new URL("../api/", import.meta.url);
-const REQUEST_TIMEOUT = 12000;
+const REQUEST_TIMEOUT = 30000;
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 const CSRF_COOKIE = "vignan_csrf";
 
