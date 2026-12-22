@@ -642,12 +642,6 @@ async function handleAi(request, response) {
     return;
   }
 
-  const evidence = checkEvidence({ messages, kind: body.kind });
-  if (!evidence.ok) {
-    sendError(response, 400, evidence.message, {}, { code: evidence.code });
-    return;
-  }
-
   const allowStudentKeys = STUDENT_KEY_FALLBACK && body.studentKeyFallback !== false;
   const studentUpstreams = allowStudentKeys ? buildStudentUpstreams(body.studentKeys) : [];
   const upstreams = body.forceStudentKeys ? studentUpstreams : [...rotateOfficialKeys(AI_UPSTREAMS), ...studentUpstreams];
