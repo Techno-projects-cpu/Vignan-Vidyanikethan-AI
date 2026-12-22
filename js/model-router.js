@@ -127,6 +127,7 @@ function kindForTask(task) {
 }
 export async function callRoutedModel({
   task = "answer",
+  kind = "",
   settings = {},
   messages = [],
   temperature = 0.2,
@@ -163,7 +164,7 @@ export async function callRoutedModel({
     try {
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
-      const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal, kind: kindForTask(task) });
+      const run = requestSignal => callProvider({ providerId, settings: routeSettings, messages, temperature, maxTokens, signal: requestSignal, kind: kind || kindForTask(task) });
       const result = await withNetworkDeadline(run, { signal, timeoutMs: automaticLocal ? Math.min(15000, remaining) : remaining });
       if (result.offline) continue;
       recordRouteSuccess(identity);
